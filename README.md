@@ -5,6 +5,7 @@ Professional authentication system with email confirmation, password reset, and 
 ## Features
 
 -   ✅ User Registration with email confirmation
+-   ✅ Automatic Owner role assignment for first user
 -   ✅ Email Confirmation with 6-digit code
 -   ✅ User Login with JWT tokens (Access & Refresh)
 -   ✅ Password Change for authenticated users
@@ -13,10 +14,11 @@ Professional authentication system with email confirmation, password reset, and 
 -   ✅ Get User Profile information
 -   ✅ Token Expiration Check
 -   ✅ Refresh Token functionality
--   ✅ Professional error handling
--   ✅ Input validation
+-   ✅ Token binding with IP and User-Agent validation
+-   ✅ Professional error handling with consistent responses
+-   ✅ Input validation with express-validator
 -   ✅ Password hashing with bcrypt
--   ✅ Email service integration
+-   ✅ Email service integration with HTML templates
 
 ## Tech Stack
 
@@ -28,6 +30,8 @@ Professional authentication system with email confirmation, password reset, and 
 -   **Bcrypt** - Password hashing
 -   **Nodemailer** - Email service
 -   **Express Async Handler** - Error handling
+-   **Express Validator** - Input validation
+-   **GG-Tools-Kit** - IP & User-Agent utilities
 
 ## Installation
 
@@ -64,19 +68,40 @@ npm start
 ## Environment Variables
 
 ```env
+# =======================
+# Server Configuration
+# =======================
 PORT=5000
 NODE_ENV=development
 
+# =======================
+# Database Configuration
+# =======================
 MONGO_URI=mongodb://localhost:27017/expomunity
 
-ACCESS_SECRET_KEY=your_access_secret_key
-REFRESH_SECRET_KEY=your_refresh_secret_key
+# =======================
+# JWT Configuration
+# =======================
+# Generate strong keys using: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+ACCESS_SECRET_KEY=your_access_secret_key_here_change_in_production_32_chars_minimum
+REFRESH_SECRET_KEY=your_refresh_secret_key_here_change_in_production_32_chars_minimum
+REST_PASSWORD_KEY=your_rest_password_key_here_change_in_production_32_chars_minimum
 
+# =======================
+# Email Configuration
+# =======================
+# Gmail Setup:
+# 1. Enable 2FA on your Google account
+# 2. Generate App Password: https://myaccount.google.com/apppasswords
+# 3. Use the generated password below
 EMAIL_HOST=smtp.gmail.com
 EMAIL_PORT=587
 EMAIL_USER=your-email@gmail.com
-EMAIL_PASSWORD=your-app-password
+EMAIL_PASSWORD=your-16-digit-app-password
 
+# =======================
+# Application Configuration
+# =======================
 APP_NAME=Expomunity
 ```
 
@@ -84,18 +109,26 @@ APP_NAME=Expomunity
 
 ### Authentication Routes
 
-| Method | Endpoint                      | Description             | Auth Required |
-| ------ | ----------------------------- | ----------------------- | ------------- |
-| POST   | `/api/auth/register`          | Register new user       | No            |
-| POST   | `/api/auth/email-confirm`     | Confirm email with code | Yes           |
-| POST   | `/api/auth/login`             | User login              | No            |
-| PUT    | `/api/auth/change-password`   | Change password         | Yes           |
-| POST   | `/api/auth/forgot-password`   | Request password reset  | No            |
-| POST   | `/api/auth/verify-reset-code` | Verify reset code       | No            |
-| PUT    | `/api/auth/reset-password`    | Reset password          | No            |
-| GET    | `/api/auth/me`                | Get user info           | Yes           |
-| GET    | `/api/auth/has-token-expired` | Check token status      | No            |
-| POST   | `/api/auth/refresh-token`     | Refresh access token    | No            |
+| Method | Endpoint                      | Description             | Auth Required | Email Confirmed |
+| ------ | ----------------------------- | ----------------------- | ------------- | --------------- |
+| POST   | `/api/auth/register`          | Register new user       | No            | No              |
+| POST   | `/api/auth/email-confirm`     | Confirm email with code | Yes           | No              |
+| POST   | `/api/auth/login`             | User login              | No            | Yes             |
+| PUT    | `/api/auth/change-password`   | Change password         | Yes           | No              |
+| POST   | `/api/auth/forgot-password`   | Request password reset  | No            | No              |
+| POST   | `/api/auth/verify-reset-code` | Verify reset code       | No            | No              |
+| PUT    | `/api/auth/reset-password`    | Reset password          | No            | No              |
+| GET    | `/api/auth/me`                | Get user info           | Yes           | No              |
+| GET    | `/api/auth/has-token-expired` | Check token status      | No            | No              |
+| POST   | `/api/auth/refresh-token`     | Refresh access token    | No            | No              |
+
+**Security Notes:**
+
+-   All tokens are bound to IP address and User-Agent
+-   Login requires confirmed email
+-   Password must be minimum 8 characters
+-   Confirmation codes expire in 15 minutes
+-   Reset codes expire in 30 minutes
 
 ## API Documentation
 
@@ -103,7 +136,7 @@ APP_NAME=Expomunity
 
 **POST** `/api/auth/register`
 
-Register a new user account and send confirmation email.
+Register a new user account and send confirmation email. The first user to register automatically receives the "owner" role for system administration.
 
 **Request Body:**
 
@@ -130,10 +163,13 @@ Register a new user account and send confirmation email.
         "email": "john@example.com",
         "firstName": "John",
         "lastName": "Doe",
-        "userName": "johndoe"
+        "userName": "johndoe",
+        "role": "owner"
     }
 }
 ```
+
+**Note:** The first registered user will have `"role": "owner"`, subsequent users will have `"role": "user"`.
 
 ### 2. Confirm Email
 
@@ -188,13 +224,8 @@ Authenticate user and receive access & refresh tokens.
     "data": {
         "user": {
             "id": "...",
-            "firstName": "John",
-            "lastName": "Doe",
             "userName": "johndoe",
-            "email": "john@example.com",
-            "phoneNumber": "+1234567890",
-            "role": "user",
-            "emailConfirmed": true
+            "role": "user"
         },
         "tokens": {
             "accessToken": "eyJhbGc...",
@@ -202,6 +233,11 @@ Authenticate user and receive access & refresh tokens.
         }
     }
 }
+
+**Note:**
+- Tokens are bound to your IP address and User-Agent for security
+- Access token expires in 1 hour
+- Refresh token expires in 36 hours
 ```
 
 ### 4. Change Password
@@ -238,7 +274,7 @@ Authorization: Bearer <access_token>
 
 **POST** `/api/auth/forgot-password`
 
-Request password reset code via email.
+Request password reset code via email. A 6-digit reset code is sent to the user's email, and a JWT token is returned for the next verification step.
 
 **Request Body:**
 
@@ -255,23 +291,34 @@ Request password reset code via email.
     "success": true,
     "message": "Password reset code sent to your email",
     "data": {
-        "token": "abc123def456..."
+        "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
     }
 }
 ```
+
+**Note:**
+
+-   Token is signed with ACCESS_SECRET_KEY and expires in 30 minutes
+-   Token contains userId for verification step
+-   6-digit reset code sent to email expires in 30 minutes
 
 ### 6. Verify Reset Code
 
 **POST** `/api/auth/verify-reset-code`
 
-Verify the password reset code sent to email.
+Verify the password reset code sent to email. Returns a new token specifically for password reset.
+
+**Headers:**
+
+```
+Authorization: Bearer <token_from_forgot_password>
+```
 
 **Request Body:**
 
 ```json
 {
-    "Token": "abc123def456...",
-    "ResetCode": "123456"
+    "resetCode": "123456"
 }
 ```
 
@@ -282,24 +329,37 @@ Verify the password reset code sent to email.
     "success": true,
     "message": "Reset code verified successfully",
     "data": {
-        "resetToken": "abc123def456..."
+        "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
     }
 }
 ```
+
+**Note:**
+
+-   Token is decoded to extract userId
+-   Reset code is validated against database
+-   New token is signed with REST_PASSWORD_KEY
+-   Token contains type: "reset" for validation
+-   Token expires in 30 minutes
 
 ### 7. Reset Password
 
 **PUT** `/api/auth/reset-password`
 
-Reset password using verified token.
+Reset password using verified token. The token must be the one received from verify-reset-code endpoint.
+
+**Headers:**
+
+```
+restToken: Bearer <token_from_verify_reset_code>
+```
 
 **Request Body:**
 
 ```json
 {
-    "Token": "abc123def456...",
-    "NewPassword": "newpassword123",
-    "ConfirmNewPassword": "newpassword123"
+    "newPassword": "newpassword123",
+    "confirmNewPassword": "newpassword123"
 }
 ```
 
@@ -311,6 +371,15 @@ Reset password using verified token.
     "message": "Password reset successfully. You can now log in with your new password."
 }
 ```
+
+**Note:**
+
+-   Token is verified with REST_PASSWORD_KEY
+-   Token type must be "reset"
+-   Password must be minimum 8 characters
+-   Passwords must match
+-   All reset fields are cleared after successful reset
+-   User can immediately login with new password
 
 ### 8. Get Current User
 
@@ -396,6 +465,8 @@ Refresh-Token: <refresh_token>
 }
 ```
 
+**Note:** Token binding is verified - IP and User-Agent must match the original login
+
 ## Error Responses
 
 All error responses follow this format:
@@ -409,11 +480,48 @@ All error responses follow this format:
 
 Common HTTP status codes:
 
--   `400` - Bad Request (validation errors)
--   `401` - Unauthorized (authentication required)
--   `403` - Forbidden (insufficient permissions)
--   `404` - Not Found
+-   `400` - Bad Request (validation errors, passwords don't match, weak password)
+-   `401` - Unauthorized (authentication required, invalid credentials, token expired, token binding mismatch)
+-   `403` - Forbidden (insufficient permissions, email not confirmed)
+-   `404` - Not Found (user not found)
 -   `500` - Internal Server Error
+
+## Authentication Flow
+
+### Registration Flow
+
+1. User registers → Account created with default "user" role (first user gets "owner")
+2. 6-digit confirmation code sent to email (expires in 15 minutes)
+3. User confirms email with code
+4. Email confirmed → User can now login
+
+### Login Flow
+
+1. User logs in with email & password
+2. Email confirmation is checked
+3. Account active status is verified
+4. JWT tokens generated and bound to IP + User-Agent
+5. Access token (1h) + Refresh token (36h) returned
+
+### Password Reset Flow
+
+1. User requests password reset with email (forgot-password)
+2. System generates 6-digit reset code + JWT token (expires in 30 min)
+3. Reset code sent to email
+4. Token returned in response (contains userId)
+5. User submits reset code + token (verify-reset-code)
+6. System validates code and generates new token with type "reset" (REST_PASSWORD_KEY)
+7. New token returned for final step
+8. User submits new password + reset token (reset-password)
+9. System validates token type, updates password
+10. All reset codes cleared from database
+
+### Token Refresh Flow
+
+1. Access token expires (after 1 hour)
+2. Client sends refresh token in header
+3. System validates token binding (IP + User-Agent)
+4. New access token generated and returned
 
 ## Project Structure
 
@@ -424,22 +532,23 @@ backend/
 │   │   ├── db.js              # Database connection
 │   │   ├── env.js             # Environment variables
 │   │   ├── mail.config.js     # Email configuration
-│   │   └── roles.js           # User roles
+│   │   └── roles.js           # User roles (user, admin, owner)
 │   ├── controllers/
-│   │   └── auth.controllers.js # Auth logic
+│   │   └── auth.controllers.js # Auth logic (12 APIs)
 │   ├── middlewares/
-│   │   └── auth.middleware.js  # Auth protection
+│   │   ├── auth.middleware.js  # Auth protection & role checks
+│   │   └── validation.middleware.js # Input validation
 │   ├── models/
-│   │   └── User.js            # User schema
+│   │   └── User.js            # User schema with methods
 │   ├── routes/
 │   │   └── auth.routes.js     # Auth routes
 │   ├── utils/
 │   │   ├── jwt.js             # JWT utilities
 │   │   ├── qr.js              # QR code utilities
-│   │   └── sendEmail.utils.js # Email utilities
+│   │   └── sendEmail.utils.js # Email utilities with templates
 │   └── server.js              # App entry point
 ├── .env                        # Environment variables
-├── .env.example               # Example env file
+├── .env.example               # Example env file with comments
 ├── package.json
 └── README.md
 ```
@@ -450,12 +559,16 @@ backend/
 -   ✅ JWT token-based authentication
 -   ✅ Access token (1 hour expiry)
 -   ✅ Refresh token (36 hours expiry)
--   ✅ Token type verification
+-   ✅ Password reset token (30 minutes expiry)
+-   ✅ Token type verification (access, refresh, reset)
+-   ✅ Token binding with IP address and User-Agent validation
 -   ✅ Email confirmation required before login
--   ✅ Password reset with time-limited codes (15 min)
+-   ✅ Password reset with time-limited codes (30 min)
+-   ✅ First user auto-assigned as owner
 -   ✅ Account deactivation support
 -   ✅ Input validation and sanitization
 -   ✅ Sensitive data exclusion from responses
+-   ✅ Consistent error responses (no throw statements)
 
 ## Email Configuration (Gmail)
 

@@ -483,20 +483,30 @@ export const verifyResetCode = asyncHandler(async (req, res) => {
  * @returns {Object} Success message
  */
 export const resetPassword = asyncHandler(async (req, res) => {
-    const restToken = req.headers.authorization.split(" ")[1];
-    
-    const {  NewPassword, ConfirmNewPassword } = req.body;
+    const restToken = req.headers.restToken.split(" ")[1];
+
+    const {  newPassword, confirmNewPassword } = req.body;
 
     // Validate required fields
-    if (!restToken || !NewPassword) {
+    if (!restToken || !newPassword) {
         return res.status(400).json({
             success: false,
             message: "Token and new password are required",
         });
     }
 
-    // Validate password confirmation if provided
-    if (ConfirmNewPassword && NewPassword !== ConfirmNewPassword) {
+    // Verify reset token
+    try {
+        jwt.verify(restToken, env.REST_PASSWORD_KEY);
+    } catch (error) {
+        return res.status(400).json({
+            success: false,
+            message: "Passwords do not match",
+        });
+    }
+
+
+    if (newPassword !== confirmNewPassword) {
         return res.status(400).json({
             success: false,
             message: "Passwords do not match",
@@ -504,16 +514,26 @@ export const resetPassword = asyncHandler(async (req, res) => {
     }
 
     // Validate new password strength
-    if (NewPassword.length < 8) {
+    if (newPassword.length < 8) {
         return res.status(400).json({
             success: false,
             message: "Password must be at least 8 characters long",
         });
     }
 
-    // Find user by reset token
-    const userId = jwt.decode(Token)?.userId;
+    // Decode token to get data
+    const userId = jwt.decode(restToken)?.userId;
 
+    // validate token type
+    const tokenType = jwt.decode(restToken)?.type;
+    if (tokenType !== "reset") {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid token type",
+        });
+    }
+
+    // Find user by reset token
     const user = await User.findOne({
         _id: userId,
     });
@@ -526,7 +546,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
     }
 
     // Update password
-    user.Password = NewPassword;
+    user.Password = newPassword;
 
     // Clear all reset fields
     user.clearResetFields();
