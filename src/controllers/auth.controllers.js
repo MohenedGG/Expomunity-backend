@@ -1,0 +1,727 @@
+import asyncHandler from "express-async-handler";
+import GGToolsKit from "gg-tools-kit";
+import jwt from "jsonwebtoken";
+import User from "../models/User.js";
+import env from "../config/env.js";
+import { generateAccessToken, generateRefreshToken } from "../utils/jwt.js";
+import {
+    sendConfirmationEmail,
+    sendPasswordResetEmail,
+} from "../utils/sendEmail.utils.js";
+
+/**
+ * @desc    Register a new user
+ * @route   POST /api/auth/register
+ * @access  Public
+ * @returns {Object} Success message with user info
+ */
+export const registerUser = asyncHandler(async (req, res) => {
+    const {
+        FirstName,
+        LastName,
+        UserName,
+        Email,
+        Password,
+        ConfirmPassword,
+        PhoneNumber,
+    } = req.body;
+
+    // Validate required fields
+    if (
+        !FirstName ||
+        !LastName ||
+        !UserName ||
+        !Email ||
+        !Password ||
+        !ConfirmPassword
+    ) {
+        return res.status(400).json({
+            success: false,
+            message: "All required fields must be provided",
+        });
+    }
+
+    // Validate password match
+    if (Password !== ConfirmPassword) {
+        return res.status(400).json({
+            success: false,
+            message: "Passwords do not match",
+        });
+    }
+
+    // Validate password strength
+    if (Password.length < 8) {
+        return res.status(400).json({
+            success: false,
+            message: "Password must be at least 8 characters long",
+        });
+    }
+
+    // Check if user already exists by email
+    const userExistsByEmail = await User.findOne({
+        Email: Email.toLowerCase(),
+    });
+    if (userExistsByEmail) {
+        return res.status(400).json({
+            success: false,
+            message: "Email is already registered",
+        });
+    }
+
+    // Check if username is taken
+    const userExistsByUsername = await User.findOne({
+        UserName: UserName.toLowerCase(),
+    });
+    if (userExistsByUsername) {
+        return res.status(400).json({
+            success: false,
+            message: "Username is already taken",
+        });
+    }
+
+    // Create new user instance
+    const newUser = new User({
+        FirstName,
+        LastName,
+        UserName: UserName.toLowerCase(),
+        Email: Email.toLowerCase(),
+        Password,
+        PhoneNumber,
+    });
+
+    // Generate confirmation code
+    const confirmCode = newUser.generateConfirmCode();
+
+    // Save user to database
+    await newUser.save();
+
+    // Send confirmation email
+    try {
+        await sendConfirmationEmail(
+            newUser.Email,
+            newUser.FirstName,
+            confirmCode
+        );
+    } catch (emailError) {
+        console.error("Email sending failed:", emailError);
+        // User is created but email failed - consider this scenario
+    }
+
+    res.status(201).json({
+        success: true,
+        message:
+            "Account created successfully. Please check your email for confirmation code.",
+        data: {
+            userId: newUser._id,
+            email: newUser.Email,
+            firstName: newUser.FirstName,
+            lastName: newUser.LastName,
+            userName: newUser.UserName,
+        },
+    });
+});
+
+/**
+ * @desc    Confirm user email with confirmation code
+ * @route   POST /api/auth/email-confirm
+ * @access  Private (requires token from registration)
+ * @returns {Object} Success message
+ */
+export const confirmEmail = asyncHandler(async (req, res) => {
+    const { ConfirmCode } = req.body;
+
+    // Validate confirmation code
+    if (!ConfirmCode) {
+        return res.status(400).json({
+            success: false,
+            message: "Confirmation code is required",
+        });
+    }
+
+    // Get user ID from authenticated request (set by middleware)
+    const userId = req.user?.userId || req.user?._id;
+
+    if (!userId) {
+        return res.status(401).json({
+            success: false,
+            message: "Unauthorized - Invalid token",
+        });
+    }
+
+    // Find user by ID
+    const user = await User.findById(userId);
+
+    if (!user) {
+        return res.status(404).json({
+            success: false,
+            message: "User not found",
+        });
+    }
+
+    // Check if already confirmed
+    if (user.EmailConfirmed) {
+        return res.status(400).json({
+            success: false,
+            message: "Email is already confirmed",
+        });
+    }
+
+    // Validate confirmation code
+    if (user.ConfirmCode !== ConfirmCode) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid confirmation code",
+        });
+    }
+
+    // Check if code has expired
+    if (user.ConfirmCodeExpires < new Date()) {
+        return res.status(400).json({
+            success: false,
+            message: "Confirmation code has expired",
+        });
+    }
+
+    // Update user status
+    user.EmailConfirmed = true;
+    user.ConfirmCode = null;
+    user.ConfirmCodeExpires = null;
+    await user.save();
+
+    res.status(200).json({
+        success: true,
+        message: "Email confirmed successfully. You can now log in.",
+    });
+});
+
+/**
+ * @desc    User login with email and password
+ * @route   POST /api/auth/login
+ * @access  Public
+ * @returns {Object} Access token, refresh token, and user info
+ */
+export const login = asyncHandler(async (req, res) => {
+    const { Email, Password } = req.body;
+
+    // Validate required fields
+    if (!Email || !Password) {
+        return res.status(400).json({
+            success: false,
+            message: "Email and password are required",
+        });
+    }
+
+    // Find user by email
+    const user = await User.findOne({ Email: Email.toLowerCase() });
+
+    if (!user) {
+        return res.status(401).json({
+            success: false,
+            message: "Invalid email or password",
+        });
+    }
+
+    // Check if email is confirmed
+    if (!user.EmailConfirmed) {
+        return res.status(401).json({
+            success: false,
+            message: "Please confirm your email before logging in",
+        });
+    }
+
+    // Check if user is active
+    if (!user.IsActive) {
+        return res.status(401).json({
+            success: false,
+            message: "Account is deactivated. Please contact support.",
+        });
+    }
+
+    // Verify password
+    const isPasswordMatch = await user.comparePassword(Password);
+
+    if (!isPasswordMatch) {
+        return res.status(401).json({
+            success: false,
+            message: "Invalid email or password",
+        });
+    }
+
+    // Get client IP and user agent for token binding
+    const ip = GGToolsKit.Utils.getRequestIp(req);
+    const userAgent = GGToolsKit.Utils.getRequestUserAgent(req);
+
+    // Prepare user data for token
+    const userData = {
+        userId: user._id,
+        email: user.Email,
+        userName: user.UserName,
+        role: user.Role,
+    };
+
+    // Generate tokens
+    const accessToken = generateAccessToken(userData, ip, userAgent);
+    const refreshToken = generateRefreshToken(userData, ip, userAgent);
+
+    res.status(200).json({
+        success: true,
+        message: "Login successful",
+        data: {
+            user: {
+                id: user._id,
+                userName: user.UserName,
+                role: user.Role,
+            },
+            tokens: {
+                accessToken,
+                refreshToken,
+            },
+        },
+    });
+});
+
+/**
+ * @desc    Change user password (user must be logged in)
+ * @route   PUT /api/auth/change-password
+ * @access  Private
+ * @returns {Object} Success message
+ */
+export const changePassword = asyncHandler(async (req, res) => {
+    const { OldPassword, NewPassword } = req.body;
+
+    // Validate required fields
+    if (!OldPassword || !NewPassword) {
+        return res.status(400).json({
+            success: false,
+            message: "Old password and new password are required",
+        });
+    }
+
+    // Validate new password strength
+    if (NewPassword.length < 8) {
+        return res.status(400).json({
+            success: false,
+            message: "New password must be at least 8 characters long",
+        });
+    }
+
+    // Get user ID from authenticated request
+    const userId = req.user?.userId || req.user?._id;
+
+    // Find user
+    const user = await User.findById(userId);
+
+    if (!user) {
+        return res.status(404).json({
+            success: false,
+            message: "User not found",
+        });
+    }
+
+    // Verify old password
+    const isOldPasswordCorrect = await user.comparePassword(OldPassword);
+
+    if (!isOldPasswordCorrect) {
+        return res.status(400).json({
+            success: false,
+            message: "Old password is incorrect",
+        });
+    }
+
+    // Check if new password is same as old password
+    if (OldPassword === NewPassword) {
+        return res.status(400).json({
+            success: false,
+            message: "New password must be different from old password",
+        });
+    }
+
+    // Update password
+    user.Password = NewPassword;
+    await user.save();
+
+    res.status(200).json({
+        success: true,
+        message: "Password changed successfully",
+    });
+});
+
+/**
+ * @desc    Request password reset (send reset code to email)
+ * @route   POST /api/auth/forgot-password
+ * @access  Public
+ * @returns {Object} Token to be used in next steps
+ */
+export const forgotPassword = asyncHandler(async (req, res) => {
+    const { Email } = req.body;
+
+    // Validate email
+    if (!Email) {
+        return res.status(400).json({
+            success: false,
+            message: "Email is required",
+        });
+    }
+
+    // Find user by email
+    const user = await User.findOne({ Email: Email.toLowerCase() });
+
+    if (!user) {
+        return res.status(404).json({
+            success: false,
+            message: "No account found with this email address",
+        });
+    }
+
+    // Generate reset code and token
+    const resetCode = user.generateResetCode();
+
+    // Save user with reset data
+    await user.save();
+
+    // Generate JWT token with user ID
+    const resetToken = jwt.sign(
+        { userId: user._id },
+        env.ACCESS_SECRET_KEY,
+        { expiresIn: "30m" }
+    );
+
+    // Send password reset email
+    try {
+        await sendPasswordResetEmail(user.Email, user.FirstName, resetCode);
+    } catch (emailError) {
+        console.error("Email sending failed:", emailError);
+        // Clear reset fields if email fails
+        user.clearResetFields();
+        await user.save();
+        return res.status(500).json({
+            success: false,
+            message: "Failed to send reset email. Please try again later.",
+        });
+    }
+
+    res.status(200).json({
+        success: true,
+        message: "Password reset code sent to your email",
+        data: {
+            token: resetToken, // Send token to be used in next step
+        },
+    });
+});
+
+/**
+ * @desc    Verify password reset code
+ * @route   POST /api/auth/verify-reset-code
+ * @access  Public
+ * @returns {Object} Reset token for final password reset step
+ */
+export const verifyResetCode = asyncHandler(async (req, res) => {
+    const { Token, ResetCode } = req.body;
+
+    // Validate required fields
+    if (!Token || !ResetCode) {
+        return res.status(400).json({
+            success: false,
+            message: "Token and reset code are required",
+        });
+    }
+
+    // Find user by reset token
+    const userId = jwt.decode(Token)?.userId;
+
+    const user = await User.findOne({
+        _id: userId,
+    });
+
+    if (!user) {
+        return res.status(404).json({
+            success: false,
+            message: "Token is invalid or has expired",
+        });
+    }
+
+    // Verify reset code
+    if (user.ResetCode !== ResetCode) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid reset code",
+        });
+    }
+
+    // Check if code has expired
+    if (user.ResetCodeExpires < new Date()) {
+        return res.status(400).json({
+            success: false,
+            message: "Reset code has expired",
+        });
+    }
+
+    // Code is valid - return token for password reset
+    res.status(200).json({
+        success: true,
+        message: "Reset code verified successfully",
+    });
+});
+
+/**
+ * @desc    Reset password using verified token
+ * @route   PUT /api/auth/reset-password
+ * @access  Public (but requires valid reset token)
+ * @returns {Object} Success message
+ */
+export const resetPassword = asyncHandler(async (req, res) => {
+    const { Token, NewPassword, ConfirmNewPassword } = req.body;
+
+    // Validate required fields
+    if (!Token || !NewPassword) {
+        return res.status(400).json({
+            success: false,
+            message: "Token and new password are required",
+        });
+    }
+
+    // Validate password confirmation if provided
+    if (ConfirmNewPassword && NewPassword !== ConfirmNewPassword) {
+        return res.status(400).json({
+            success: false,
+            message: "Passwords do not match",
+        });
+    }
+
+    // Validate new password strength
+    if (NewPassword.length < 8) {
+        return res.status(400).json({
+            success: false,
+            message: "Password must be at least 8 characters long",
+        });
+    }
+
+    // Find user by reset token
+    const userId = jwt.decode(Token)?.userId;
+
+    const user = await User.findOne({
+        _id: userId,
+    });
+
+    if (!user) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid or expired reset token",
+        });
+    }
+
+    // Update password
+    user.Password = NewPassword;
+
+    // Clear all reset fields
+    user.clearResetFields();
+
+    await user.save();
+
+    res.status(200).json({
+        success: true,
+        message:
+            "Password reset successfully. You can now log in with your new password.",
+    });
+});
+
+/**
+ * @desc    Get logged-in user information
+ * @route   GET /api/auth/me
+ * @access  Private
+ * @returns {Object} User information
+ */
+export const getMe = asyncHandler(async (req, res) => {
+    // Get user ID from authenticated request
+    const userId = req.user?.userId || req.user?._id;
+
+    // Find user by ID
+    const user = await User.findById(userId).select(
+        "-Password -ConfirmCode -ResetCode -ResetToken"
+    );
+
+    if (!user) {
+        return res.status(404).json({
+            success: false,
+            message: "User not found",
+        });
+    }
+
+    res.status(200).json({
+        success: true,
+        data: {
+            user: {
+                id: user._id,
+                firstName: user.FirstName,
+                lastName: user.LastName,
+                userName: user.UserName,
+                email: user.Email,
+                phoneNumber: user.PhoneNumber,
+                role: user.Role,
+                emailConfirmed: user.EmailConfirmed,
+                isActive: user.IsActive,
+                createdAt: user.createdAt,
+                updatedAt: user.updatedAt,
+            },
+        },
+    });
+});
+
+/**
+ * @desc    Check if access token has expired
+ * @route   GET /api/auth/has-token-expired
+ * @access  Public (checks token from header)
+ * @returns {Object} Token expiration status
+ */
+export const hasTokenExpired = asyncHandler(async (req, res) => {
+    const token = req.headers.authorization?.split(" ")[1];
+
+    if (!token) {
+        return res.status(400).json({
+            success: false,
+            data: {
+                expired: true,
+                message: "No token provided",
+            },
+        });
+    }
+
+    try {
+        // Verify and decode token
+        const decoded = jwt.verify(token, env.ACCESS_SECRET_KEY);
+
+        // Check if token type is correct
+        if (decoded.type !== "access") {
+            return res.status(401).json({
+                success: false,
+                data: {
+                    expired: true,
+                    message: "Invalid token type",
+                },
+            });
+        }
+
+        // Token is valid and not expired
+        return res.status(200).json({
+            success: true,
+            data: {
+                expired: false,
+                message: "Token is valid",
+            },
+        });
+    } catch (error) {
+        // Token is expired or invalid
+        if (error.name === "TokenExpiredError") {
+            return res.status(401).json({
+                success: false,
+                data: {
+                    expired: true,
+                    expiredAt: new Date(error.expiredAt),
+                    message: "Token has expired",
+                },
+            });
+        }
+
+        return res.status(401).json({
+            success: false,
+            data: {
+                expired: true,
+                message: "Invalid token",
+            },
+        });
+    }
+});
+
+/**
+ * @desc    Refresh access token using refresh token
+ * @route   POST /api/auth/refresh-token
+ * @access  Public (requires refresh token in header)
+ * @returns {Object} New access token
+ */
+export const refreshAccessToken = asyncHandler(async (req, res) => {
+    const refreshToken = req.headers["refresh-token"];
+
+    // Validate refresh token presence
+    if (!refreshToken) {
+        return res.status(400).json({
+            success: false,
+            message: "Refresh token is required",
+        });
+    }
+
+    try {
+        // Verify refresh token
+        const decoded = jwt.verify(refreshToken, env.REFRESH_SECRET_KEY);
+
+        // Check if token type is correct
+        if (decoded.type !== "refresh") {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid token type",
+            });
+        }
+
+        // Verify user still exists and is active
+        const user = await User.findById(decoded.userId);
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found",
+            });
+        }
+
+        if (!user.IsActive) {
+            return res.status(401).json({
+                success: false,
+                message: "Account is deactivated",
+            });
+        }
+
+        // Get client IP and user agent
+        const ip = GGToolsKit.Utils.getRequestIp(req);
+        const userAgent = GGToolsKit.Utils.getRequestUserAgent(req);
+
+        // Optional: Check if IP and user agent match (for enhanced security)
+        if (decoded.ip !== ip || decoded.userAgent !== userAgent) {
+          res.status(401);
+          throw new Error("Token binding mismatch - please login again");
+        }
+
+        // Prepare user data for new token
+        const userData = {
+            userId: user._id,
+            email: user.Email,
+            userName: user.UserName,
+            role: user.Role,
+        };
+
+        // Generate new access token
+        const newAccessToken = generateAccessToken(userData, ip, userAgent);
+
+        res.status(200).json({
+            success: true,
+            message: "Access token refreshed successfully",
+            data: {
+                accessToken: newAccessToken,
+            },
+        });
+    } catch (error) {
+        if (error.name === "TokenExpiredError") {
+            return res.status(401).json({
+                success: false,
+                message: "Refresh token has expired - please login again",
+            });
+        }
+        if (error.name === "JsonWebTokenError") {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid refresh token",
+            });
+        }
+        return res.status(500).json({
+            success: false,
+            message: error.message || "An error occurred",
+        });
+    }
+});

@@ -1,0 +1,147 @@
+import jwt from "jsonwebtoken";
+import asyncHandler from "express-async-handler";
+import GGToolsKit from "gg-tools-kit";
+import env from "../config/env.js";
+import User from "../models/User.js";
+
+/**
+ * Middleware to protect routes - verifies JWT access token
+ * Extracts user information from token and attaches to req.user
+ * @access Private routes
+ */
+export const protect = asyncHandler(async (req, res, next) => {
+    let token;
+
+    // Check if authorization header exists and starts with 'Bearer'
+    if (
+        req.headers.authorization &&
+        req.headers.authorization.startsWith("Bearer")
+    ) {
+        try {
+            // Extract token from header
+            token = req.headers.authorization.split(" ")[1];
+
+            // Verify token
+            const decoded = jwt.verify(token, env.ACCESS_SECRET_KEY);
+
+            // Check if token type is correct
+            if (decoded.type !== "access") {
+                return res.status(401).json({
+                    success: false,
+                    message: "Invalid token type",
+                });
+            }
+
+            // Optional: Verify IP and User Agent for enhanced security
+            const currentIp = GGToolsKit.Utils.getRequestIp(req);
+            const currentUserAgent = GGToolsKit.Utils.getRequestUserAgent(req);
+
+            if (
+                decoded.ip !== currentIp ||
+                decoded.userAgent !== currentUserAgent
+            ) {
+                return res.status(401).json({
+                    success: false,
+                    message:
+                        "Token is not valid for this IP address or user agent",
+                });
+            }
+
+            // Fetch user from database (excluding sensitive fields)
+            const user = await User.findById(decoded.userId).select(
+                "-Password -ConfirmCode -ResetCode"
+            );
+
+            if (!user) {
+                return res.status(401).json({
+                    success: false,
+                    message: "User not found - token is invalid",
+                });
+            }
+
+            // Check if user is active
+            if (!user.IsActive) {
+                return res.status(401).json({
+                    success: false,
+                    message: "Account is deactivated",
+                });
+            }
+
+            // Attach user to request object
+            req.user = {
+                userId: user._id,
+                email: user.Email,
+                userName: user.UserName,
+                role: user.Role,
+                firstName: user.FirstName,
+                lastName: user.LastName,
+            };
+
+            next();
+        } catch (error) {
+            if (error.name === "TokenExpiredError") {
+                return res.status(401).json({
+                    success: false,
+                    message:
+                        "Token has expired - please refresh or login again",
+                });
+            }
+            if (error.name === "JsonWebTokenError") {
+                return res.status(401).json({
+                    success: false,
+                    message: "Invalid token",
+                });
+            }
+            return res.status(500).json({
+                success: false,
+                message: error.message || "An error occurred",
+            });
+        }
+    } else {
+        return res.status(401).json({
+            success: false,
+            message: "Not authorized - no token provided",
+        });
+    }
+});
+
+/**
+ * Middleware to check if user has admin role
+ * Must be used after protect middleware
+ * @access Admin only routes
+ */
+export const adminOnly = asyncHandler(async (req, res, next) => {
+    if (req.user && req.user.role === "admin") {
+        next();
+    } else {
+        return res.status(403).json({
+            success: false,
+            message: "Access denied - admin privileges required",
+        });
+    }
+});
+
+/**
+ * Middleware to check if user's email is confirmed
+ * Must be used after protect middleware
+ * @access Confirmed users only
+ */
+export const emailConfirmedOnly = asyncHandler(async (req, res, next) => {
+    const user = await User.findById(req.user.userId);
+
+    if (!user) {
+        return res.status(404).json({
+            success: false,
+            message: "User not found",
+        });
+    }
+
+    if (user.EmailConfirmed) {
+        next();
+    } else {
+        return res.status(403).json({
+            success: false,
+            message: "Email confirmation required",
+        });
+    }
+});

@@ -1,6 +1,104 @@
-const express = require("express");
+import express from "express";
+import cors from "cors";
+import GGToolsKit from "gg-tools-kit";
+import env from "./config/env.js";
+import connectDB from "./config/db.js";
+import authRoutes from "./routes/auth.routes.js";
 
+// Path helpers for ESM
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Create Express app
 const app = express();
+
+// Trust proxy
+app.set("trust proxy", 1);
+
+// Body parsers
+app.use(express.json({ limit: "500mb" })); // Parse incoming JSON request bodies
+app.use(express.urlencoded({ extended: true, limit: "500mb" })); // Parse urlencoded form data (x-www-form-urlencoded)
+
+// Connect to MongoDB database
+connectDB();
+
+// Allow frontend to access backend APIs and static files
+const allowedOrigins = [
+    env.FRONTEND_URL,
+    "http://localhost:5173",
+    "http://localhost:3000",
+].filter(Boolean);
+
+app.use(
+    cors({
+        origin: function (origin, callback) {
+            // Allow requests with no origin (like mobile apps or curl requests)
+            if (!origin) return callback(null, true);
+
+            if (allowedOrigins.indexOf(origin) !== -1) {
+                callback(null, true);
+            } else {
+                callback(new Error("Not allowed by CORS"));
+            }
+        },
+        methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        credentials: true,
+        allowedHeaders: ["Content-Type", "Authorization", "x-password"],
+    })
+);
+
+// Parse JSON request bodies
 app.use(express.json());
 
-app.listen(3000, () => console.log("Server running on port 3000"));
+// Apply security middlewares from GGToolsKit
+const protections = new GGToolsKit.Protections();
+protections.getAllMiddlewares().forEach((middleware) => {
+    app.use(middleware);
+});
+
+// Parse URL-encoded request bodies
+app.use(express.urlencoded({ extended: true }));
+
+// Trust proxy - important for getting correct client IP
+app.set("trust proxy", true);
+
+// API Routes
+app.use("/api/auth", authRoutes);
+
+// Health check endpoint
+app.get("/health", (req, res) => {
+    res.status(200).json({
+        success: true,
+        message: "Server is running",
+        timestamp: new Date().toISOString(),
+    });
+});
+// 404 Handler - Route not found
+app.use((req, res) => {
+    res.status(404).json({
+        success: false,
+        message: `Route ${req.originalUrl} not found`,
+    });
+});
+
+// Global Error Handler:
+// Catches all errors thrown in async routes
+app.use((err, req, res, next) => {
+    const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+
+    res.status(statusCode).json({
+        success: false,
+        message: err.message,
+        // Only show stack trace in development
+        ...(env.NODE_ENV === "development" && { stack: err.stack }),
+    });
+});
+
+// Start server
+const PORT = env.PORT || 5000;
+app.listen(PORT, () => {
+    console.log(`✓ Server running on port ${PORT}`);
+    console.log(`✓ Environment: ${env.NODE_ENV || "development"}`);
+});
+
+export default app;

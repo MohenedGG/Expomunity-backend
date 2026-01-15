@@ -1,0 +1,23 @@
+import "dotenv/config";
+
+export default {
+    // Server Configuration
+    PORT: process.env.PORT || 5000,
+    NODE_ENV: process.env.NODE_ENV || "development",
+
+    // Database Configuration
+    MONGO_URI: process.env.MONGO_URI,
+
+    // JWT Configuration
+    ACCESS_SECRET_KEY: process.env.ACCESS_SECRET_KEY,
+    REFRESH_SECRET_KEY: process.env.REFRESH_SECRET_KEY,
+
+    // Email Configuration
+    EMAIL_HOST: process.env.EMAIL_HOST,
+    EMAIL_PORT: process.env.EMAIL_PORT,
+    EMAIL_USER: process.env.EMAIL_USER,
+    EMAIL_PASSWORD: process.env.EMAIL_PASSWORD,
+
+    // Application Configuration
+    APP_NAME: process.env.APP_NAME || "Expomunity",
+};
