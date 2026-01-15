@@ -9,6 +9,7 @@
 export const TOKEN_EXPIRY = {
     ACCESS_TOKEN: "1h", // 1 hour
     REFRESH_TOKEN: "36h", // 36 hours
+    RESET_TOKEN: "30m", // 30 minutes
 };
 
 /**
@@ -59,6 +60,7 @@ export const USER_STATUS = {
 export const TOKEN_TYPES = {
     ACCESS: "access",
     REFRESH: "refresh",
+    RESET: "reset",
 };
 
 /**

@@ -8,6 +8,7 @@ import {
     sendConfirmationEmail,
     sendPasswordResetEmail,
 } from "../utils/sendEmail.utils.js";
+import * as CONSTANTS from "../utils/constants.js";
 
 /**
  * @desc    Register a new user
@@ -419,10 +420,12 @@ export const forgotPassword = asyncHandler(async (req, res) => {
  * @returns {Object} Reset token for final password reset step
  */
 export const verifyResetCode = asyncHandler(async (req, res) => {
-    const { Token, ResetCode } = req.body;
+    const token = req.headers.authorization.split(" ")[1];
+
+    const { resetCode } = req.body;
 
     // Validate required fields
-    if (!Token || !ResetCode) {
+    if (!token || !resetCode) {
         return res.status(400).json({
             success: false,
             message: "Token and reset code are required",
@@ -430,7 +433,7 @@ export const verifyResetCode = asyncHandler(async (req, res) => {
     }
 
     // Find user by reset token
-    const userId = jwt.decode(Token)?.userId;
+    const userId = jwt.decode(token)?.userId;
 
     const user = await User.findOne({
         _id: userId,
@@ -444,7 +447,7 @@ export const verifyResetCode = asyncHandler(async (req, res) => {
     }
 
     // Verify reset code
-    if (user.ResetCode !== ResetCode) {
+    if (user.ResetCode !== resetCode) {
         return res.status(400).json({
             success: false,
             message: "Invalid reset code",
@@ -459,10 +462,17 @@ export const verifyResetCode = asyncHandler(async (req, res) => {
         });
     }
 
+    const restToken = jwt.sign({ userId: user._id, type: "reset" }, env.REST_PASSWORD_KEY, {
+        expiresIn: CONSTANTS.TOKEN_EXPIRY.RESET_TOKEN,
+    });
+
     // Code is valid - return token for password reset
     res.status(200).json({
         success: true,
         message: "Reset code verified successfully",
+        data: {
+            token: restToken, // Send token to be used in next step
+        },
     });
 });
 
@@ -473,10 +483,12 @@ export const verifyResetCode = asyncHandler(async (req, res) => {
  * @returns {Object} Success message
  */
 export const resetPassword = asyncHandler(async (req, res) => {
-    const { Token, NewPassword, ConfirmNewPassword } = req.body;
+    const restToken = req.headers.authorization.split(" ")[1];
+    
+    const {  NewPassword, ConfirmNewPassword } = req.body;
 
     // Validate required fields
-    if (!Token || !NewPassword) {
+    if (!restToken || !NewPassword) {
         return res.status(400).json({
             success: false,
             message: "Token and new password are required",
