@@ -24,7 +24,7 @@ export const CODE_EXPIRY = {
  * Password configuration
  */
 export const PASSWORD_CONFIG = {
-    MIN_LENGTH: 6,
+    MIN_LENGTH: 8,
     SALT_ROUNDS: 10,
 };
 
@@ -78,7 +78,7 @@ export const FIELD_LIMITS = {
     FIRST_NAME: { MIN: 2, MAX: 50 },
     LAST_NAME: { MIN: 2, MAX: 50 },
     USERNAME: { MIN: 3, MAX: 30 },
-    PASSWORD: { MIN: 6, MAX: 100 },
+    PASSWORD: { MIN: 8, MAX: 100 },
 };
 
 /**

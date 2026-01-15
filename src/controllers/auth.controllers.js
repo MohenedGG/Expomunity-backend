@@ -380,11 +380,9 @@ export const forgotPassword = asyncHandler(async (req, res) => {
     await user.save();
 
     // Generate JWT token with user ID
-    const resetToken = jwt.sign(
-        { userId: user._id },
-        env.ACCESS_SECRET_KEY,
-        { expiresIn: "30m" }
-    );
+    const resetToken = jwt.sign({ userId: user._id }, env.ACCESS_SECRET_KEY, {
+        expiresIn: "30m",
+    });
 
     // Send password reset email
     try {
@@ -639,7 +637,7 @@ export const hasTokenExpired = asyncHandler(async (req, res) => {
  * @returns {Object} New access token
  */
 export const refreshAccessToken = asyncHandler(async (req, res) => {
-    const refreshToken = req.headers["refresh-token"];
+    const refreshToken = req.headers["refresh-token"].splice(0, 1)[0];
 
     // Validate refresh token presence
     if (!refreshToken) {
@@ -684,8 +682,10 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
 
         // Optional: Check if IP and user agent match (for enhanced security)
         if (decoded.ip !== ip || decoded.userAgent !== userAgent) {
-          res.status(401);
-          throw new Error("Token binding mismatch - please login again");
+            return res.status(401).json({
+                success: false,
+                message: "Token binding mismatch - please login again",
+            });
         }
 
         // Prepare user data for new token
