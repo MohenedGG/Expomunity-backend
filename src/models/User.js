@@ -83,7 +83,7 @@ const userSchema = new mongoose.Schema(
         // User role and status
         Role: {
             type: String,
-            enum: ["user", "admin"],
+            enum: ["user", "admin", "owner"],
             default: "user",
         },
         IsActive: {

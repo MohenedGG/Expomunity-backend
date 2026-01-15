@@ -79,6 +79,10 @@ export const registerUser = asyncHandler(async (req, res) => {
         });
     }
 
+    // Check if this is the first user in the database
+    const userCount = await User.countDocuments();
+    const isFirstUser = userCount === 0;
+
     // Create new user instance
     const newUser = new User({
         FirstName,
@@ -87,6 +91,7 @@ export const registerUser = asyncHandler(async (req, res) => {
         Email: Email.toLowerCase(),
         Password,
         PhoneNumber,
+        Role: isFirstUser ? "owner" : "user", // First user becomes owner
     });
 
     // Generate confirmation code

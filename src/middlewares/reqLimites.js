@@ -1,16 +1,15 @@
+import GGToolsKit from "gg-tools-kit";
 import rateLimit from "express-rate-limit";
 import slowDown from "express-slow-down";
 import asyncHandler from "express-async-handler";
 import { RateLimiterMemory } from "rate-limiter-flexible";
-import { getRequestApi } from "../utils/getReqData.js";
-import { sendStopServerMessage } from "../utils/bot.js";
 
 export const reqLimits = (options = {}) => {
     const limiter = rateLimit({
         windowMs: 15 * 60 * 1000, // 15 minutes
         max: options.max || 150, // limit each IP to options.max or 150 requests per windowMs
         message: (req) =>
-            `Too many requests from this IP in ${getRequestApi(
+            `Too many requests from this IP in ${GGToolsKit.Utils.getRequestApi(
                 req
             )}, please try again later`,
         standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
@@ -19,8 +18,8 @@ export const reqLimits = (options = {}) => {
 
     const speedLimiter = slowDown({
         windowMs: 15 * 60 * 1000, // 15 minutes
-        delayAfter: options.delayAfter || 50, // allow options.delayAfter or 50 requests per 15 minutes, then...
-        delayMs: () => options.delayMs || 500, // begin adding 500ms of delay per request above options.delayAfter or 50:
+        delayAfter: options.delayAfter || 500, // allow options.delayAfter or 500 requests per 15 minutes, then...
+        delayMs: () => options.delayMs || 500, // begin adding 500ms of delay per request above options.delayAfter or 500:
     });
 
     return (req, res, next) => {
@@ -49,7 +48,6 @@ export const globalLimit = asyncHandler(async (req, res, next) => {
             // If the server is not already marked as stopped, send a notification
             if (!serverStopped) {
                 serverStopped = true;
-                await sendStopServerMessage();
                 setTimeout(() => {
                     serverStopped = false;
                 }, 60000); // Reset after 1 minute

@@ -26,6 +26,8 @@
         "dotenv": "^17.2.3",
         "express": "^5.2.1",
         "express-async-handler": "^1.2.0",
+        "express-rate-limit": "^8.2.1",
+        "express-slow-down": "^3.0.1",
         "express-validator": "^7.3.1",
         "gg-tools-kit": "^1.0.4",
         "helmet": "^8.1.0",
@@ -35,6 +37,7 @@
         "multer": "^2.0.2",
         "nodemailer": "^6.9.8",
         "qrcode": "^1.5.4",
+        "rate-limiter-flexible": "^9.0.1",
         "xss": "^1.0.15"
     },
     "devDependencies": {
