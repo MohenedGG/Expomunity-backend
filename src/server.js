@@ -1,11 +1,12 @@
 import express from "express";
 import cors from "cors";
 import GGToolsKit from "gg-tools-kit";
+import path from "path";
+import { fileURLToPath } from "url";
 import env from "./config/env.js";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/auth.routes.js";
-import path from "path";
-import { fileURLToPath } from "url";
+import { globalLimit } from "./middlewares/reqLimites.js";
 
 // Path helpers for ESM
 const __filename = fileURLToPath(import.meta.url);
@@ -48,6 +49,9 @@ app.use(
         allowedHeaders: ["Content-Type", "Authorization", "x-password"],
     })
 );
+
+// Apply global rate limiting middleware
+app.use(globalLimit);
 
 // Parse JSON request bodies
 app.use(express.json());
