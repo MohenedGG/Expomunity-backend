@@ -43,7 +43,8 @@ export const CODE_LENGTH = {
 export const USER_ROLES = {
     USER: "user",
     ADMIN: "admin",
-    MODERATOR: "moderator",
+    OWNER: "owner",
+    DEFAULT: "user",
 };
 
 /**

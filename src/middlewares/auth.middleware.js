@@ -3,6 +3,7 @@ import asyncHandler from "express-async-handler";
 import GGToolsKit from "gg-tools-kit";
 import env from "../config/env.js";
 import User from "../models/User.js";
+import * as CONSTANTS from "../utils/constants.js";
 
 /**
  * Middleware to protect routes - verifies JWT access token
@@ -25,8 +26,8 @@ export const protect = asyncHandler(async (req, res, next) => {
             const decoded = jwt.verify(token, env.ACCESS_SECRET_KEY);
 
             // Check if token type is correct
-            if (decoded.type !== "access") {
-                return res.status(401).json({
+            if (decoded.type !== CONSTANTS.TOKEN_TYPES.ACCESS) {
+                return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
                     success: false,
                     message: "Invalid token type",
                 });
@@ -40,7 +41,7 @@ export const protect = asyncHandler(async (req, res, next) => {
                 decoded.ip !== currentIp ||
                 decoded.userAgent !== currentUserAgent
             ) {
-                return res.status(401).json({
+                return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
                     success: false,
                     message:
                         "Token is not valid for this IP address or user agent",
@@ -53,7 +54,7 @@ export const protect = asyncHandler(async (req, res, next) => {
             );
 
             if (!user) {
-                return res.status(401).json({
+                return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
                     success: false,
                     message: "User not found - token is invalid",
                 });
@@ -61,7 +62,7 @@ export const protect = asyncHandler(async (req, res, next) => {
 
             // Check if user is active
             if (!user.IsActive) {
-                return res.status(401).json({
+                return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
                     success: false,
                     message: "Account is deactivated",
                 });
@@ -80,25 +81,27 @@ export const protect = asyncHandler(async (req, res, next) => {
             next();
         } catch (error) {
             if (error.name === "TokenExpiredError") {
-                return res.status(401).json({
+                return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
                     success: false,
                     message:
                         "Token has expired - please refresh or login again",
                 });
             }
             if (error.name === "JsonWebTokenError") {
-                return res.status(401).json({
+                return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
                     success: false,
                     message: "Invalid token",
                 });
             }
-            return res.status(500).json({
-                success: false,
-                message: error.message || "An error occurred",
-            });
+            return res
+                .status(CONSTANTS.HTTP_STATUS.INTERNAL_SERVER_ERROR)
+                .json({
+                    success: false,
+                    message: error.message || "An error occurred",
+                });
         }
     } else {
-        return res.status(401).json({
+        return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
             success: false,
             message: "Not authorized - no token provided",
         });
@@ -111,10 +114,10 @@ export const protect = asyncHandler(async (req, res, next) => {
  * @access Admin only routes
  */
 export const adminOnly = asyncHandler(async (req, res, next) => {
-    if (req.user && req.user.role === "admin") {
+    if (req.user && req.user.role === CONSTANTS.USER_ROLES.ADMIN) {
         next();
     } else {
-        return res.status(403).json({
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Access denied - admin privileges required",
         });
@@ -130,7 +133,7 @@ export const emailConfirmedOnly = asyncHandler(async (req, res, next) => {
     const user = await User.findById(req.user.userId);
 
     if (!user) {
-        return res.status(404).json({
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "User not found",
         });
@@ -139,7 +142,7 @@ export const emailConfirmedOnly = asyncHandler(async (req, res, next) => {
     if (user.EmailConfirmed) {
         next();
     } else {
-        return res.status(403).json({
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Email confirmation required",
         });

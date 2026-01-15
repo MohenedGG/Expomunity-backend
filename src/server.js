@@ -7,6 +7,7 @@ import env from "./config/env.js";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/auth.routes.js";
 import { globalLimit } from "./middlewares/reqLimites.js";
+import * as CONSTANTS from "./utils/constants.js";
 
 // Path helpers for ESM
 const __filename = fileURLToPath(import.meta.url);
@@ -73,7 +74,7 @@ app.use("/api/auth", authRoutes);
 
 // Health check endpoint
 app.get("/health", (req, res) => {
-    res.status(200).json({
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Server is running",
         timestamp: new Date().toISOString(),
@@ -81,7 +82,7 @@ app.get("/health", (req, res) => {
 });
 // 404 Handler - Route not found
 app.use((req, res) => {
-    res.status(404).json({
+    res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
         success: false,
         message: `Route ${req.originalUrl} not found`,
     });
@@ -90,13 +91,18 @@ app.use((req, res) => {
 // Global Error Handler:
 // Catches all errors thrown in async routes
 app.use((err, req, res, next) => {
-    const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+    const statusCode =
+        res.statusCode === CONSTANTS.HTTP_STATUS.OK
+            ? CONSTANTS.HTTP_STATUS.INTERNAL_SERVER_ERROR
+            : res.statusCode;
 
     res.status(statusCode).json({
         success: false,
         message: err.message,
         // Only show stack trace in development
-        ...(env.NODE_ENV === "development" && { stack: err.stack }),
+        ...(env.NODE_ENV === CONSTANTS.ENVIRONMENT.DEVELOPMENT && {
+            stack: err.stack,
+        }),
     });
 });
 

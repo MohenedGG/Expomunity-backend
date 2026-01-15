@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import env from "../config/env.js";
+import * as CONSTANTS from "./constants.js";
 
 /**
  * Generate JWT access token for user authentication
@@ -14,11 +15,11 @@ export const generateAccessToken = (user, ip, userAgent) => {
             ...user,
             ip,
             userAgent,
-            type: "access",
+            type: CONSTANTS.TOKEN_TYPES.ACCESS,
         },
         env.ACCESS_SECRET_KEY,
         {
-            expiresIn: "1h", // Token expires in 1 hour
+            expiresIn: CONSTANTS.TOKEN_EXPIRY.ACCESS_TOKEN,
         }
     );
 };
@@ -36,11 +37,11 @@ export const generateRefreshToken = (user, ip, userAgent) => {
             ...user,
             ip,
             userAgent,
-            type: "refresh",
+            type: CONSTANTS.TOKEN_TYPES.REFRESH,
         },
         env.REFRESH_SECRET_KEY,
         {
-            expiresIn: "36h", // Token expires in 36 hours
+            expiresIn: CONSTANTS.TOKEN_EXPIRY.REFRESH_TOKEN,
         }
     );
 };

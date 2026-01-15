@@ -1,4 +1,5 @@
 import { body, validationResult } from "express-validator";
+import * as CONSTANTS from "../utils/constants.js";
 
 /**
  * Middleware to handle validation errors
@@ -8,7 +9,7 @@ export const handleValidationErrors = (req, res, next) => {
     const errors = validationResult(req);
 
     if (!errors.isEmpty()) {
-        return res.status(400).json({
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Validation failed",
             errors: errors.array().map((error) => ({
@@ -30,29 +31,44 @@ export const validateRegister = [
         .trim()
         .notEmpty()
         .withMessage("First name is required")
-        .isLength({ min: 2, max: 50 })
-        .withMessage("First name must be between 2 and 50 characters")
-        .matches(/^[a-zA-Z\s]+$/)
+        .isLength({
+            min: CONSTANTS.FIELD_LIMITS.FIRST_NAME.MIN,
+            max: CONSTANTS.FIELD_LIMITS.FIRST_NAME.MAX,
+        })
+        .withMessage(
+            `First name must be between ${CONSTANTS.FIELD_LIMITS.FIRST_NAME.MIN} and ${CONSTANTS.FIELD_LIMITS.FIRST_NAME.MAX} characters`
+        )
+        .matches(CONSTANTS.VALIDATION_PATTERNS.NAME)
         .withMessage("First name can only contain letters and spaces"),
 
     body("LastName")
         .trim()
         .notEmpty()
         .withMessage("Last name is required")
-        .isLength({ min: 2, max: 50 })
-        .withMessage("Last name must be between 2 and 50 characters")
-        .matches(/^[a-zA-Z\s]+$/)
+        .isLength({
+            min: CONSTANTS.FIELD_LIMITS.LAST_NAME.MIN,
+            max: CONSTANTS.FIELD_LIMITS.LAST_NAME.MAX,
+        })
+        .withMessage(
+            `Last name must be between ${CONSTANTS.FIELD_LIMITS.LAST_NAME.MIN} and ${CONSTANTS.FIELD_LIMITS.LAST_NAME.MAX} characters`
+        )
+        .matches(CONSTANTS.VALIDATION_PATTERNS.NAME)
         .withMessage("Last name can only contain letters and spaces"),
 
     body("UserName")
         .trim()
         .notEmpty()
         .withMessage("Username is required")
-        .isLength({ min: 3, max: 30 })
-        .withMessage("Username must be between 3 and 30 characters")
+        .isLength({
+            min: CONSTANTS.FIELD_LIMITS.USERNAME.MIN,
+            max: CONSTANTS.FIELD_LIMITS.USERNAME.MAX,
+        })
+        .withMessage(
+            `Username must be between ${CONSTANTS.FIELD_LIMITS.USERNAME.MIN} and ${CONSTANTS.FIELD_LIMITS.USERNAME.MAX} characters`
+        )
         .isLowercase()
         .withMessage("Username must be lowercase")
-        .matches(/^[a-z0-9_]+$/)
+        .matches(CONSTANTS.VALIDATION_PATTERNS.USERNAME)
         .withMessage(
             "Username can only contain lowercase letters, numbers, and underscores"
         ),
@@ -68,8 +84,10 @@ export const validateRegister = [
     body("Password")
         .notEmpty()
         .withMessage("Password is required")
-        .isLength({ min: 8 })
-        .withMessage("Password must be at least 8 characters long"),
+        .isLength({ min: CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH })
+        .withMessage(
+            `Password must be at least ${CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH} characters long`
+        ),
 
     body("ConfirmPassword")
         .notEmpty()
@@ -84,7 +102,7 @@ export const validateRegister = [
     body("PhoneNumber")
         .optional()
         .trim()
-        .matches(/^[\d\s\-\+\(\)]+$/)
+        .matches(CONSTANTS.VALIDATION_PATTERNS.PHONE)
         .withMessage("Please provide a valid phone number"),
 
     handleValidationErrors,
@@ -115,8 +133,13 @@ export const validateEmailConfirm = [
         .trim()
         .notEmpty()
         .withMessage("Confirmation code is required")
-        .isLength({ min: 6, max: 6 })
-        .withMessage("Confirmation code must be 6 digits")
+        .isLength({
+            min: CONSTANTS.CODE_LENGTH.CONFIRMATION,
+            max: CONSTANTS.CODE_LENGTH.CONFIRMATION,
+        })
+        .withMessage(
+            `Confirmation code must be ${CONSTANTS.CODE_LENGTH.CONFIRMATION} digits`
+        )
         .isNumeric()
         .withMessage("Confirmation code must contain only numbers"),
 
@@ -132,8 +155,10 @@ export const validateChangePassword = [
     body("NewPassword")
         .notEmpty()
         .withMessage("New password is required")
-        .isLength({ min: 8 })
-        .withMessage("New password must be at least 8 characters long")
+        .isLength({ min: CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH })
+        .withMessage(
+            `New password must be at least ${CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH} characters long`
+        )
         .custom((value, { req }) => {
             if (value === req.body.OldPassword) {
                 throw new Error(
@@ -169,8 +194,11 @@ export const validateVerifyResetCode = [
         .trim()
         .notEmpty()
         .withMessage("Reset code is required")
-        .isLength({ min: 6, max: 6 })
-        .withMessage("Reset code must be 6 digits")
+        .isLength({
+            min: CONSTANTS.CODE_LENGTH.RESET,
+            max: CONSTANTS.CODE_LENGTH.RESET,
+        })
+        .withMessage(`Reset code must be ${CONSTANTS.CODE_LENGTH.RESET} digits`)
         .isNumeric()
         .withMessage("Reset code must contain only numbers"),
 
@@ -186,8 +214,10 @@ export const validateResetPassword = [
     body("NewPassword")
         .notEmpty()
         .withMessage("New password is required")
-        .isLength({ min: 8 })
-        .withMessage("Password must be at least 8 characters long"),
+        .isLength({ min: CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH })
+        .withMessage(
+            `Password must be at least ${CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH} characters long`
+        ),
 
     body("ConfirmNewPassword")
         .optional()
