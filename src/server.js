@@ -4,6 +4,8 @@ import GGToolsKit from "gg-tools-kit";
 import env from "./config/env.js";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/auth.routes.js";
+import path from "path";
+import { fileURLToPath } from "url";
 
 // Path helpers for ESM
 const __filename = fileURLToPath(import.meta.url);
