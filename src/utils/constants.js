@@ -31,12 +31,12 @@ export const CODE_LENGTH = {
 
 // User roles
 export const USER_ROLES = {
-    USER: "user", // Regular user
-    PROJECT_OWNER: "project_owner", // Project owner
-    EXHIBITION_ADMIN: "exhibition_admin", // Exhibition admin
-    EXHIBITION_OWNER: "exhibition_owner", // Exhibition owner
-    PLATFORM_ADMIN: "platform_admin", // Platform admin
-    PLATFORM_OWNER: "platform_owner", // Platform owner
+    USER: "user",
+    PROJECT_OWNER: "project_owner",
+    EXHIBITION_ADMIN: "exhibition_admin",
+    EXHIBITION_OWNER: "exhibition_owner",
+    PLATFORM_ADMIN: "platform_admin",
+    PLATFORM_OWNER: "platform_owner",
     DEFAULT: "user",
 };
 
