@@ -3,43 +3,33 @@
  * Centralized place for all constant values used throughout the application
  */
 
-/**
- * Token expiration times
- */
+// Token expiration times
 export const TOKEN_EXPIRY = {
     ACCESS_TOKEN: "1h", // 1 hour
     REFRESH_TOKEN: "36h", // 36 hours
     RESET_TOKEN: "30m", // 30 minutes
 };
 
-/**
- * Code expiration times (in milliseconds)
- */
+// Code expiration times (in milliseconds)
 export const CODE_EXPIRY = {
     CONFIRMATION_CODE: 15 * 60 * 1000, // 15 minutes
     RESET_CODE: 15 * 60 * 1000, // 15 minutes
     RESET_TOKEN: 30 * 60 * 1000, // 30 minutes
 };
 
-/**
- * Password configuration
- */
+// Password configuration
 export const PASSWORD_CONFIG = {
     MIN_LENGTH: 8,
     SALT_ROUNDS: 10,
 };
 
-/**
- * Code length configuration
- */
+// Code length configuration
 export const CODE_LENGTH = {
     CONFIRMATION: 6,
     RESET: 6,
 };
 
-/**
- * User roles
- */
+// User roles
 export const USER_ROLES = {
     USER: "user",
     ADMIN: "admin",
@@ -47,26 +37,20 @@ export const USER_ROLES = {
     DEFAULT: "user",
 };
 
-/**
- * User status
- */
+// User status
 export const USER_STATUS = {
     ACTIVE: true,
     INACTIVE: false,
 };
 
-/**
- * Token types
- */
+// Token types
 export const TOKEN_TYPES = {
     ACCESS: "access",
     REFRESH: "refresh",
     RESET: "reset",
 };
 
-/**
- * Validation patterns
- */
+// Validation patterns
 export const VALIDATION_PATTERNS = {
     EMAIL: /^\S+@\S+\.\S+$/,
     USERNAME: /^[a-z0-9_]+$/,
@@ -74,9 +58,7 @@ export const VALIDATION_PATTERNS = {
     NAME: /^[a-zA-Z\s]+$/,
 };
 
-/**
- * Field length limits
- */
+// Field length limits
 export const FIELD_LIMITS = {
     FIRST_NAME: { MIN: 2, MAX: 50 },
     LAST_NAME: { MIN: 2, MAX: 50 },
@@ -84,9 +66,7 @@ export const FIELD_LIMITS = {
     PASSWORD: { MIN: 8, MAX: 100 },
 };
 
-/**
- * HTTP Status Codes
- */
+// HTTP Status Codes
 export const HTTP_STATUS = {
     OK: 200,
     CREATED: 201,
@@ -101,9 +81,7 @@ export const HTTP_STATUS = {
     SERVICE_UNAVAILABLE: 503,
 };
 
-/**
- * Email templates
- */
+// Email templates
 export const EMAIL_TEMPLATES = {
     CONFIRMATION: "confirmation",
     RESET_PASSWORD: "reset_password",
@@ -111,53 +89,41 @@ export const EMAIL_TEMPLATES = {
     PASSWORD_CHANGED: "password_changed",
 };
 
-/**
- * Rate limiting configuration
- */
+// Rate limiting configuration
 export const RATE_LIMIT = {
     WINDOW_MS: 15 * 60 * 1000, // 15 minutes
     MAX_REQUESTS: 100, // Max requests per window
     AUTH_MAX_REQUESTS: 5, // Max auth attempts per window
 };
 
-/**
- * Pagination defaults
- */
+// Pagination defaults
 export const PAGINATION = {
     DEFAULT_PAGE: 1,
     DEFAULT_LIMIT: 10,
     MAX_LIMIT: 100,
 };
 
-/**
- * Database configuration
- */
+// Database configuration
 export const DB_CONFIG = {
     MAX_POOL_SIZE: 10,
     MIN_POOL_SIZE: 5,
     CONNECTION_TIMEOUT: 30000, // 30 seconds
 };
 
-/**
- * CORS configuration
- */
+// CORS configuration
 export const CORS_CONFIG = {
     CREDENTIALS: true,
     OPTIONS_SUCCESS_STATUS: 200,
 };
 
-/**
- * Environment modes
- */
+// Environment modes
 export const ENVIRONMENT = {
     DEVELOPMENT: "development",
     PRODUCTION: "production",
     TEST: "test",
 };
 
-/**
- * Log levels
- */
+// Log levels
 export const LOG_LEVELS = {
     ERROR: "error",
     WARN: "warn",
