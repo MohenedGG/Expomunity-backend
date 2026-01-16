@@ -31,9 +31,12 @@ export const CODE_LENGTH = {
 
 // User roles
 export const USER_ROLES = {
-    USER: "user",
-    ADMIN: "admin",
-    OWNER: "owner",
+    USER: "user", // Regular user
+    PROJECT_OWNER: "project_owner", // Project owner
+    EXHIBITION_ADMIN: "exhibition_admin", // Exhibition admin
+    EXHIBITION_OWNER: "exhibition_owner", // Exhibition owner
+    PLATFORM_ADMIN: "platform_admin", // Platform admin
+    PLATFORM_OWNER: "platform_owner", // Platform owner
     DEFAULT: "user",
 };
 
@@ -102,7 +105,28 @@ export const PAGINATION = {
     DEFAULT_LIMIT: 10,
     MAX_LIMIT: 100,
 };
+// Exhibition constants
+export const EXHIBITION_STATUS = {
+    PENDING: "PENDING",
+    APPROVED: "APPROVED",
+    REJECTED: "REJECTED",
+    ARCHIVED: "ARCHIVED",
+};
 
+export const EXHIBITION_FIELD_LIMITS = {
+    NAME: {
+        MIN: 3,
+        MAX: 100,
+    },
+    DESCRIPTION: {
+        MIN: 10,
+        MAX: 1500,
+    },
+    ACCESS_CODE: {
+        MIN: 4,
+        MAX: 50,
+    },
+};
 // Database configuration
 export const DB_CONFIG = {
     MAX_POOL_SIZE: 10,

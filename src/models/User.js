@@ -113,8 +113,11 @@ const userSchema = new mongoose.Schema(
             type: String,
             enum: [
                 CONSTANTS.USER_ROLES.USER,
-                CONSTANTS.USER_ROLES.ADMIN,
-                CONSTANTS.USER_ROLES.OWNER,
+                CONSTANTS.USER_ROLES.PROJECT_OWNER,
+                CONSTANTS.USER_ROLES.EXHIBITION_ADMIN,
+                CONSTANTS.USER_ROLES.EXHIBITION_OWNER,
+                CONSTANTS.USER_ROLES.PLATFORM_ADMIN,
+                CONSTANTS.USER_ROLES.PLATFORM_OWNER,
             ],
             default: CONSTANTS.USER_ROLES.DEFAULT,
         },

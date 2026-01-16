@@ -36,7 +36,7 @@ export const registerUser = asyncHandler(async (req, res) => {
         !Password ||
         !ConfirmPassword
     ) {
-        return res.status(400).json({
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "All required fields must be provided",
         });
@@ -93,7 +93,7 @@ export const registerUser = asyncHandler(async (req, res) => {
         Password,
         PhoneNumber,
         Role: isFirstUser
-            ? CONSTANTS.USER_ROLES.OWNER
+            ? CONSTANTS.USER_ROLES.PLATFORM_OWNER
             : CONSTANTS.USER_ROLES.USER, // First user becomes owner
     });
 
