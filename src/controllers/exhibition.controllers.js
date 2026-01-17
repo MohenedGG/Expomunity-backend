@@ -22,7 +22,12 @@ export const createExhibition = asyncHandler(async (req, res) => {
 
     // Check required fields
     if (
-        !Name || !Description || !StartDate || !EndDate || !RegistrationStartDate || !RegistrationEndDate
+        !Name ||
+        !Description ||
+        !StartDate ||
+        !EndDate ||
+        !RegistrationStartDate ||
+        !RegistrationEndDate
     ) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
@@ -118,6 +123,90 @@ export const createExhibition = asyncHandler(async (req, res) => {
                     email: exhibition.Owner.Email,
                 },
                 createdAt: exhibition.createdAt,
+            },
+        },
+    });
+});
+
+/**
+ * @desc    Get all exhibitions with filters and pagination
+ * @route   GET /api/exhibitions
+ * @access  Public
+ * @returns {Object} List of exhibitions with pagination info
+ */
+export const getExhibitions = asyncHandler(async (req, res) => {
+    const {
+        page = CONSTANTS.PAGINATION.DEFAULT_PAGE,
+        limit = CONSTANTS.PAGINATION.DEFAULT_LIMIT,
+        search,
+        isActive,
+    } = req.query;
+
+    // Build query
+    const query = {};
+
+    // Only show APPROVED and PUBLIC exhibitions
+    query.Status = CONSTANTS.EXHIBITION_STATUS.APPROVED;
+    query.IsPrivate = false;
+
+    // Filter by active status
+    if (isActive !== undefined) {
+        query.IsActive = isActive === "true";
+    }
+
+    // Search by name or description
+    if (search) {
+        query.$or = [
+            { Name: { $regex: search, $options: "i" } },
+            { Description: { $regex: search, $options: "i" } },
+        ];
+    }
+
+    // Calculate pagination
+    const pageNum = parseInt(page);
+    const limitNum = Math.min(parseInt(limit), CONSTANTS.PAGINATION.MAX_LIMIT);
+    const skip = (pageNum - 1) * limitNum;
+
+    // Get exhibitions with pagination
+    const exhibitions = await Exhibition.find(query)
+        .populate("Owner", "FirstName LastName UserName")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limitNum);
+
+    // Get total count for pagination
+    const total = await Exhibition.countDocuments(query);
+
+    return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        data: {
+            exhibitions: exhibitions.map((ex) => ({
+                id: ex._id,
+                name: ex.Name,
+                description: ex.Description,
+                startDate: ex.StartDate,
+                endDate: ex.EndDate,
+                registrationStartDate: ex.RegistrationStartDate,
+                registrationEndDate: ex.RegistrationEndDate,
+                isPrivate: ex.IsPrivate,
+                status: ex.Status,
+                owner: {
+                    id: ex.Owner._id,
+                    name: `${ex.Owner.FirstName} ${ex.Owner.LastName}`,
+                    userName: ex.Owner.UserName,
+                },
+                viewCount: ex.ViewCount,
+                isExhibitionActive: ex.isExhibitionActive(),
+                isRegistrationOpen: ex.isRegistrationOpen(),
+                createdAt: ex.createdAt,
+            })),
+            pagination: {
+                currentPage: pageNum,
+                totalPages: Math.ceil(total / limitNum),
+                totalItems: total,
+                itemsPerPage: limitNum,
+                hasNextPage: pageNum < Math.ceil(total / limitNum),
+                hasPreviousPage: pageNum > 1,
             },
         },
     });

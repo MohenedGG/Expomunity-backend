@@ -3,12 +3,22 @@ import { protect } from "../middlewares/auth.middleware.js";
 import { reqLimits } from "../middlewares/reqLimites.js";
 import { validateCreateExhibition } from "../middlewares/exhibition.validation.js";
 import { sanitizeInput } from "../middlewares/validation.middleware.js";
-import { createExhibition } from "../controllers/exhibition.controllers.js";
+import {
+    createExhibition,
+    getExhibitions,
+} from "../controllers/exhibition.controllers.js";
 
 const router = express.Router();
 
 // Apply input sanitization to all routes
 router.use(sanitizeInput);
+
+/**
+ * @route   GET /api/exhibitions
+ * @desc    Get all exhibitions with filters
+ * @access  Public
+ */
+router.get("/", getExhibitions);
 
 /**
  * @route   POST /api/exhibitions

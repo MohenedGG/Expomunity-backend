@@ -99,7 +99,7 @@ export const RATE_LIMIT = {
 // Pagination defaults
 export const PAGINATION = {
     DEFAULT_PAGE: 1,
-    DEFAULT_LIMIT: 10,
+    DEFAULT_LIMIT: 5,
     MAX_LIMIT: 100,
 };
 // Exhibition constants
