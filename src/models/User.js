@@ -108,14 +108,11 @@ const userSchema = new mongoose.Schema(
             default: null,
         },
 
-        // User role and status
+        // User role and status (Platform-level only)
         Role: {
             type: String,
             enum: [
                 CONSTANTS.USER_ROLES.USER,
-                CONSTANTS.USER_ROLES.PROJECT_OWNER,
-                CONSTANTS.USER_ROLES.EXHIBITION_ADMIN,
-                CONSTANTS.USER_ROLES.EXHIBITION_OWNER,
                 CONSTANTS.USER_ROLES.PLATFORM_ADMIN,
                 CONSTANTS.USER_ROLES.PLATFORM_OWNER,
             ],

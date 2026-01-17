@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import bcrypt from "bcryptjs";
 import * as CONSTANTS from "../utils/constants.js";
 
 /**
@@ -242,7 +243,7 @@ exhibitionSchema.methods.isPublic = function () {
  * Pre-save middleware to validate exhibition data
  * Validates dates and access code requirements
  */
-exhibitionSchema.pre("save", function (next) {
+exhibitionSchema.pre("save", async function (next) {
     // Validate exhibition end date is after start date
     if (this.EndDate <= this.StartDate) {
         return next(new Error("Exhibition end date must be after start date"));
@@ -280,6 +281,12 @@ exhibitionSchema.pre("save", function (next) {
         return next(
             new Error("Access code is required for private exhibitions")
         );
+    }
+
+    // Hash access code if present and private
+    if (this.IsPrivate && this.AccessCode && this.isModified("AccessCode")) {
+        const salt = await bcrypt.genSalt(10);
+        this.AccessCode = await bcrypt.hash(this.AccessCode, salt);
     }
 
     next();

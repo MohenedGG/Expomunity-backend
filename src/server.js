@@ -1,12 +1,22 @@
+// import libraries and frameworks
 import express from "express";
 import cors from "cors";
 import GGToolsKit from "gg-tools-kit";
 import path from "path";
 import { fileURLToPath } from "url";
+
+// import configurations
 import env from "./config/env.js";
 import connectDB from "./config/db.js";
+
+// import routes
 import authRoutes from "./routes/auth.routes.js";
+import exhibitionRoutes from "./routes/exhibition.routes.js";
+
+// import middlewares
 import { globalLimit } from "./middlewares/reqLimites.js";
+
+// import utilities and constants
 import * as CONSTANTS from "./utils/constants.js";
 
 // Path helpers for ESM
@@ -71,6 +81,7 @@ app.set("trust proxy", true);
 
 // API Routes
 app.use("/api/auth", authRoutes);
+app.use("/api/exhibitions", exhibitionRoutes);
 
 // Health check endpoint
 app.get("/health", (req, res) => {

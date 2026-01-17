@@ -29,14 +29,11 @@ export const CODE_LENGTH = {
     RESET: 6,
 };
 
-// User roles
+// User roles (Global platform roles only)
 export const USER_ROLES = {
-    USER: "user",
-    PROJECT_OWNER: "project_owner",
-    EXHIBITION_ADMIN: "exhibition_admin",
-    EXHIBITION_OWNER: "exhibition_owner",
-    PLATFORM_ADMIN: "platform_admin",
-    PLATFORM_OWNER: "platform_owner",
+    USER: "user", // Regular user (default)
+    PLATFORM_ADMIN: "platform_admin", // Platform administrator
+    PLATFORM_OWNER: "platform_owner", // Platform owner
     DEFAULT: "user",
 };
 
