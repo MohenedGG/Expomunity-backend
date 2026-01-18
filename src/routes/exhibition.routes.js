@@ -22,6 +22,12 @@ import {
     removeMember,
     addAdmin,
     removeAdmin,
+    approveExhibition,
+    rejectExhibition,
+    getPendingExhibitions,
+    getUserExhibitions,
+    getExhibitionMembers,
+    getExhibitionAdmins,
 } from "../controllers/exhibition.controllers.js";
 
 const router = express.Router();
@@ -35,6 +41,25 @@ router.use(sanitizeInput);
  * @access  Public
  */
 router.get("/", getExhibitions);
+
+/**
+ * @route   GET /api/exhibitions/pending
+ * @desc    Get pending exhibitions (Platform Admin only)
+ * @access  Private (Platform Admin/Owner)
+ */
+router.get("/pending", protect, reqLimits({ max: 10 }), getPendingExhibitions);
+
+/**
+ * @route   GET /api/exhibitions/my-exhibitions
+ * @desc    Get user's exhibitions (Owner/Admin/Member)
+ * @access  Private (Authenticated users)
+ */
+router.get(
+    "/my-exhibitions",
+    protect,
+    reqLimits({ max: 10 }),
+    getUserExhibitions,
+);
 
 /**
  * @route   GET /api/exhibitions/:id
@@ -133,12 +158,7 @@ router.delete(
  * @desc    Add admin to exhibition by username
  * @access  Private (Owner only)
  */
-router.post(
-    "/:id/admins",
-    protect,
-    reqLimits({ max: 25 }),
-    addAdmin,
-);
+router.post("/:id/admins", protect, reqLimits({ max: 25 }), addAdmin);
 
 /**
  * @route   DELETE /api/exhibitions/:id/admins/:adminId
@@ -151,5 +171,36 @@ router.delete(
     reqLimits({ max: 25 }),
     removeAdmin,
 );
+/**
+ * @route   PUT /api/exhibitions/:id/approve
+ * @desc    Approve exhibition (Platform Admin only)
+ * @access  Private (Platform Admin/Owner)
+ */
+router.put("/:id/approve", protect, reqLimits({ max: 10 }), approveExhibition);
 
+/**
+ * @route   PUT /api/exhibitions/:id/reject
+ * @desc    Reject exhibition (Platform Admin only)
+ * @access  Private (Platform Admin/Owner)
+ */
+router.put("/:id/reject", protect, reqLimits({ max: 10 }), rejectExhibition);
+
+/**
+ * @route   GET /api/exhibitions/:id/members
+ * @desc    Get exhibition members list
+ * @access  Private (Owner/Admin/Member)
+ */
+router.get(
+    "/:id/members",
+    protect,
+    reqLimits({ max: 10 }),
+    getExhibitionMembers,
+);
+
+/**
+ * @route   GET /api/exhibitions/:id/admins
+ * @desc    Get exhibition admins list
+ * @access  Private (Owner/Admin/Member)
+ */
+router.get("/:id/admins", protect, reqLimits({ max: 10 }), getExhibitionAdmins);
 export default router;

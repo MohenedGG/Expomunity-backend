@@ -4,6 +4,7 @@ import Exhibition from "../models/Exhibition.js";
 import User from "../models/User.js";
 import jwt from "jsonwebtoken";
 import * as CONSTANTS from "../utils/constants.js";
+import { isPlatformManager } from "../config/roles.js";
 import {
     saveExhibitionCover,
     saveExhibitionImages,
@@ -1081,6 +1082,427 @@ export const removeAdmin = asyncHandler(async (req, res) => {
                 name: exhibition.Name,
                 adminCount: exhibition.Admins.length,
             },
+        },
+    });
+});
+
+/**
+ * @desc    Approve exhibition (Platform Admin only)
+ * @route   PUT /api/exhibitions/:id/approve
+ * @access  Private (Platform Admin/Owner)
+ */
+export const approveExhibition = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const user = req.user;
+
+    // Check if user is platform admin or owner
+    if (!isPlatformManager(user.Role)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "Only platform admins can approve exhibitions",
+        });
+    }
+
+    // Validate exhibition ID
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Invalid exhibition ID",
+        });
+    }
+
+    // Find exhibition
+    const exhibition = await Exhibition.findById(id).populate(
+        "Owner",
+        "FirstName LastName UserName Email",
+    );
+
+    if (!exhibition) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Exhibition not found",
+        });
+    }
+
+    // Check if already approved
+    if (exhibition.Status === CONSTANTS.EXHIBITION_STATUS.APPROVED) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Exhibition is already approved",
+        });
+    }
+
+    // Approve exhibition
+    exhibition.Status = CONSTANTS.EXHIBITION_STATUS.APPROVED;
+    await exhibition.save();
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: "Exhibition approved successfully",
+        data: {
+            exhibition: {
+                id: exhibition._id,
+                name: exhibition.Name,
+                status: exhibition.Status,
+                owner: {
+                    id: exhibition.Owner._id,
+                    name: `${exhibition.Owner.FirstName} ${exhibition.Owner.LastName}`,
+                    userName: exhibition.Owner.UserName,
+                    email: exhibition.Owner.Email,
+                },
+            },
+        },
+    });
+});
+
+/**
+ * @desc    Reject exhibition (Platform Admin only)
+ * @route   PUT /api/exhibitions/:id/reject
+ * @access  Private (Platform Admin/Owner)
+ */
+export const rejectExhibition = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const { reason } = req.body;
+    const user = req.user;
+
+    // Check if user is platform admin or owner
+    if (!isPlatformManager(user.Role)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "Only platform admins can reject exhibitions",
+        });
+    }
+
+    // Validate exhibition ID
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Invalid exhibition ID",
+        });
+    }
+
+    // Find exhibition
+    const exhibition = await Exhibition.findById(id).populate(
+        "Owner",
+        "FirstName LastName UserName Email",
+    );
+
+    if (!exhibition) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Exhibition not found",
+        });
+    }
+
+    // Check if already rejected
+    if (exhibition.Status === CONSTANTS.EXHIBITION_STATUS.REJECTED) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Exhibition is already rejected",
+        });
+    }
+
+    // Reject exhibition
+    exhibition.Status = CONSTANTS.EXHIBITION_STATUS.REJECTED;
+    await exhibition.save();
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: "Exhibition rejected successfully",
+        data: {
+            exhibition: {
+                id: exhibition._id,
+                name: exhibition.Name,
+                status: exhibition.Status,
+                rejectionReason: reason || "No reason provided",
+                owner: {
+                    id: exhibition.Owner._id,
+                    name: `${exhibition.Owner.FirstName} ${exhibition.Owner.LastName}`,
+                    userName: exhibition.Owner.UserName,
+                    email: exhibition.Owner.Email,
+                },
+            },
+        },
+    });
+});
+
+/**
+ * @desc    Get pending exhibitions (Platform Admin only)
+ * @route   GET /api/exhibitions/pending
+ * @access  Private (Platform Admin/Owner)
+ */
+export const getPendingExhibitions = asyncHandler(async (req, res) => {
+    const user = req.user;
+    const {
+        page = CONSTANTS.PAGINATION.DEFAULT_PAGE,
+        limit = CONSTANTS.PAGINATION.DEFAULT_LIMIT,
+    } = req.query;
+
+    // Check if user is platform admin or owner
+    if (!isPlatformManager(user.Role)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "Only platform admins can view pending exhibitions",
+        });
+    }
+
+    // Calculate pagination
+    const pageNum = parseInt(page);
+    const limitNum = Math.min(parseInt(limit), CONSTANTS.PAGINATION.MAX_LIMIT);
+    const skip = (pageNum - 1) * limitNum;
+
+    // Find pending exhibitions
+    const exhibitions = await Exhibition.find({
+        Status: CONSTANTS.EXHIBITION_STATUS.PENDING,
+    })
+        .populate("Owner", "FirstName LastName UserName Email")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limitNum);
+
+    // Get total count
+    const total = await Exhibition.countDocuments({
+        Status: CONSTANTS.EXHIBITION_STATUS.PENDING,
+    });
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        data: {
+            exhibitions: exhibitions.map((ex) => ({
+                id: ex._id,
+                name: ex.Name,
+                description: ex.Description,
+                coverImage: ex.CoverImage,
+                startDate: ex.StartDate,
+                endDate: ex.EndDate,
+                isPrivate: ex.IsPrivate,
+                owner: {
+                    id: ex.Owner._id,
+                    name: `${ex.Owner.FirstName} ${ex.Owner.LastName}`,
+                    userName: ex.Owner.UserName,
+                    email: ex.Owner.Email,
+                },
+                createdAt: ex.createdAt,
+            })),
+            pagination: {
+                currentPage: pageNum,
+                totalPages: Math.ceil(total / limitNum),
+                totalItems: total,
+                itemsPerPage: limitNum,
+                hasNextPage: pageNum < Math.ceil(total / limitNum),
+                hasPreviousPage: pageNum > 1,
+            },
+        },
+    });
+});
+
+/**
+ * @desc    Get user's exhibitions (Owner/Admin/Member)
+ * @route   GET /api/exhibitions/my-exhibitions
+ * @access  Private (Authenticated users)
+ */
+export const getUserExhibitions = asyncHandler(async (req, res) => {
+    const userId = req.user._id;
+    const {
+        page = CONSTANTS.PAGINATION.DEFAULT_PAGE,
+        limit = CONSTANTS.PAGINATION.DEFAULT_LIMIT,
+        role,
+    } = req.query;
+
+    // Build query based on role filter
+    let query = {
+        $or: [{ Owner: userId }, { Admins: userId }, { Members: userId }],
+    };
+
+    // Filter by specific role if provided
+    if (role) {
+        if (role === "owner") {
+            query = { Owner: userId };
+        } else if (role === "admin") {
+            query = { Admins: userId };
+        } else if (role === "member") {
+            query = { Members: userId };
+        }
+    }
+
+    // Calculate pagination
+    const pageNum = parseInt(page);
+    const limitNum = Math.min(parseInt(limit), CONSTANTS.PAGINATION.MAX_LIMIT);
+    const skip = (pageNum - 1) * limitNum;
+
+    // Find exhibitions
+    const exhibitions = await Exhibition.find(query)
+        .populate("Owner", "FirstName LastName UserName")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limitNum);
+
+    // Get total count
+    const total = await Exhibition.countDocuments(query);
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        data: {
+            exhibitions: exhibitions.map((ex) => {
+                // Determine user's role in exhibition
+                let userRole = "member";
+                if (ex.isOwner(userId)) userRole = "owner";
+                else if (ex.isAdmin(userId)) userRole = "admin";
+
+                return {
+                    id: ex._id,
+                    name: ex.Name,
+                    description: ex.Description,
+                    coverImage: ex.CoverImage,
+                    startDate: ex.StartDate,
+                    endDate: ex.EndDate,
+                    isPrivate: ex.IsPrivate,
+                    status: ex.Status,
+                    userRole,
+                    owner: {
+                        id: ex.Owner._id,
+                        name: `${ex.Owner.FirstName} ${ex.Owner.LastName}`,
+                        userName: ex.Owner.UserName,
+                    },
+                    memberCount: ex.Members.length,
+                    adminCount: ex.Admins.length,
+                    isExhibitionActive: ex.isExhibitionActive(),
+                    isRegistrationOpen: ex.isRegistrationOpen(),
+                    createdAt: ex.createdAt,
+                };
+            }),
+            pagination: {
+                currentPage: pageNum,
+                totalPages: Math.ceil(total / limitNum),
+                totalItems: total,
+                itemsPerPage: limitNum,
+                hasNextPage: pageNum < Math.ceil(total / limitNum),
+                hasPreviousPage: pageNum > 1,
+            },
+        },
+    });
+});
+
+/**
+ * @desc    Get exhibition members list
+ * @route   GET /api/exhibitions/:id/members
+ * @access  Private (Owner/Admin/Member)
+ */
+export const getExhibitionMembers = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const userId = req.user._id;
+
+    // Validate exhibition ID
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Invalid exhibition ID",
+        });
+    }
+
+    // Find exhibition
+    const exhibition = await Exhibition.findById(id).populate(
+        "Members",
+        "FirstName LastName UserName Email ProfilePicture",
+    );
+
+    if (!exhibition) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Exhibition not found",
+        });
+    }
+
+    // Check if user has access
+    if (
+        !exhibition.isOwner(userId) &&
+        !exhibition.isAdmin(userId) &&
+        !exhibition.isMember(userId)
+    ) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "You don't have access to view members of this exhibition",
+        });
+    }
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        data: {
+            exhibition: {
+                id: exhibition._id,
+                name: exhibition.Name,
+            },
+            members: exhibition.Members.map((member) => ({
+                id: member._id,
+                name: `${member.FirstName} ${member.LastName}`,
+                userName: member.UserName,
+                email: member.Email,
+                profilePicture: member.ProfilePicture,
+            })),
+            totalMembers: exhibition.Members.length,
+        },
+    });
+});
+
+/**
+ * @desc    Get exhibition admins list
+ * @route   GET /api/exhibitions/:id/admins
+ * @access  Private (Owner/Admin)
+ */
+export const getExhibitionAdmins = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const userId = req.user._id;
+
+    // Validate exhibition ID
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Invalid exhibition ID",
+        });
+    }
+
+    // Find exhibition
+    const exhibition = await Exhibition.findById(id)
+        .populate("Owner", "FirstName LastName UserName Email ProfilePicture")
+        .populate("Admins", "FirstName LastName UserName Email ProfilePicture");
+
+    if (!exhibition) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Exhibition not found",
+        });
+    }
+
+    // Check if user has access
+    if (!exhibition.isOwner(userId) && !exhibition.isAdmin(userId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "You don't have access to view admins of this exhibition",
+        });
+    }
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        data: {
+            exhibition: {
+                id: exhibition._id,
+                name: exhibition.Name,
+            },
+            owner: {
+                id: exhibition.Owner._id,
+                name: `${exhibition.Owner.FirstName} ${exhibition.Owner.LastName}`,
+                userName: exhibition.Owner.UserName,
+                email: exhibition.Owner.Email,
+                profilePicture: exhibition.Owner.ProfilePicture,
+            },
+            admins: exhibition.Admins.map((admin) => ({
+                id: admin._id,
+                name: `${admin.FirstName} ${admin.LastName}`,
+                userName: admin.UserName,
+                email: admin.Email,
+                profilePicture: admin.ProfilePicture,
+            })),
+            totalAdmins: exhibition.Admins.length,
         },
     });
 });
