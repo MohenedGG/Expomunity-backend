@@ -10,6 +10,7 @@ import { sanitizeInput } from "../middlewares/validation.middleware.js";
 import {
     createExhibition,
     getExhibitions,
+    getExhibitionById,
 } from "../controllers/exhibition.controllers.js";
 
 const router = express.Router();
@@ -25,6 +26,13 @@ router.use(sanitizeInput);
 router.get("/", getExhibitions);
 
 /**
+ * @route   GET /api/exhibitions/:id
+ * @desc    Get single exhibition by ID
+ * @access  Public (with restrictions)
+ */
+router.get("/:id", getExhibitionById);
+
+/**
  * @route   POST /api/exhibitions
  * @desc    Create a new exhibition
  * @access  Private (Authenticated users)
@@ -36,7 +44,7 @@ router.post(
     uploadExhibitionMedia,
     handleUploadError,
     validateCreateExhibition,
-    createExhibition
+    createExhibition,
 );
 
 export default router;

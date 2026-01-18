@@ -113,7 +113,7 @@ export const createExhibition = asyncHandler(async (req, res) => {
         if (req.files.coverImage && req.files.coverImage[0]) {
             const coverPath = await saveExhibitionCover(
                 req.files.coverImage[0],
-                exhibition._id.toString()
+                exhibition._id.toString(),
             );
             if (coverPath) {
                 exhibition.CoverImage = coverPath;
@@ -124,7 +124,7 @@ export const createExhibition = asyncHandler(async (req, res) => {
         if (req.files.images && req.files.images.length > 0) {
             const imagePaths = await saveExhibitionImages(
                 req.files.images,
-                exhibition._id.toString()
+                exhibition._id.toString(),
             );
             if (imagePaths.length > 0) {
                 exhibition.Images = imagePaths;
@@ -252,6 +252,99 @@ export const getExhibitions = asyncHandler(async (req, res) => {
                 itemsPerPage: limitNum,
                 hasNextPage: pageNum < Math.ceil(total / limitNum),
                 hasPreviousPage: pageNum > 1,
+            },
+        },
+    });
+});
+
+/**
+ * @desc    Get single exhibition by ID
+ * @route   GET /api/exhibitions/:id
+ * @access  Public (with restrictions for private exhibitions)
+ * @returns {Object} Exhibition details
+ */
+export const getExhibitionById = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+
+    // Find exhibition and populate owner
+    const exhibition = await Exhibition.findById(id).populate(
+        "Owner",
+        "FirstName LastName UserName Email ProfilePicture",
+    );
+
+    if (!exhibition) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Exhibition not found",
+        });
+    }
+
+    // Check if exhibition is approved
+    if (exhibition.Status !== CONSTANTS.EXHIBITION_STATUS.APPROVED) {
+        // Get user ID if authenticated
+        const userId = req.user?.userId || req.user?._id;
+
+        // Only owner can see pending/rejected exhibitions
+        if (!exhibition.isOwner(userId)) {
+            return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+                success: false,
+                message: "Exhibition not found",
+            });
+        }
+    }
+
+    // Check if exhibition is private
+    if (exhibition.IsPrivate) {
+        // Get user ID if authenticated
+        const userId = req.user?.userId || req.user?._id;
+
+        // Check if user is owner, admin, or member
+        if (
+            !exhibition.isOwner(userId) &&
+            !exhibition.isAdmin(userId) &&
+            !exhibition.isMember(userId)
+        ) {
+            return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+                success: false,
+                message:
+                    "This is a private exhibition. Access code required to join.",
+            });
+        }
+    }
+
+    // Increment view count
+    exhibition.ViewCount += 1;
+    await exhibition.save();
+
+    return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        data: {
+            exhibition: {
+                id: exhibition._id,
+                name: exhibition.Name,
+                description: exhibition.Description,
+                coverImage: exhibition.CoverImage,
+                images: exhibition.Images,
+                startDate: exhibition.StartDate,
+                endDate: exhibition.EndDate,
+                registrationStartDate: exhibition.RegistrationStartDate,
+                registrationEndDate: exhibition.RegistrationEndDate,
+                isPrivate: exhibition.IsPrivate,
+                status: exhibition.Status,
+                owner: {
+                    id: exhibition.Owner._id,
+                    name: `${exhibition.Owner.FirstName} ${exhibition.Owner.LastName}`,
+                    userName: exhibition.Owner.UserName,
+                    email: exhibition.Owner.Email,
+                    profilePicture: exhibition.Owner.ProfilePicture,
+                },
+                viewCount: exhibition.ViewCount,
+                memberCount: exhibition.Members.length,
+                adminCount: exhibition.Admins.length,
+                isExhibitionActive: exhibition.isExhibitionActive(),
+                isRegistrationOpen: exhibition.isRegistrationOpen(),
+                createdAt: exhibition.createdAt,
+                updatedAt: exhibition.updatedAt,
             },
         },
     });
