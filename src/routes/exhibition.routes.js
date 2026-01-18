@@ -20,6 +20,8 @@ import {
     checkExhibitionAccess,
     addMemberByUsername,
     removeMember,
+    addAdmin,
+    removeAdmin,
 } from "../controllers/exhibition.controllers.js";
 
 const router = express.Router();
@@ -124,6 +126,30 @@ router.delete(
     protect,
     reqLimits({ max: 10 }),
     removeMember,
+);
+
+/**
+ * @route   POST /api/exhibitions/:id/admins
+ * @desc    Add admin to exhibition by username
+ * @access  Private (Owner only)
+ */
+router.post(
+    "/:id/admins",
+    protect,
+    reqLimits({ max: 25 }),
+    addAdmin,
+);
+
+/**
+ * @route   DELETE /api/exhibitions/:id/admins/:adminId
+ * @desc    Remove admin from exhibition
+ * @access  Private (Owner only)
+ */
+router.delete(
+    "/:id/admins/:adminId",
+    protect,
+    reqLimits({ max: 25 }),
+    removeAdmin,
 );
 
 export default router;

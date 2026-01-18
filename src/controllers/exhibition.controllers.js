@@ -926,3 +926,161 @@ export const removeMember = asyncHandler(async (req, res) => {
         },
     });
 });
+
+/**
+ * @desc    Add admin to exhibition by username
+ * @route   POST /api/exhibitions/:id/admins
+ * @access  Private (Owner only)
+ */
+export const addAdmin = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const { username } = req.body;
+    const userId = req.user._id;
+
+    // Validate exhibition ID
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Invalid exhibition ID",
+        });
+    }
+
+    // Validate username
+    if (!username) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Username is required",
+        });
+    }
+
+    // Find exhibition
+    const exhibition = await Exhibition.findById(id);
+    if (!exhibition) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Exhibition not found",
+        });
+    }
+
+    // Only owner can add admins
+    if (!exhibition.isOwner(userId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "Only exhibition owner can add admins",
+        });
+    }
+
+    // Find user by username
+    const adminUser = await User.findOne({ UserName: username }).select(
+        "_id FirstName LastName UserName Email ProfilePicture",
+    );
+
+    if (!adminUser) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: `User with username '${username}' not found`,
+        });
+    }
+
+    // Check if user is the owner
+    if (exhibition.isOwner(adminUser._id)) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Exhibition owner is already an admin by default",
+        });
+    }
+
+    // Check if user is already an admin
+    if (exhibition.isAdmin(adminUser._id)) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "User is already an admin of this exhibition",
+        });
+    }
+
+    // Add admin (also removes from members if exists)
+    exhibition.addAdmin(adminUser._id);
+    await exhibition.save();
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: "Admin added successfully",
+        data: {
+            admin: {
+                id: adminUser._id,
+                name: `${adminUser.FirstName} ${adminUser.LastName}`,
+                userName: adminUser.UserName,
+                email: adminUser.Email,
+                profilePicture: adminUser.ProfilePicture,
+            },
+            exhibition: {
+                id: exhibition._id,
+                name: exhibition.Name,
+                adminCount: exhibition.Admins.length,
+                memberCount: exhibition.Members.length,
+            },
+        },
+    });
+});
+
+/**
+ * @desc    Remove admin from exhibition
+ * @route   DELETE /api/exhibitions/:id/admins/:adminId
+ * @access  Private (Owner only)
+ */
+export const removeAdmin = asyncHandler(async (req, res) => {
+    const { id, adminId } = req.params;
+    const userId = req.user._id;
+
+    // Validate IDs
+    if (
+        !mongoose.Types.ObjectId.isValid(id) ||
+        !mongoose.Types.ObjectId.isValid(adminId)
+    ) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Invalid exhibition or admin ID",
+        });
+    }
+
+    // Find exhibition
+    const exhibition = await Exhibition.findById(id);
+    if (!exhibition) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Exhibition not found",
+        });
+    }
+
+    // Only owner can remove admins
+    if (!exhibition.isOwner(userId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "Only exhibition owner can remove admins",
+        });
+    }
+
+    // Check if target user is an admin
+    if (!exhibition.isAdmin(adminId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "User is not an admin of this exhibition",
+        });
+    }
+
+    // Remove admin
+    exhibition.removeAdmin(adminId);
+    await exhibition.save();
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: "Admin removed successfully",
+        data: {
+            exhibition: {
+                id: exhibition._id,
+                name: exhibition.Name,
+                adminCount: exhibition.Admins.length,
+            },
+        },
+    });
+});
