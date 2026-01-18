@@ -102,6 +102,18 @@ export const PAGINATION = {
     DEFAULT_LIMIT: 5,
     MAX_LIMIT: 100,
 };
+// Default images
+export const DEFAULT_IMAGES = {
+    USER_PROFILE: "/assets/images/default-user.png",
+    EXHIBITION_COVER: "/assets/images/default-exhibition.png",
+};
+
+// File upload limits
+export const FILE_UPLOAD = {
+    MAX_FILE_SIZE: 5 * 1024 * 1024, // 5MB
+    ALLOWED_IMAGE_TYPES: ["image/jpeg", "image/jpg", "image/png", "image/webp"],
+    MAX_IMAGES_PER_EXHIBITION: 10,
+};
 // Exhibition constants
 export const EXHIBITION_STATUS = {
     PENDING: "PENDING",

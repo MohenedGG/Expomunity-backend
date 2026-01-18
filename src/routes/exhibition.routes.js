@@ -1,6 +1,10 @@
 import express from "express";
 import { protect } from "../middlewares/auth.middleware.js";
 import { reqLimits } from "../middlewares/reqLimites.js";
+import {
+    uploadExhibitionMedia,
+    handleUploadError,
+} from "../middlewares/upload.middleware.js";
 import { validateCreateExhibition } from "../middlewares/exhibition.validation.js";
 import { sanitizeInput } from "../middlewares/validation.middleware.js";
 import {
@@ -29,6 +33,8 @@ router.post(
     "/",
     protect,
     reqLimits({ max: 10 }),
+    uploadExhibitionMedia,
+    handleUploadError,
     validateCreateExhibition,
     createExhibition
 );

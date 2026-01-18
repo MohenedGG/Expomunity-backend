@@ -1,6 +1,10 @@
 import asyncHandler from "express-async-handler";
 import Exhibition from "../models/Exhibition.js";
 import * as CONSTANTS from "../utils/constants.js";
+import {
+    saveExhibitionCover,
+    saveExhibitionImages,
+} from "../utils/fileUpload.js";
 
 /**
  * @desc    Create a new exhibition
@@ -88,7 +92,7 @@ export const createExhibition = asyncHandler(async (req, res) => {
     }
 
     // Create new exhibition
-    const exhibition = await Exhibition.create({
+    const exhibition = new Exhibition({
         Name,
         Description,
         StartDate: startDate,
@@ -99,7 +103,45 @@ export const createExhibition = asyncHandler(async (req, res) => {
         AccessCode: Boolean(IsPrivate) ? AccessCode : null,
         Owner: userId,
         Status: CONSTANTS.EXHIBITION_STATUS.PENDING,
-    }).populate("Owner", "FirstName LastName UserName Email"); // Get owner details(FirstName, LastName, UserName, Email)
+    });
+
+    await exhibition.save();
+
+    // Save uploaded images to exhibition-specific folder
+    if (req.files) {
+        // Save cover image if exists
+        if (req.files.coverImage && req.files.coverImage[0]) {
+            const coverPath = await saveExhibitionCover(
+                req.files.coverImage[0],
+                exhibition._id.toString()
+            );
+            if (coverPath) {
+                exhibition.CoverImage = coverPath;
+            }
+        }
+
+        // Save multiple images if exist
+        if (req.files.images && req.files.images.length > 0) {
+            const imagePaths = await saveExhibitionImages(
+                req.files.images,
+                exhibition._id.toString()
+            );
+            if (imagePaths.length > 0) {
+                exhibition.Images = imagePaths;
+            }
+        }
+
+        // Save if any images were uploaded
+        if (
+            (req.files.coverImage && req.files.coverImage[0]) ||
+            (req.files.images && req.files.images.length > 0)
+        ) {
+            await exhibition.save();
+        }
+    }
+
+    // Populate owner information
+    await exhibition.populate("Owner", "FirstName LastName UserName Email");
 
     return res.status(CONSTANTS.HTTP_STATUS.CREATED).json({
         success: true,
@@ -110,6 +152,8 @@ export const createExhibition = asyncHandler(async (req, res) => {
                 id: exhibition._id,
                 name: exhibition.Name,
                 description: exhibition.Description,
+                coverImage: exhibition.CoverImage,
+                images: exhibition.Images,
                 startDate: exhibition.StartDate,
                 endDate: exhibition.EndDate,
                 registrationStartDate: exhibition.RegistrationStartDate,
@@ -184,6 +228,7 @@ export const getExhibitions = asyncHandler(async (req, res) => {
                 id: ex._id,
                 name: ex.Name,
                 description: ex.Description,
+                coverImage: ex.CoverImage,
                 startDate: ex.StartDate,
                 endDate: ex.EndDate,
                 registrationStartDate: ex.RegistrationStartDate,

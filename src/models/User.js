@@ -83,6 +83,11 @@ const userSchema = new mongoose.Schema(
                 "Please provide a valid phone number",
             ],
         },
+        ProfilePicture: {
+            type: String,
+            default: CONSTANTS.DEFAULT_IMAGES.USER_PROFILE,
+            trim: true,
+        },
 
         // Email confirmation fields
         EmailConfirmed: {

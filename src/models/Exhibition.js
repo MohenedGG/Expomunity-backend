@@ -36,6 +36,19 @@ const exhibitionSchema = new mongoose.Schema(
             ],
         },
 
+        // Exhibition images
+        CoverImage: {
+            type: String,
+            default: CONSTANTS.DEFAULT_IMAGES.EXHIBITION_COVER,
+            trim: true,
+        },
+        Images: [
+            {
+                type: String,
+                trim: true,
+            },
+        ],
+
         // Exhibition dates
         StartDate: {
             type: Date,
