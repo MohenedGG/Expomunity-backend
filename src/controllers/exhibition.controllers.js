@@ -1,13 +1,16 @@
 import asyncHandler from "express-async-handler";
+import mongoose from "mongoose";
 import Exhibition from "../models/Exhibition.js";
+import User from "../models/User.js";
 import jwt from "jsonwebtoken";
 import * as CONSTANTS from "../utils/constants.js";
 import {
     saveExhibitionCover,
     saveExhibitionImages,
+    deleteFile,
+    deleteFiles,
 } from "../utils/fileUpload.js";
 import env from "../config/env.js";
-
 
 /**
  * @desc    Create a new exhibition
@@ -637,11 +640,14 @@ export const deleteExhibition = asyncHandler(async (req, res) => {
 
     // Collect all images to delete (cover + gallery images)
     const imagesToDelete = [];
-    
-    if (exhibition.CoverImage && exhibition.CoverImage !== CONSTANTS.DEFAULT_IMAGES.EXHIBITION_COVER) {
+
+    if (
+        exhibition.CoverImage &&
+        exhibition.CoverImage !== CONSTANTS.DEFAULT_IMAGES.EXHIBITION_COVER
+    ) {
         imagesToDelete.push(exhibition.CoverImage);
     }
-    
+
     if (exhibition.Images && exhibition.Images.length > 0) {
         imagesToDelete.push(...exhibition.Images);
     }
@@ -661,6 +667,261 @@ export const deleteExhibition = asyncHandler(async (req, res) => {
             deletedExhibition: {
                 id: exhibition._id,
                 name: exhibition.Name,
+            },
+        },
+    });
+});
+
+/**
+ * @desc    Check access to private exhibition with access code
+ * @route   POST /api/exhibitions/check-access
+ * @access  Private (Authenticated users)
+ */
+export const checkExhibitionAccess = asyncHandler(async (req, res) => {
+    const { accessCode } = req.body;
+    const userId = req.user._id;
+
+    // Validate access code
+    if (!accessCode) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Access code is required",
+        });
+    }
+
+    // Find exhibition by access code
+    const exhibition = await Exhibition.findOne({
+        AccessCode: accessCode,
+        IsPrivate: true,
+    }).populate("Owner", "FirstName LastName UserName ProfilePicture");
+
+    if (!exhibition) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Invalid access code or exhibition not found",
+        });
+    }
+
+    // Check if exhibition is approved
+    if (exhibition.Status !== CONSTANTS.EXHIBITION_STATUS.APPROVED) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "This exhibition is not available yet",
+        });
+    }
+
+    // Check user's role in exhibition
+    let userRole = "visitor";
+    let canAccess = false;
+
+    if (exhibition.isOwner(userId)) {
+        userRole = "owner";
+        canAccess = true;
+    } else if (exhibition.isAdmin(userId)) {
+        userRole = "admin";
+        canAccess = true;
+    } else if (exhibition.isMember(userId)) {
+        userRole = "member";
+        canAccess = true;
+    }
+
+    if (!canAccess) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message:
+                "You must be added as a member by an admin to access this exhibition",
+        });
+    }
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: "Access granted",
+        data: {
+            exhibition: {
+                id: exhibition._id,
+                name: exhibition.Name,
+                description: exhibition.Description,
+                coverImage: exhibition.CoverImage,
+                startDate: exhibition.StartDate,
+                endDate: exhibition.EndDate,
+                owner: {
+                    id: exhibition.Owner._id,
+                    name: `${exhibition.Owner.FirstName} ${exhibition.Owner.LastName}`,
+                    userName: exhibition.Owner.UserName,
+                    profilePicture: exhibition.Owner.ProfilePicture,
+                },
+                userRole,
+                memberCount: exhibition.Members.length,
+                adminCount: exhibition.Admins.length,
+                isExhibitionActive: exhibition.isExhibitionActive(),
+                isRegistrationOpen: exhibition.isRegistrationOpen(),
+            },
+        },
+    });
+});
+
+/**
+ * @desc    Add member to exhibition by username
+ * @route   POST /api/exhibitions/:id/members
+ * @access  Private (Owner or Admin)
+ */
+export const addMemberByUsername = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const { username } = req.body;
+    const userId = req.user._id;
+
+    // Validate exhibition ID
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Invalid exhibition ID",
+        });
+    }
+
+    // Validate username
+    if (!username) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Username is required",
+        });
+    }
+
+    // Find exhibition
+    const exhibition = await Exhibition.findById(id);
+    if (!exhibition) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Exhibition not found",
+        });
+    }
+
+    // Check if user is owner or admin
+    if (!exhibition.isOwner(userId) && !exhibition.isAdmin(userId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "Only exhibition owner or admins can add members",
+        });
+    }
+
+    // Find user by username
+    const memberUser = await User.findOne({ UserName: username }).select(
+        "_id FirstName LastName UserName Email ProfilePicture",
+    );
+
+    if (!memberUser) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: `User with username '${username}' not found`,
+        });
+    }
+
+    // Check if user is already owner
+    if (exhibition.isOwner(memberUser._id)) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Cannot add exhibition owner as member",
+        });
+    }
+
+    // Check if user is already admin
+    if (exhibition.isAdmin(memberUser._id)) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "User is already an admin of this exhibition",
+        });
+    }
+
+    // Check if user is already a member
+    if (exhibition.isMember(memberUser._id)) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "User is already a member of this exhibition",
+        });
+    }
+
+    // Add member
+    exhibition.addMember(memberUser._id);
+    await exhibition.save();
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: "Member added successfully",
+        data: {
+            member: {
+                id: memberUser._id,
+                name: `${memberUser.FirstName} ${memberUser.LastName}`,
+                userName: memberUser.UserName,
+                email: memberUser.Email,
+                profilePicture: memberUser.ProfilePicture,
+            },
+            exhibition: {
+                id: exhibition._id,
+                name: exhibition.Name,
+                memberCount: exhibition.Members.length,
+            },
+        },
+    });
+});
+
+/**
+ * @desc    Remove member from exhibition
+ * @route   DELETE /api/exhibitions/:id/members/:memberId
+ * @access  Private (Owner or Admin)
+ */
+export const removeMember = asyncHandler(async (req, res) => {
+    const { id, memberId } = req.params;
+    const userId = req.user._id;
+
+    // Validate IDs
+    if (
+        !mongoose.Types.ObjectId.isValid(id) ||
+        !mongoose.Types.ObjectId.isValid(memberId)
+    ) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Invalid exhibition or member ID",
+        });
+    }
+
+    // Find exhibition
+    const exhibition = await Exhibition.findById(id);
+    if (!exhibition) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Exhibition not found",
+        });
+    }
+
+    // Check if user is owner or admin
+    if (!exhibition.isOwner(userId) && !exhibition.isAdmin(userId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "Only exhibition owner or admins can remove members",
+        });
+    }
+
+    // Check if target user is a member
+    if (!exhibition.isMember(memberId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "User is not a member of this exhibition",
+        });
+    }
+
+    // Remove member
+    exhibition.Members = exhibition.Members.filter(
+        (member) => member.toString() !== memberId,
+    );
+    await exhibition.save();
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: "Member removed successfully",
+        data: {
+            exhibition: {
+                id: exhibition._id,
+                name: exhibition.Name,
+                memberCount: exhibition.Members.length,
             },
         },
     });

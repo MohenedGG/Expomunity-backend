@@ -5,7 +5,10 @@ import {
     uploadExhibitionMedia,
     handleUploadError,
 } from "../middlewares/upload.middleware.js";
-import { validateCreateExhibition, validateUpdateExhibition } from "../middlewares/exhibition.validation.js";
+import {
+    validateCreateExhibition,
+    validateUpdateExhibition,
+} from "../middlewares/exhibition.validation.js";
 import { sanitizeInput } from "../middlewares/validation.middleware.js";
 import {
     createExhibition,
@@ -14,6 +17,9 @@ import {
     updateExhibition,
     deleteExhibitionImage,
     deleteExhibition,
+    checkExhibitionAccess,
+    addMemberByUsername,
+    removeMember,
 } from "../controllers/exhibition.controllers.js";
 
 const router = express.Router();
@@ -82,11 +88,42 @@ router.delete(
  * @desc    Delete exhibition (Owner only)
  * @access  Private (Owner only)
  */
-router.delete(
-    "/:id",
+router.delete("/:id", protect, reqLimits({ max: 10 }), deleteExhibition);
+
+/**
+ * @route   POST /api/exhibitions/check-access
+ * @desc    Check access to private exhibition with access code
+ * @access  Private (Authenticated users)
+ */
+router.post(
+    "/check-access",
     protect,
     reqLimits({ max: 10 }),
-    deleteExhibition,
+    checkExhibitionAccess,
+);
+
+/**
+ * @route   POST /api/exhibitions/:id/members
+ * @desc    Add member to exhibition by username
+ * @access  Private (Owner or Admin)
+ */
+router.post(
+    "/:id/members",
+    protect,
+    reqLimits({ max: 10 }),
+    addMemberByUsername,
+);
+
+/**
+ * @route   DELETE /api/exhibitions/:id/members/:memberId
+ * @desc    Remove member from exhibition
+ * @access  Private (Owner or Admin)
+ */
+router.delete(
+    "/:id/members/:memberId",
+    protect,
+    reqLimits({ max: 10 }),
+    removeMember,
 );
 
 export default router;
