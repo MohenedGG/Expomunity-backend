@@ -91,7 +91,7 @@ const exhibitionSchema = new mongoose.Schema(
         Owner: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
-            required: true,
+            required: [true, "Exhibition owner is required"],
         },
 
         // Exhibition admins (can manage exhibition with owner)
@@ -99,7 +99,6 @@ const exhibitionSchema = new mongoose.Schema(
             {
                 type: mongoose.Schema.Types.ObjectId,
                 ref: "User",
-                unique: true,
             },
         ],
 
@@ -108,7 +107,6 @@ const exhibitionSchema = new mongoose.Schema(
             {
                 type: mongoose.Schema.Types.ObjectId,
                 ref: "User",
-                unique: true,
             },
         ],
 
@@ -132,7 +130,7 @@ const exhibitionSchema = new mongoose.Schema(
                 return ret;
             },
         },
-    }
+    },
 );
 
 // Indexes for better query performance
@@ -141,7 +139,6 @@ exhibitionSchema.index({ Admins: 1 });
 exhibitionSchema.index({ Status: 1 });
 exhibitionSchema.index({ StartDate: 1, EndDate: 1 });
 exhibitionSchema.index({ RegistrationStartDate: 1, RegistrationEndDate: 1 });
-exhibitionSchema.index({ IsPrivate: 1 });
 exhibitionSchema.index({ IsPrivate: 1, Status: 1 });
 
 /**
@@ -182,7 +179,7 @@ exhibitionSchema.methods.isOwner = function (userId) {
  */
 exhibitionSchema.methods.isAdmin = function (userId) {
     return this.Admins.some(
-        (adminId) => adminId.toString() === userId.toString()
+        (adminId) => adminId.toString() === userId.toString(),
     );
 };
 
@@ -211,7 +208,7 @@ exhibitionSchema.methods.addAdmin = function (userId) {
  */
 exhibitionSchema.methods.removeAdmin = function (userId) {
     this.Admins = this.Admins.filter(
-        (adminId) => adminId.toString() !== userId.toString()
+        (adminId) => adminId.toString() !== userId.toString(),
     );
 };
 
@@ -222,7 +219,7 @@ exhibitionSchema.methods.removeAdmin = function (userId) {
  */
 exhibitionSchema.methods.isMember = function (userId) {
     return this.Members.some(
-        (memberId) => memberId.toString() === userId.toString()
+        (memberId) => memberId.toString() === userId.toString(),
     );
 };
 
@@ -241,7 +238,7 @@ exhibitionSchema.methods.addMember = function (userId) {
  */
 exhibitionSchema.methods.removeMember = function (userId) {
     this.Members = this.Members.filter(
-        (memberId) => memberId.toString() !== userId.toString()
+        (memberId) => memberId.toString() !== userId.toString(),
     );
 };
 
@@ -266,8 +263,8 @@ exhibitionSchema.pre("save", async function (next) {
     if (this.RegistrationEndDate <= this.RegistrationStartDate) {
         return next(
             new Error(
-                "Registration end date must be after registration start date"
-            )
+                "Registration end date must be after registration start date",
+            ),
         );
     }
 
@@ -275,8 +272,8 @@ exhibitionSchema.pre("save", async function (next) {
     if (this.RegistrationEndDate > this.StartDate) {
         return next(
             new Error(
-                "Registration period must end before or when exhibition starts"
-            )
+                "Registration period must end before or when exhibition starts",
+            ),
         );
     }
 
@@ -284,15 +281,15 @@ exhibitionSchema.pre("save", async function (next) {
     if (this.RegistrationEndDate > this.EndDate) {
         return next(
             new Error(
-                "Registration end date must be before exhibition end date"
-            )
+                "Registration end date must be before exhibition end date",
+            ),
         );
     }
 
     // Validate access code for private exhibitions
     if (this.IsPrivate && !this.AccessCode) {
         return next(
-            new Error("Access code is required for private exhibitions")
+            new Error("Access code is required for private exhibitions"),
         );
     }
 
