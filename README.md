@@ -1,221 +1,189 @@
-# Expomunity Backend API
+# Expomunity Backend API Documentation
 
-Professional authentication system with email confirmation, password reset, and JWT token management.
+## 📋 Table of Contents
 
-## Features
+- [Overview](#overview)
+- [Tech Stack](#tech-stack)
+- [Getting Started](#getting-started)
+- [Authentication](#authentication)
+- [API Endpoints](#api-endpoints)
+    - [Auth APIs](#auth-apis)
+    - [Exhibition APIs](#exhibition-apis)
+- [Data Models](#data-models)
+- [Error Handling](#error-handling)
+- [File Upload](#file-upload)
 
--   ✅ User Registration with email confirmation
--   ✅ Automatic Owner role assignment for first user
--   ✅ Email Confirmation with 6-digit code
--   ✅ User Login with JWT tokens (Access & Refresh)
--   ✅ Password Change for authenticated users
--   ✅ Forgot Password with email reset code
--   ✅ Password Reset with token verification
--   ✅ Get User Profile information
--   ✅ Token Expiration Check
--   ✅ Refresh Token functionality
--   ✅ Token binding with IP and User-Agent validation
--   ✅ Professional error handling with consistent responses
--   ✅ Input validation with express-validator
--   ✅ Password hashing with bcrypt
--   ✅ Email service integration with HTML templates
+---
 
-## Tech Stack
+## 🎯 Overview
 
--   **Node.js** - Runtime environment
--   **Express.js** - Web framework
--   **MongoDB** - Database
--   **Mongoose** - ODM
--   **JWT** - Authentication
--   **Bcrypt** - Password hashing
--   **Nodemailer** - Email service
--   **Express Async Handler** - Error handling
--   **Express Validator** - Input validation
--   **GG-Tools-Kit** - IP & User-Agent utilities
+Expomunity is a platform for managing exhibitions, projects, and votes. Users can create exhibitions (public or private), manage members and admins, and track engagement.
 
-## Installation
+**Base URL:** `http://localhost:5000/api`
 
-1. Clone the repository
+**Current Progress:**
+
+- ✅ Auth System (100%)
+- ✅ Exhibition Management (95%)
+- ⏳ Projects Module (0%)
+- ⏳ Votes System (0%)
+- ⏳ Statistics (0%)
+
+---
+
+## 🛠️ Tech Stack
+
+- **Runtime:** Node.js
+- **Framework:** Express.js
+- **Database:** MongoDB + Mongoose 9.1.3
+- **Authentication:** JWT (Access + Refresh tokens)
+- **File Upload:** Multer
+- **Validation:** express-validator 7.3.1
+- **Security:** bcryptjs, rate limiting, input sanitization, GGToolsKit
+- **Email:** Nodemailer
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- Node.js 18+
+- MongoDB 6+
+- SMTP Server (for email)
+
+### Installation
 
 ```bash
-git clone <repository-url>
-cd backend
-```
-
-2. Install dependencies
-
-```bash
+# Install dependencies
 npm install
-```
 
-3. Configure environment variables
-
-```bash
+# Configure environment
 cp .env.example .env
-# Edit .env file with your configuration
-```
 
-4. Start the server
-
-```bash
-# Development mode
-npm run dev
-
-# Production mode
+# Start server
 npm start
 ```
 
-## Environment Variables
+### Environment Variables
 
 ```env
-# =======================
-# Server Configuration
-# =======================
 PORT=5000
 NODE_ENV=development
-
-# =======================
-# Database Configuration
-# =======================
 MONGO_URI=mongodb://localhost:27017/expomunity
-
-# =======================
-# JWT Configuration
-# =======================
-# Generate strong keys using: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-ACCESS_SECRET_KEY=your_access_secret_key_here_change_in_production_32_chars_minimum
-REFRESH_SECRET_KEY=your_refresh_secret_key_here_change_in_production_32_chars_minimum
-REST_PASSWORD_KEY=your_rest_password_key_here_change_in_production_32_chars_minimum
-
-# =======================
-# Email Configuration
-# =======================
-# Gmail Setup:
-# 1. Enable 2FA on your Google account
-# 2. Generate App Password: https://myaccount.google.com/apppasswords
-# 3. Use the generated password below
+ACCESS_SECRET_KEY=your_access_secret
+REFRESH_SECRET_KEY=your_refresh_secret
+RESET_SECRET_KEY=your_reset_secret
 EMAIL_HOST=smtp.gmail.com
 EMAIL_PORT=587
-EMAIL_USER=your-email@gmail.com
-EMAIL_PASSWORD=your-16-digit-app-password
-
-# =======================
-# Application Configuration
-# =======================
-APP_NAME=Expomunity
+EMAIL_USER=your_email@gmail.com
+EMAIL_PASS=your_password
 ```
 
-## API Endpoints
+---
 
-### Authentication Routes
+## 🔐 Authentication
 
-| Method | Endpoint                      | Description             | Auth Required | Email Confirmed |
-| ------ | ----------------------------- | ----------------------- | ------------- | --------------- |
-| POST   | `/api/auth/register`          | Register new user       | No            | No              |
-| POST   | `/api/auth/email-confirm`     | Confirm email with code | Yes           | No              |
-| POST   | `/api/auth/login`             | User login              | No            | Yes             |
-| PUT    | `/api/auth/change-password`   | Change password         | Yes           | No              |
-| POST   | `/api/auth/forgot-password`   | Request password reset  | No            | No              |
-| POST   | `/api/auth/verify-reset-code` | Verify reset code       | No            | No              |
-| PUT    | `/api/auth/reset-password`    | Reset password          | No            | No              |
-| GET    | `/api/auth/me`                | Get user info           | Yes           | No              |
-| GET    | `/api/auth/has-token-expired` | Check token status      | No            | No              |
-| POST   | `/api/auth/refresh-token`     | Refresh access token    | No            | No              |
+### Token System
 
-**Security Notes:**
+- **Access Token:** Valid for 1 hour, sent in `Authorization: Bearer <token>`
+- **Refresh Token:** Valid for 36 hours, sent in `Refresh-Token` header
+- **Reset Token:** Valid for 30 minutes (password reset only)
 
--   All tokens are bound to IP address and User-Agent
--   Login requires confirmed email
--   Password must be minimum 8 characters
--   Confirmation codes expire in 15 minutes
--   Reset codes expire in 30 minutes
+### User Roles
 
-## API Documentation
+- **user:** Regular user (default)
+- **platform_admin:** Platform administrator
+- **platform_owner:** Platform owner
 
-### 1. Register User
+### Exhibition Roles (Context-specific)
 
-**POST** `/api/auth/register`
+- **Owner:** Exhibition creator
+- **Admin:** Can manage members, approve projects
+- **Member:** Can access private exhibitions
 
-Register a new user account and send confirmation email. The first user to register automatically receives the "owner" role for system administration.
+---
 
-**Request Body:**
+## 📡 API Endpoints
 
-```json
+### Auth APIs
+
+#### 1. Register User
+
+```http
+POST /api/auth/register
+Content-Type: application/json
+
 {
-    "FirstName": "John",
-    "LastName": "Doe",
-    "UserName": "johndoe",
-    "Email": "john@example.com",
-    "Password": "password123",
-    "ConfirmPassword": "password123",
-    "PhoneNumber": "+1234567890"
+  "FirstName": "John",
+  "LastName": "Doe",
+  "UserName": "johndoe",
+  "Email": "john@example.com",
+  "Password": "password123",
+  "ConfirmPassword": "password123",
+  "PhoneNumber": "+1234567890" // optional
 }
 ```
 
-**Response:** `201 Created`
+**Response (201):**
 
 ```json
 {
     "success": true,
-    "message": "Account created successfully. Please check your email for confirmation code.",
+    "message": "Account created successfully. Please check your email to confirm your account.",
     "data": {
-        "userId": "...",
-        "email": "john@example.com",
-        "firstName": "John",
-        "lastName": "Doe",
-        "userName": "johndoe",
-        "role": "owner"
+        "user": {
+            "id": "507f1f77bcf86cd799439011",
+            "firstName": "John",
+            "lastName": "Doe",
+            "userName": "johndoe",
+            "email": "john@example.com",
+            "role": "user"
+        },
+        "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+        "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
     }
 }
 ```
 
-**Note:** The first registered user will have `"role": "owner"`, subsequent users will have `"role": "user"`.
+---
 
-### 2. Confirm Email
+#### 2. Confirm Email
 
-**POST** `/api/auth/email-confirm`
-
-Confirm user email with 6-digit code sent via email.
-
-**Headers:**
-
-```
+```http
+POST /api/auth/email-confirm
 Authorization: Bearer <access_token>
-```
+Content-Type: application/json
 
-**Request Body:**
-
-```json
 {
-    "ConfirmCode": "123456"
+  "ConfirmCode": "123456"
 }
 ```
 
-**Response:** `200 OK`
+**Response (200):**
 
 ```json
 {
     "success": true,
-    "message": "Email confirmed successfully. You can now log in."
+    "message": "Email confirmed successfully"
 }
 ```
 
-### 3. Login
+---
 
-**POST** `/api/auth/login`
+#### 3. Login
 
-Authenticate user and receive access & refresh tokens.
+```http
+POST /api/auth/login
+Content-Type: application/json
 
-**Request Body:**
-
-```json
 {
-    "Email": "john@example.com",
-    "Password": "password123"
+  "Email": "john@example.com",
+  "Password": "password123"
 }
 ```
 
-**Response:** `200 OK`
+**Response (200):**
 
 ```json
 {
@@ -223,45 +191,68 @@ Authenticate user and receive access & refresh tokens.
     "message": "Login successful",
     "data": {
         "user": {
-            "id": "...",
+            "id": "507f1f77bcf86cd799439011",
+            "firstName": "John",
+            "lastName": "Doe",
             "userName": "johndoe",
-            "role": "user"
+            "email": "john@example.com",
+            "role": "user",
+            "isEmailConfirmed": true
         },
-        "tokens": {
-            "accessToken": "eyJhbGc...",
-            "refreshToken": "eyJhbGc..."
-        }
+        "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+        "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
     }
 }
-
-**Note:**
-- Tokens are bound to your IP address and User-Agent for security
-- Access token expires in 1 hour
-- Refresh token expires in 36 hours
 ```
 
-### 4. Change Password
+---
 
-**PUT** `/api/auth/change-password`
+#### 4. Get Current User
 
-Change password for authenticated user.
-
-**Headers:**
-
-```
+```http
+GET /api/auth/me
 Authorization: Bearer <access_token>
 ```
 
-**Request Body:**
+**Response (200):**
 
 ```json
 {
-    "OldPassword": "password123",
-    "NewPassword": "newpassword123"
+    "success": true,
+    "data": {
+        "user": {
+            "id": "507f1f77bcf86cd799439011",
+            "firstName": "John",
+            "lastName": "Doe",
+            "userName": "johndoe",
+            "email": "john@example.com",
+            "phoneNumber": "+1234567890",
+            "role": "user",
+            "profilePicture": "/assets/images/profiles/default-user.png",
+            "isEmailConfirmed": true,
+            "isActive": true,
+            "createdAt": "2026-01-18T10:00:00.000Z"
+        }
+    }
 }
 ```
 
-**Response:** `200 OK`
+---
+
+#### 5. Change Password
+
+```http
+PUT /api/auth/change-password
+Authorization: Bearer <access_token>
+Content-Type: application/json
+
+{
+  "OldPassword": "password123",
+  "NewPassword": "newpassword123"
+}
+```
+
+**Response (200):**
 
 ```json
 {
@@ -270,354 +261,1026 @@ Authorization: Bearer <access_token>
 }
 ```
 
-### 5. Forgot Password
+---
 
-**POST** `/api/auth/forgot-password`
+#### 6. Forgot Password
 
-Request password reset code via email. A 6-digit reset code is sent to the user's email, and a JWT token is returned for the next verification step.
+```http
+POST /api/auth/forgot-password
+Content-Type: application/json
 
-**Request Body:**
-
-```json
 {
-    "Email": "john@example.com"
+  "Email": "john@example.com"
 }
 ```
 
-**Response:** `200 OK`
+**Response (200):**
 
 ```json
 {
     "success": true,
-    "message": "Password reset code sent to your email",
+    "message": "Reset code sent to your email",
     "data": {
         "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
     }
 }
 ```
 
-**Note:**
+---
 
--   Token is signed with ACCESS_SECRET_KEY and expires in 30 minutes
--   Token contains userId for verification step
--   6-digit reset code sent to email expires in 30 minutes
+#### 7. Verify Reset Code
 
-### 6. Verify Reset Code
+```http
+POST /api/auth/verify-reset-code
+Content-Type: application/json
 
-**POST** `/api/auth/verify-reset-code`
-
-Verify the password reset code sent to email. Returns a new token specifically for password reset.
-
-**Headers:**
-
-```
-Authorization: Bearer <token_from_forgot_password>
-```
-
-**Request Body:**
-
-```json
 {
-    "resetCode": "123456"
+  "Token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "ResetCode": "123456"
 }
 ```
 
-**Response:** `200 OK`
+**Response (200):**
 
 ```json
 {
     "success": true,
     "message": "Reset code verified successfully",
     "data": {
-        "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        "resetToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
     }
 }
 ```
 
-**Note:**
+---
 
--   Token is decoded to extract userId
--   Reset code is validated against database
--   New token is signed with REST_PASSWORD_KEY
--   Token contains type: "reset" for validation
--   Token expires in 30 minutes
+#### 8. Reset Password
 
-### 7. Reset Password
+```http
+PUT /api/auth/reset-password
+Content-Type: application/json
 
-**PUT** `/api/auth/reset-password`
-
-Reset password using verified token. The token must be the one received from verify-reset-code endpoint.
-
-**Headers:**
-
-```
-restToken: Bearer <token_from_verify_reset_code>
-```
-
-**Request Body:**
-
-```json
 {
-    "newPassword": "newpassword123",
-    "confirmNewPassword": "newpassword123"
+  "Token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "NewPassword": "newpassword123",
+  "ConfirmNewPassword": "newpassword123"
 }
 ```
 
-**Response:** `200 OK`
+**Response (200):**
 
 ```json
 {
     "success": true,
-    "message": "Password reset successfully. You can now log in with your new password."
+    "message": "Password reset successfully"
 }
 ```
 
-**Note:**
+---
 
--   Token is verified with REST_PASSWORD_KEY
--   Token type must be "reset"
--   Password must be minimum 8 characters
--   Passwords must match
--   All reset fields are cleared after successful reset
--   User can immediately login with new password
+#### 9. Check Token Expiration
 
-### 8. Get Current User
-
-**GET** `/api/auth/me`
-
-Get authenticated user information.
-
-**Headers:**
-
-```
+```http
+GET /api/auth/has-token-expired
 Authorization: Bearer <access_token>
 ```
 
-**Response:** `200 OK`
+**Response (200):**
 
 ```json
 {
     "success": true,
     "data": {
-        "user": {
-            "id": "...",
-            "firstName": "John",
-            "lastName": "Doe",
-            "userName": "johndoe",
-            "email": "john@example.com",
-            "phoneNumber": "+1234567890",
-            "role": "user",
-            "emailConfirmed": true,
-            "isActive": true,
-            "createdAt": "2025-01-15T...",
-            "updatedAt": "2025-01-15T..."
+        "isExpired": false,
+        "expiresAt": "2026-01-18T11:00:00.000Z"
+    }
+}
+```
+
+---
+
+#### 10. Refresh Access Token
+
+```http
+POST /api/auth/refresh-token
+Refresh-Token: <refresh_token>
+```
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Token refreshed successfully",
+    "data": {
+        "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    }
+}
+```
+
+---
+
+## 🏛️ Exhibition APIs
+
+### Public Endpoints
+
+#### 1. Get All Exhibitions
+
+```http
+GET /api/exhibitions?page=1&limit=10&search=tech&isActive=true
+```
+
+**Query Parameters:**
+
+- `page` (default: 1)
+- `limit` (default: 10, max: 100)
+- `search` - Search by name or description
+- `isActive` - Filter by active status
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "data": {
+        "exhibitions": [
+            {
+                "id": "507f1f77bcf86cd799439011",
+                "name": "Tech Exhibition 2026",
+                "description": "Latest technology innovations",
+                "coverImage": "/assets/images/exhibitions/507f/cover/cover-abc123.jpg",
+                "startDate": "2026-02-01T00:00:00.000Z",
+                "endDate": "2026-02-28T23:59:59.000Z",
+                "registrationStartDate": "2026-01-15T00:00:00.000Z",
+                "registrationEndDate": "2026-01-31T23:59:59.000Z",
+                "isPrivate": false,
+                "status": "APPROVED",
+                "owner": {
+                    "id": "507f1f77bcf86cd799439011",
+                    "name": "John Doe",
+                    "userName": "johndoe"
+                },
+                "viewCount": 150,
+                "isExhibitionActive": true,
+                "isRegistrationOpen": true,
+                "createdAt": "2026-01-10T10:00:00.000Z"
+            }
+        ],
+        "pagination": {
+            "currentPage": 1,
+            "totalPages": 5,
+            "totalItems": 50,
+            "itemsPerPage": 10,
+            "hasNextPage": true,
+            "hasPreviousPage": false
         }
     }
 }
 ```
 
-### 9. Check Token Expiration
+---
 
-**GET** `/api/auth/has-token-expired`
+#### 2. Get Exhibition by ID
 
-Check if access token has expired.
-
-**Headers:**
-
+```http
+GET /api/exhibitions/:id
 ```
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "data": {
+        "exhibition": {
+            "id": "507f1f77bcf86cd799439011",
+            "name": "Tech Exhibition 2026",
+            "description": "Latest technology innovations",
+            "coverImage": "/assets/images/exhibitions/507f/cover/cover-abc123.jpg",
+            "images": [
+                "/assets/images/exhibitions/507f/images/img-123-abc.jpg",
+                "/assets/images/exhibitions/507f/images/img-456-def.jpg"
+            ],
+            "startDate": "2026-02-01T00:00:00.000Z",
+            "endDate": "2026-02-28T23:59:59.000Z",
+            "registrationStartDate": "2026-01-15T00:00:00.000Z",
+            "registrationEndDate": "2026-01-31T23:59:59.000Z",
+            "isPrivate": false,
+            "owner": {
+                "id": "507f1f77bcf86cd799439011",
+                "name": "John Doe",
+                "userName": "johndoe",
+                "email": "john@example.com",
+                "profilePicture": "/assets/images/profiles/john-123.jpg"
+            },
+            "viewCount": 151,
+            "memberCount": 25,
+            "adminCount": 3,
+            "isExhibitionActive": true,
+            "isRegistrationOpen": true,
+            "createdAt": "2026-01-10T10:00:00.000Z",
+            "updatedAt": "2026-01-18T10:00:00.000Z"
+        }
+    }
+}
+```
+
+---
+
+### Private Endpoints (Authenticated)
+
+#### 3. Create Exhibition
+
+```http
+POST /api/exhibitions
+Authorization: Bearer <access_token>
+Content-Type: multipart/form-data
+
+{
+  "Name": "Tech Exhibition 2026",
+  "Description": "Latest technology innovations",
+  "StartDate": "2026-02-01",
+  "EndDate": "2026-02-28",
+  "RegistrationStartDate": "2026-01-15",
+  "RegistrationEndDate": "2026-01-31",
+  "IsPrivate": false,
+  "AccessCode": "TECH2026",  // Required if IsPrivate is true
+  "coverImage": <file>,      // Optional, single image (max 5MB)
+  "images": [<file1>, <file2>]  // Optional, multiple images (max 10)
+}
+```
+
+**Response (201):**
+
+```json
+{
+    "success": true,
+    "message": "Exhibition created successfully. Waiting for platform admin approval.",
+    "data": {
+        "exhibition": {
+            "id": "507f1f77bcf86cd799439011",
+            "name": "Tech Exhibition 2026",
+            "description": "Latest technology innovations",
+            "coverImage": "/assets/images/exhibitions/507f/cover/cover-abc123.jpg",
+            "images": [
+                "/assets/images/exhibitions/507f/images/img-123-abc.jpg"
+            ],
+            "startDate": "2026-02-01T00:00:00.000Z",
+            "endDate": "2026-02-28T23:59:59.000Z",
+            "registrationStartDate": "2026-01-15T00:00:00.000Z",
+            "registrationEndDate": "2026-01-31T23:59:59.000Z",
+            "isPrivate": false,
+            "status": "PENDING",
+            "owner": {
+                "id": "507f1f77bcf86cd799439011",
+                "name": "John Doe",
+                "userName": "johndoe",
+                "email": "john@example.com"
+            },
+            "createdAt": "2026-01-18T10:00:00.000Z"
+        }
+    }
+}
+```
+
+---
+
+#### 4. Update Exhibition
+
+```http
+PUT /api/exhibitions/:id
+Authorization: Bearer <access_token>
+Content-Type: multipart/form-data
+
+// All fields are optional
+{
+  "Name": "Updated Exhibition Name",
+  "Description": "Updated description",
+  "StartDate": "2026-03-01",
+  "EndDate": "2026-03-31",
+  "RegistrationStartDate": "2026-02-15",
+  "RegistrationEndDate": "2026-02-28",
+  "IsPrivate": true,
+  "AccessCode": "UPDATED2026",
+  "coverImage": <file>,      // New cover image
+  "images": [<file1>, <file2>]  // Additional images (appended)
+}
+```
+
+**Access:** Owner or Admin only
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Exhibition updated successfully",
+    "data": {
+        "exhibition": {
+            "id": "507f1f77bcf86cd799439011",
+            "name": "Updated Exhibition Name",
+            // ... rest of exhibition data
+            "updatedAt": "2026-01-18T11:00:00.000Z"
+        }
+    }
+}
+```
+
+---
+
+#### 5. Delete Exhibition
+
+```http
+DELETE /api/exhibitions/:id
 Authorization: Bearer <access_token>
 ```
 
-**Response:** `200 OK`
+**Access:** Owner only
+
+**Response (200):**
 
 ```json
 {
     "success": true,
+    "message": "Exhibition deleted successfully",
     "data": {
-        "expired": false,
-        "expiresAt": "2025-01-15T...",
-        "message": "Token is valid"
+        "deletedExhibition": {
+            "id": "507f1f77bcf86cd799439011",
+            "name": "Tech Exhibition 2026"
+        }
     }
 }
 ```
 
-### 10. Refresh Access Token
+---
 
-**POST** `/api/auth/refresh-token`
+#### 6. Delete Exhibition Image
 
-Generate new access token using refresh token.
-
-**Headers:**
-
-```
-Refresh-Token: <refresh_token>
+```http
+DELETE /api/exhibitions/:id/images/:imageUrl
+Authorization: Bearer <access_token>
 ```
 
-**Response:** `200 OK`
+**Access:** Owner or Admin
+
+**Note:** URL encode the `imageUrl` parameter
+
+**Response (200):**
 
 ```json
 {
     "success": true,
-    "message": "Access token refreshed successfully",
+    "message": "Image deleted successfully",
     "data": {
-        "accessToken": "eyJhbGc..."
+        "exhibition": {
+            "id": "507f1f77bcf86cd799439011",
+            "images": [
+                "/assets/images/exhibitions/507f/images/img-456-def.jpg"
+            ],
+            "totalImages": 1
+        }
     }
 }
 ```
 
-**Note:** Token binding is verified - IP and User-Agent must match the original login
+---
 
-## Error Responses
+#### 7. Check Exhibition Access (Private)
 
-All error responses follow this format:
+```http
+POST /api/exhibitions/check-access
+Authorization: Bearer <access_token>
+Content-Type: application/json
+
+{
+  "accessCode": "TECH2026"
+}
+```
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Access granted",
+    "data": {
+        "exhibition": {
+            "id": "507f1f77bcf86cd799439011",
+            "name": "Tech Exhibition 2026",
+            "description": "Latest technology innovations",
+            "coverImage": "/assets/images/exhibitions/507f/cover/cover-abc123.jpg",
+            "startDate": "2026-02-01T00:00:00.000Z",
+            "endDate": "2026-02-28T23:59:59.000Z",
+            "owner": {
+                "id": "507f1f77bcf86cd799439011",
+                "name": "John Doe",
+                "userName": "johndoe",
+                "profilePicture": "/assets/images/profiles/john-123.jpg"
+            },
+            "userRole": "member", // owner, admin, or member
+            "memberCount": 25,
+            "adminCount": 3,
+            "isExhibitionActive": true,
+            "isRegistrationOpen": true
+        }
+    }
+}
+```
+
+**Error Response (403):**
 
 ```json
 {
     "success": false,
-    "message": "Error message description"
+    "message": "You must be added as a member by an admin to access this exhibition"
 }
 ```
 
-Common HTTP status codes:
+---
 
--   `400` - Bad Request (validation errors, passwords don't match, weak password)
--   `401` - Unauthorized (authentication required, invalid credentials, token expired, token binding mismatch)
--   `403` - Forbidden (insufficient permissions, email not confirmed)
--   `404` - Not Found (user not found)
--   `500` - Internal Server Error
+#### 8. Get My Exhibitions
 
-## Authentication Flow
-
-### Registration Flow
-
-1. User registers → Account created with default "user" role (first user gets "owner")
-2. 6-digit confirmation code sent to email (expires in 15 minutes)
-3. User confirms email with code
-4. Email confirmed → User can now login
-
-### Login Flow
-
-1. User logs in with email & password
-2. Email confirmation is checked
-3. Account active status is verified
-4. JWT tokens generated and bound to IP + User-Agent
-5. Access token (1h) + Refresh token (36h) returned
-
-### Password Reset Flow
-
-1. User requests password reset with email (forgot-password)
-2. System generates 6-digit reset code + JWT token (expires in 30 min)
-3. Reset code sent to email
-4. Token returned in response (contains userId)
-5. User submits reset code + token (verify-reset-code)
-6. System validates code and generates new token with type "reset" (REST_PASSWORD_KEY)
-7. New token returned for final step
-8. User submits new password + reset token (reset-password)
-9. System validates token type, updates password
-10. All reset codes cleared from database
-
-### Token Refresh Flow
-
-1. Access token expires (after 1 hour)
-2. Client sends refresh token in header
-3. System validates token binding (IP + User-Agent)
-4. New access token generated and returned
-
-## Project Structure
-
-```
-backend/
-├── src/
-│   ├── config/
-│   │   ├── db.js              # Database connection
-│   │   ├── env.js             # Environment variables
-│   │   ├── mail.config.js     # Email configuration
-│   │   └── roles.js           # User roles (user, admin, owner)
-│   ├── controllers/
-│   │   └── auth.controllers.js # Auth logic (12 APIs)
-│   ├── middlewares/
-│   │   ├── auth.middleware.js  # Auth protection & role checks
-│   │   └── validation.middleware.js # Input validation
-│   ├── models/
-│   │   └── User.js            # User schema with methods
-│   ├── routes/
-│   │   └── auth.routes.js     # Auth routes
-│   ├── utils/
-│   │   ├── jwt.js             # JWT utilities
-│   │   ├── qr.js              # QR code utilities
-│   │   └── sendEmail.utils.js # Email utilities with templates
-│   └── server.js              # App entry point
-├── .env                        # Environment variables
-├── .env.example               # Example env file with comments
-├── package.json
-└── README.md
+```http
+GET /api/exhibitions/my-exhibitions?page=1&limit=10&role=owner
+Authorization: Bearer <access_token>
 ```
 
-## Security Features
+**Query Parameters:**
 
--   ✅ Password hashing with bcrypt (10 salt rounds)
--   ✅ JWT token-based authentication
--   ✅ Access token (1 hour expiry)
--   ✅ Refresh token (36 hours expiry)
--   ✅ Password reset token (30 minutes expiry)
--   ✅ Token type verification (access, refresh, reset)
--   ✅ Token binding with IP address and User-Agent validation
--   ✅ Email confirmation required before login
--   ✅ Password reset with time-limited codes (30 min)
--   ✅ First user auto-assigned as owner
--   ✅ Account deactivation support
--   ✅ Input validation and sanitization
--   ✅ Sensitive data exclusion from responses
--   ✅ Consistent error responses (no throw statements)
+- `page` (default: 1)
+- `limit` (default: 10)
+- `role` - Filter by role: `owner`, `admin`, `member` (optional)
 
-## Email Configuration (Gmail)
+**Response (200):**
 
-1. Enable 2-Factor Authentication in your Google account
-2. Generate an App Password:
-    - Go to Google Account → Security
-    - 2-Step Verification → App passwords
-    - Generate password for "Mail"
-3. Use the generated password in `EMAIL_PASSWORD` env variable
-
-## Development
-
-```bash
-# Install dependencies
-npm install
-
-# Run in development mode with auto-reload
-npm run dev
-
-# Run tests
-npm test
-
-# Lint code
-npm run lint
+```json
+{
+    "success": true,
+    "data": {
+        "exhibitions": [
+            {
+                "id": "507f1f77bcf86cd799439011",
+                "name": "Tech Exhibition 2026",
+                "description": "Latest technology innovations",
+                "coverImage": "/assets/images/exhibitions/507f/cover/cover-abc123.jpg",
+                "startDate": "2026-02-01T00:00:00.000Z",
+                "endDate": "2026-02-28T23:59:59.000Z",
+                "isPrivate": false,
+                "status": "APPROVED",
+                "userRole": "owner", // User's role in this exhibition
+                "owner": {
+                    "id": "507f1f77bcf86cd799439011",
+                    "name": "John Doe",
+                    "userName": "johndoe"
+                },
+                "memberCount": 25,
+                "adminCount": 3,
+                "isExhibitionActive": true,
+                "isRegistrationOpen": true,
+                "createdAt": "2026-01-10T10:00:00.000Z"
+            }
+        ],
+        "pagination": {
+            "currentPage": 1,
+            "totalPages": 2,
+            "totalItems": 15,
+            "itemsPerPage": 10,
+            "hasNextPage": true,
+            "hasPreviousPage": false
+        }
+    }
+}
 ```
 
-## Production Deployment
+---
 
-1. Set `NODE_ENV=production`
-2. Use strong secret keys
-3. Enable HTTPS
-4. Configure proper CORS settings
-5. Set up email service with production credentials
-6. Use environment-specific MongoDB URI
-7. Enable rate limiting
-8. Add request logging
+### Member Management
 
-## Contributing
+#### 9. Add Member by Username
 
-1. Fork the repository
-2. Create feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to branch (`git push origin feature/AmazingFeature`)
-5. Open Pull Request
+```http
+POST /api/exhibitions/:id/members
+Authorization: Bearer <access_token>
+Content-Type: application/json
 
-## License
+{
+  "username": "janedoe"
+}
+```
 
-This project is licensed under the MIT License.
+**Access:** Owner or Admin
 
-## Support
+**Response (200):**
 
-For issues and questions, please open an issue in the repository.
+```json
+{
+    "success": true,
+    "message": "Member added successfully",
+    "data": {
+        "member": {
+            "id": "507f1f77bcf86cd799439012",
+            "name": "Jane Doe",
+            "userName": "janedoe",
+            "email": "jane@example.com",
+            "profilePicture": "/assets/images/profiles/jane-456.jpg"
+        },
+        "exhibition": {
+            "id": "507f1f77bcf86cd799439011",
+            "name": "Tech Exhibition 2026",
+            "memberCount": 26
+        }
+    }
+}
+```
+
+---
+
+#### 10. Remove Member
+
+```http
+DELETE /api/exhibitions/:id/members/:memberId
+Authorization: Bearer <access_token>
+```
+
+**Access:** Owner or Admin
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Member removed successfully",
+    "data": {
+        "exhibition": {
+            "id": "507f1f77bcf86cd799439011",
+            "name": "Tech Exhibition 2026",
+            "memberCount": 25
+        }
+    }
+}
+```
+
+---
+
+#### 11. Get Exhibition Members
+
+```http
+GET /api/exhibitions/:id/members
+Authorization: Bearer <access_token>
+```
+
+**Access:** Owner, Admin, or Member
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "data": {
+        "exhibition": {
+            "id": "507f1f77bcf86cd799439011",
+            "name": "Tech Exhibition 2026"
+        },
+        "members": [
+            {
+                "id": "507f1f77bcf86cd799439012",
+                "name": "Jane Doe",
+                "userName": "janedoe",
+                "email": "jane@example.com",
+                "profilePicture": "/assets/images/profiles/jane-456.jpg"
+            }
+        ],
+        "totalMembers": 25
+    }
+}
+```
+
+---
+
+### Admin Management
+
+#### 12. Add Admin by Username
+
+```http
+POST /api/exhibitions/:id/admins
+Authorization: Bearer <access_token>
+Content-Type: application/json
+
+{
+  "username": "bobsmith"
+}
+```
+
+**Access:** Owner only
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Admin added successfully",
+    "data": {
+        "admin": {
+            "id": "507f1f77bcf86cd799439013",
+            "name": "Bob Smith",
+            "userName": "bobsmith",
+            "email": "bob@example.com",
+            "profilePicture": "/assets/images/profiles/bob-789.jpg"
+        },
+        "exhibition": {
+            "id": "507f1f77bcf86cd799439011",
+            "name": "Tech Exhibition 2026",
+            "adminCount": 4,
+            "memberCount": 24
+        }
+    }
+}
+```
+
+**Note:** If the user was a member, they will be removed from members and added as admin.
+
+---
+
+#### 13. Remove Admin
+
+```http
+DELETE /api/exhibitions/:id/admins/:adminId
+Authorization: Bearer <access_token>
+```
+
+**Access:** Owner only
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Admin removed successfully",
+    "data": {
+        "exhibition": {
+            "id": "507f1f77bcf86cd799439011",
+            "name": "Tech Exhibition 2026",
+            "adminCount": 3
+        }
+    }
+}
+```
+
+---
+
+#### 14. Get Exhibition Admins
+
+```http
+GET /api/exhibitions/:id/admins
+Authorization: Bearer <access_token>
+```
+
+**Access:** Owner, Admin, or Member
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "data": {
+        "exhibition": {
+            "id": "507f1f77bcf86cd799439011",
+            "name": "Tech Exhibition 2026"
+        },
+        "owner": {
+            "id": "507f1f77bcf86cd799439011",
+            "name": "John Doe",
+            "userName": "johndoe",
+            "email": "john@example.com",
+            "profilePicture": "/assets/images/profiles/john-123.jpg"
+        },
+        "admins": [
+            {
+                "id": "507f1f77bcf86cd799439013",
+                "name": "Bob Smith",
+                "userName": "bobsmith",
+                "email": "bob@example.com",
+                "profilePicture": "/assets/images/profiles/bob-789.jpg"
+            }
+        ],
+        "totalAdmins": 3
+    }
+}
+```
+
+---
+
+### Platform Admin Endpoints
+
+#### 15. Get Pending Exhibitions
+
+```http
+GET /api/exhibitions/pending?page=1&limit=10
+Authorization: Bearer <access_token>
+```
+
+**Access:** Platform Admin or Owner only
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "data": {
+        "exhibitions": [
+            {
+                "id": "507f1f77bcf86cd799439014",
+                "name": "Science Exhibition 2026",
+                "description": "Latest science discoveries",
+                "coverImage": "/assets/images/exhibitions/507f2/cover/cover-xyz789.jpg",
+                "startDate": "2026-03-01T00:00:00.000Z",
+                "endDate": "2026-03-31T23:59:59.000Z",
+                "isPrivate": false,
+                "owner": {
+                    "id": "507f1f77bcf86cd799439015",
+                    "name": "Alice Johnson",
+                    "userName": "alicejohnson",
+                    "email": "alice@example.com"
+                },
+                "createdAt": "2026-01-17T10:00:00.000Z"
+            }
+        ],
+        "pagination": {
+            "currentPage": 1,
+            "totalPages": 1,
+            "totalItems": 5,
+            "itemsPerPage": 10,
+            "hasNextPage": false,
+            "hasPreviousPage": false
+        }
+    }
+}
+```
+
+---
+
+#### 16. Approve Exhibition
+
+```http
+PUT /api/exhibitions/:id/approve
+Authorization: Bearer <access_token>
+```
+
+**Access:** Platform Admin or Owner only
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Exhibition approved successfully",
+    "data": {
+        "exhibition": {
+            "id": "507f1f77bcf86cd799439014",
+            "name": "Science Exhibition 2026",
+            "status": "APPROVED",
+            "owner": {
+                "id": "507f1f77bcf86cd799439015",
+                "name": "Alice Johnson",
+                "userName": "alicejohnson",
+                "email": "alice@example.com"
+            }
+        }
+    }
+}
+```
+
+---
+
+#### 17. Reject Exhibition
+
+```http
+PUT /api/exhibitions/:id/reject
+Authorization: Bearer <access_token>
+Content-Type: application/json
+
+{
+  "reason": "Content does not meet guidelines"  // Optional
+}
+```
+
+**Access:** Platform Admin or Owner only
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Exhibition rejected successfully",
+    "data": {
+        "exhibition": {
+            "id": "507f1f77bcf86cd799439014",
+            "name": "Science Exhibition 2026",
+            "status": "REJECTED",
+            "rejectionReason": "Content does not meet guidelines",
+            "owner": {
+                "id": "507f1f77bcf86cd799439015",
+                "name": "Alice Johnson",
+                "userName": "alicejohnson",
+                "email": "alice@example.com"
+            }
+        }
+    }
+}
+```
+
+---
+
+## 📦 Data Models
+
+### User Model
+
+```javascript
+{
+  FirstName: String,           // required, 2-50 chars
+  LastName: String,            // required, 2-50 chars
+  UserName: String,            // required, unique, 3-30 chars, alphanumeric + underscore
+  Email: String,               // required, unique, valid email
+  Password: String,            // required, hashed, min 8 chars
+  PhoneNumber: String,         // optional, 10-15 digits
+  Role: String,                // user | platform_admin | platform_owner
+  ProfilePicture: String,      // default: /assets/images/default-user.png
+  IsEmailConfirmed: Boolean,   // default: false
+  ConfirmationCode: String,    // 6-digit code
+  ConfirmationCodeExpires: Date,
+  ResetCode: String,
+  ResetCodeExpires: Date,
+  IsActive: Boolean,           // default: true
+  createdAt: Date,
+  updatedAt: Date
+}
+```
+
+---
+
+### Exhibition Model
+
+```javascript
+{
+  Name: String,                      // required, 5-100 chars
+  Description: String,               // required, 20-2000 chars
+  CoverImage: String,                // default: /assets/images/default-exhibition.png
+  Images: [String],                  // max 10 images
+  StartDate: Date,                   // required, must be in future
+  EndDate: Date,                     // required, after StartDate
+  RegistrationStartDate: Date,       // required
+  RegistrationEndDate: Date,         // required, must end before/at exhibition start
+  IsPrivate: Boolean,                // default: false
+  AccessCode: String,                // required if IsPrivate is true, 6-20 chars
+  Owner: ObjectId,                   // ref: User
+  Admins: [ObjectId],                // ref: User
+  Members: [ObjectId],               // ref: User
+  Status: String,                    // PENDING | APPROVED | REJECTED | ARCHIVED
+  ViewCount: Number,                 // default: 0
+  IsActive: Boolean,                 // default: true
+  createdAt: Date,
+  updatedAt: Date
+}
+```
+
+**Methods:**
+
+- `isExhibitionActive()` - Check if exhibition is currently running
+- `isRegistrationOpen()` - Check if registration period is open
+- `isOwner(userId)` - Check if user is owner
+- `isAdmin(userId)` - Check if user is admin
+- `isMember(userId)` - Check if user is member
+- `canManage(userId)` - Check if user can manage (owner or admin)
+- `addAdmin(userId)` - Add admin (removes from members if present)
+- `removeAdmin(userId)` - Remove admin
+- `addMember(userId)` - Add member
+- `removeMember(userId)` - Remove member
+
+---
+
+## ⚠️ Error Handling
+
+### Standard Error Response
+
+```json
+{
+    "success": false,
+    "message": "Error description",
+    "errors": [
+        {
+            "field": "Email",
+            "message": "Email is already registered"
+        }
+    ]
+}
+```
+
+### Common HTTP Status Codes
+
+- `200` - Success
+- `201` - Created
+- `400` - Bad Request (validation error)
+- `401` - Unauthorized (missing/invalid token)
+- `403` - Forbidden (insufficient permissions)
+- `404` - Not Found
+- `429` - Too Many Requests (rate limit)
+- `500` - Internal Server Error
+
+---
+
+## 📤 File Upload
+
+### Supported File Types
+
+- Images: `jpg`, `jpeg`, `png`, `gif`, `webp`
+
+### Size Limits
+
+- **Single File:** 5MB
+- **Total per Exhibition:** 10 images
+
+### Upload Endpoints
+
+- **Profile Picture:** Disk storage → `/assets/images/profiles/`
+- **Exhibition Media:** Memory → Processed → `/assets/images/exhibitions/{id}/`
+    - Cover: `/exhibitions/{id}/cover/cover-{hash}.jpg`
+    - Gallery: `/exhibitions/{id}/images/img-{timestamp}-{hash}.jpg`
+
+### Example
+
+```http
+POST /api/exhibitions
+Content-Type: multipart/form-data
+
+FormData:
+  - Name: "Tech Exhibition"
+  - Description: "..."
+  - coverImage: <file>
+  - images: [<file1>, <file2>]
+```
+
+---
+
+## 🔒 Security Features
+
+1. **Password Hashing:** bcrypt with 10 salt rounds
+2. **JWT Tokens:** Signed with secret keys
+3. **Rate Limiting:** Configurable per endpoint
+4. **Input Sanitization:** All inputs sanitized
+5. **Validation:** express-validator on all inputs
+6. **CORS:** Configured for production
+7. **Helmet:** Security headers
+
+---
+
+## 📝 Validation Rules
+
+### Exhibition Fields
+
+- **Name:** 5-100 characters
+- **Description:** 20-2000 characters
+- **AccessCode:** 6-20 characters (if private)
+- **Dates:** ISO 8601 format
+- **Images:** Max 10, 5MB each
+
+### User Fields
+
+- **FirstName/LastName:** 2-50 characters
+- **UserName:** 3-30 characters, alphanumeric + underscore
+- **Email:** Valid email format
+- **Password:** Minimum 8 characters
+- **PhoneNumber:** 10-15 digits
+
+---
+
+## 🚧 Work In Progress
+
+### Coming Soon
+
+- **Projects Module** (30%)
+    - Create/Update/Delete Projects
+    - Project Approval System
+    - Project Images
+- **Votes System** (10%)
+    - Vote for Projects
+    - Vote Counting
+    - Prevent Duplicate Votes
+- **Statistics** (5%)
+    - Visit Tracking
+    - Analytics Dashboard
+    - Export Reports
+
+---
+
+## 📞 Support
+
+For issues or questions:
+
+- Create an issue in the repository
+- Contact: dev@expomunity.com
+
+---
+
+**Last Updated:** January 18, 2026  
+**API Version:** 1.0.0  
+**Backend Progress:** 42%
