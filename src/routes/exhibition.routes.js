@@ -13,6 +13,7 @@ import {
     getExhibitionById,
     updateExhibition,
     deleteExhibitionImage,
+    deleteExhibition,
 } from "../controllers/exhibition.controllers.js";
 
 const router = express.Router();
@@ -74,6 +75,18 @@ router.delete(
     protect,
     reqLimits({ max: 10 }),
     deleteExhibitionImage,
+);
+
+/**
+ * @route   DELETE /api/exhibitions/:id
+ * @desc    Delete exhibition (Owner only)
+ * @access  Private (Owner only)
+ */
+router.delete(
+    "/:id",
+    protect,
+    reqLimits({ max: 10 }),
+    deleteExhibition,
 );
 
 export default router;

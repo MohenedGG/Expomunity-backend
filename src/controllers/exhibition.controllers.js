@@ -600,3 +600,68 @@ export const deleteExhibitionImage = asyncHandler(async (req, res) => {
         },
     });
 });
+
+/**
+ * @desc    Delete exhibition (Owner only)
+ * @route   DELETE /api/exhibitions/:id
+ * @access  Private (Owner only)
+ */
+export const deleteExhibition = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const userId = req.user._id;
+
+    // Validate exhibition ID
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Invalid exhibition ID",
+        });
+    }
+
+    // Find exhibition
+    const exhibition = await Exhibition.findById(id);
+    if (!exhibition) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Exhibition not found",
+        });
+    }
+
+    // Only owner can delete exhibition
+    if (!exhibition.isOwner(userId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "Only exhibition owner can delete the exhibition",
+        });
+    }
+
+    // Collect all images to delete (cover + gallery images)
+    const imagesToDelete = [];
+    
+    if (exhibition.CoverImage && exhibition.CoverImage !== CONSTANTS.DEFAULT_IMAGES.EXHIBITION_COVER) {
+        imagesToDelete.push(exhibition.CoverImage);
+    }
+    
+    if (exhibition.Images && exhibition.Images.length > 0) {
+        imagesToDelete.push(...exhibition.Images);
+    }
+
+    // Delete all physical files
+    if (imagesToDelete.length > 0) {
+        await deleteFiles(imagesToDelete);
+    }
+
+    // Delete exhibition from database
+    await exhibition.deleteOne();
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: "Exhibition deleted successfully",
+        data: {
+            deletedExhibition: {
+                id: exhibition._id,
+                name: exhibition.Name,
+            },
+        },
+    });
+});
