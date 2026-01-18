@@ -253,44 +253,36 @@ exhibitionSchema.methods.isPublic = function () {
  * Pre-save middleware to validate exhibition data
  * Validates dates and access code requirements
  */
-exhibitionSchema.pre("save", async function (next) {
+exhibitionSchema.pre("save", async function () {
     // Validate exhibition end date is after start date
     if (this.EndDate <= this.StartDate) {
-        return next(new Error("Exhibition end date must be after start date"));
+        throw new Error("Exhibition end date must be after start date");
     }
 
     // Validate registration end date is after start date
     if (this.RegistrationEndDate <= this.RegistrationStartDate) {
-        return next(
-            new Error(
-                "Registration end date must be after registration start date",
-            ),
+        throw new Error(
+            "Registration end date must be after registration start date",
         );
     }
 
     // Validate registration period ends before or at exhibition start
     if (this.RegistrationEndDate > this.StartDate) {
-        return next(
-            new Error(
-                "Registration period must end before or when exhibition starts",
-            ),
+        throw new Error(
+            "Registration period must end before or when exhibition starts",
         );
     }
 
     // Validate registration ends before exhibition end date
     if (this.RegistrationEndDate > this.EndDate) {
-        return next(
-            new Error(
-                "Registration end date must be before exhibition end date",
-            ),
+        throw new Error(
+            "Registration end date must be before exhibition end date",
         );
     }
 
     // Validate access code for private exhibitions
     if (this.IsPrivate && !this.AccessCode) {
-        return next(
-            new Error("Access code is required for private exhibitions"),
-        );
+        throw new Error("Access code is required for private exhibitions");
     }
 
     // Hash access code if present and private
@@ -298,8 +290,6 @@ exhibitionSchema.pre("save", async function (next) {
         const salt = await bcrypt.genSalt(10);
         this.AccessCode = await bcrypt.hash(this.AccessCode, salt);
     }
-
-    next();
 });
 
 const Exhibition = mongoose.model("Exhibition", exhibitionSchema);

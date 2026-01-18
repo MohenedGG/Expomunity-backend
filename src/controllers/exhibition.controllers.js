@@ -1,10 +1,13 @@
 import asyncHandler from "express-async-handler";
 import Exhibition from "../models/Exhibition.js";
+import jwt from "jsonwebtoken";
 import * as CONSTANTS from "../utils/constants.js";
 import {
     saveExhibitionCover,
     saveExhibitionImages,
 } from "../utils/fileUpload.js";
+import env from "../config/env.js";
+
 
 /**
  * @desc    Create a new exhibition
@@ -282,14 +285,19 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
     // Check if exhibition is approved
     if (exhibition.Status !== CONSTANTS.EXHIBITION_STATUS.APPROVED) {
         // Get user ID if authenticated
-        const userId = req.user?.userId || req.user?._id;
+        if (req.headers.authorization) {
+            const userId = jwt.verify(
+                req.headers.authorization.split(" ")[1],
+                env.ACCESS_SECRET_KEY,
+            ).userId;
 
-        // Only owner can see pending/rejected exhibitions
-        if (!exhibition.isOwner(userId)) {
-            return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
-                success: false,
-                message: "Exhibition not found",
-            });
+            // Only owner can see pending/rejected exhibitions
+            if (!exhibition.isOwner(userId)) {
+                return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+                    success: false,
+                    message: "Exhibition not found",
+                });
+            }
         }
     }
 
@@ -330,7 +338,6 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
                 registrationStartDate: exhibition.RegistrationStartDate,
                 registrationEndDate: exhibition.RegistrationEndDate,
                 isPrivate: exhibition.IsPrivate,
-                status: exhibition.Status,
                 owner: {
                     id: exhibition.Owner._id,
                     name: `${exhibition.Owner.FirstName} ${exhibition.Owner.LastName}`,

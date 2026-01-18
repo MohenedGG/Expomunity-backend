@@ -77,7 +77,7 @@ protections.getAllMiddlewares().forEach((middleware) => {
 app.use(express.urlencoded({ extended: true }));
 
 // Trust proxy - important for getting correct client IP
-app.set("trust proxy", true);
+app.set("trust proxy", 1);
 
 // Serve static files (images from public/assets folder)
 app.use("/assets", express.static(path.join(__dirname, "../public/assets")));
