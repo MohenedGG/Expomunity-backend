@@ -5,12 +5,14 @@ import {
     uploadExhibitionMedia,
     handleUploadError,
 } from "../middlewares/upload.middleware.js";
-import { validateCreateExhibition } from "../middlewares/exhibition.validation.js";
+import { validateCreateExhibition, validateUpdateExhibition } from "../middlewares/exhibition.validation.js";
 import { sanitizeInput } from "../middlewares/validation.middleware.js";
 import {
     createExhibition,
     getExhibitions,
     getExhibitionById,
+    updateExhibition,
+    deleteExhibitionImage,
 } from "../controllers/exhibition.controllers.js";
 
 const router = express.Router();
@@ -45,6 +47,33 @@ router.post(
     handleUploadError,
     validateCreateExhibition,
     createExhibition,
+);
+
+/**
+ * @route   PUT /api/exhibitions/:id
+ * @desc    Update exhibition (Owner only)
+ * @access  Private (Exhibition Owner)
+ */
+router.put(
+    "/:id",
+    protect,
+    reqLimits({ max: 10 }),
+    uploadExhibitionMedia,
+    handleUploadError,
+    validateUpdateExhibition,
+    updateExhibition,
+);
+
+/**
+ * @route   DELETE /api/exhibitions/:id/images/:imageUrl
+ * @desc    Delete specific image from exhibition gallery
+ * @access  Private (Owner or Admin)
+ */
+router.delete(
+    "/:id/images/:imageUrl",
+    protect,
+    reqLimits({ max: 10 }),
+    deleteExhibitionImage,
 );
 
 export default router;

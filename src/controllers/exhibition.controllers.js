@@ -349,3 +349,247 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
         },
     });
 });
+
+/**
+ * @desc    Update exhibition (Owner or Admin only)
+ * @route   PUT /api/exhibitions/:id
+ * @access  Private (Owner only)
+ * @returns {Object} Updated exhibition
+ */
+export const updateExhibition = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const {
+        Name,
+        Description,
+        StartDate,
+        EndDate,
+        RegistrationStartDate,
+        RegistrationEndDate,
+        IsPrivate,
+        AccessCode,
+    } = req.body;
+
+    // Get authenticated user ID
+    const userId = req.user?.userId || req.user?._id;
+
+    // Find exhibition
+    const exhibition = await Exhibition.findById(id);
+
+    if (!exhibition) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Exhibition not found",
+        });
+    }
+
+    // Check if user is owner
+    if (!exhibition.isOwner(userId) && !exhibition.isAdmin(userId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message:
+                "Only exhibition owner or admin can update this exhibition",
+        });
+    }
+
+    // Validate dates if provided
+    if (StartDate || EndDate || RegistrationStartDate || RegistrationEndDate) {
+        const startDate = StartDate
+            ? new Date(StartDate)
+            : exhibition.StartDate;
+        const endDate = EndDate ? new Date(EndDate) : exhibition.EndDate;
+        const regStartDate = RegistrationStartDate
+            ? new Date(RegistrationStartDate)
+            : exhibition.RegistrationStartDate;
+        const regEndDate = RegistrationEndDate
+            ? new Date(RegistrationEndDate)
+            : exhibition.RegistrationEndDate;
+
+        // Validate exhibition dates
+        if (endDate <= startDate) {
+            return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                success: false,
+                message: "Exhibition end date must be after start date",
+            });
+        }
+
+        // Validate registration dates
+        if (regEndDate <= regStartDate) {
+            return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                success: false,
+                message:
+                    "Registration end date must be after registration start date",
+            });
+        }
+
+        // Validate registration ends before exhibition starts
+        if (regEndDate > startDate) {
+            return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                success: false,
+                message:
+                    "Registration period must end before or when exhibition starts",
+            });
+        }
+
+        // Update dates
+        if (StartDate) exhibition.StartDate = startDate;
+        if (EndDate) exhibition.EndDate = endDate;
+        if (RegistrationStartDate)
+            exhibition.RegistrationStartDate = regStartDate;
+        if (RegistrationEndDate) exhibition.RegistrationEndDate = regEndDate;
+    }
+
+    // Update basic fields
+    if (Name) exhibition.Name = Name;
+    if (Description) exhibition.Description = Description;
+
+    // Update privacy settings
+    if (IsPrivate !== undefined) {
+        exhibition.IsPrivate = IsPrivate;
+        if (IsPrivate && !AccessCode && !exhibition.AccessCode) {
+            return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                success: false,
+                message: "Access code is required for private exhibitions",
+            });
+        }
+        if (AccessCode) exhibition.AccessCode = AccessCode;
+        if (!IsPrivate) exhibition.AccessCode = null;
+    }
+
+    // Handle uploaded images
+    if (req.files) {
+        // Update cover image if uploaded
+        if (req.files.coverImage && req.files.coverImage[0]) {
+            const coverPath = await saveExhibitionCover(
+                req.files.coverImage[0],
+                exhibition._id.toString(),
+            );
+            if (coverPath) {
+                exhibition.CoverImage = coverPath;
+            }
+        }
+
+        // Add new images if uploaded
+        if (req.files.images && req.files.images.length > 0) {
+            const imagePaths = await saveExhibitionImages(
+                req.files.images,
+                exhibition._id.toString(),
+            );
+            if (imagePaths.length > 0) {
+                // Add new images to existing ones
+                exhibition.Images = [...exhibition.Images, ...imagePaths];
+            }
+        }
+    }
+
+    await exhibition.save();
+
+    // Populate owner information
+    await exhibition.populate(
+        "Owner",
+        "FirstName LastName UserName ProfilePicture",
+    );
+
+    return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: "Exhibition updated successfully",
+        data: {
+            exhibition: {
+                id: exhibition._id,
+                name: exhibition.Name,
+                description: exhibition.Description,
+                coverImage: exhibition.CoverImage,
+                images: exhibition.Images,
+                startDate: exhibition.StartDate,
+                endDate: exhibition.EndDate,
+                registrationStartDate: exhibition.RegistrationStartDate,
+                registrationEndDate: exhibition.RegistrationEndDate,
+                isPrivate: exhibition.IsPrivate,
+                status: exhibition.Status,
+                owner: {
+                    id: exhibition.Owner._id,
+                    name: `${exhibition.Owner.FirstName} ${exhibition.Owner.LastName}`,
+                    userName: exhibition.Owner.UserName,
+                    profilePicture: exhibition.Owner.ProfilePicture,
+                },
+                updatedAt: exhibition.updatedAt,
+            },
+        },
+    });
+});
+
+/**
+ * @desc    Delete specific image from exhibition gallery
+ * @route   DELETE /api/exhibitions/:id/images/:imageUrl
+ * @access  Private (Owner or Admin)
+ */
+export const deleteExhibitionImage = asyncHandler(async (req, res) => {
+    const { id, imageUrl } = req.params;
+    const userId = req.user._id;
+
+    // Validate exhibition ID
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Invalid exhibition ID",
+        });
+    }
+
+    // Find exhibition
+    const exhibition = await Exhibition.findById(id);
+    if (!exhibition) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Exhibition not found",
+        });
+    }
+
+    // Check if user is owner or admin
+    if (!exhibition.isOwner(userId) && !exhibition.isAdmin(userId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "Only exhibition owner or admins can delete images",
+        });
+    }
+
+    // Decode the image URL (in case it was URL encoded)
+    const decodedImageUrl = decodeURIComponent(imageUrl);
+
+    // Check if image exists in gallery
+    if (!exhibition.Images.includes(decodedImageUrl)) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Image not found in exhibition gallery",
+        });
+    }
+
+    // Cannot delete if it's the last image and no cover image
+    if (exhibition.Images.length === 1 && !exhibition.CoverImage) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message:
+                "Cannot delete the last image. Exhibition must have at least one image or a cover image",
+        });
+    }
+
+    // Delete the physical file
+    await deleteFile(decodedImageUrl);
+
+    // Remove image from array
+    exhibition.Images = exhibition.Images.filter(
+        (img) => img !== decodedImageUrl,
+    );
+
+    await exhibition.save();
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: "Image deleted successfully",
+        data: {
+            exhibition: {
+                id: exhibition._id,
+                images: exhibition.Images,
+                totalImages: exhibition.Images.length,
+            },
+        },
+    });
+});
