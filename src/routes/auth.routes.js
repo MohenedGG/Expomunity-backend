@@ -9,10 +9,13 @@ import {
     verifyResetCode,
     resetPassword,
     getMe,
+    updateProfile,
+    updateProfilePicture,
     hasTokenExpired,
     refreshAccessToken,
 } from "../controllers/auth.controllers.js";
 import { protect } from "../middlewares/auth.middleware.js";
+import { uploadProfilePicture as uploadMiddleware } from "../middlewares/upload.middleware.js";
 import {
     validateRegister,
     validateLogin,
@@ -126,10 +129,26 @@ router.get("/has-token-expired", reqLimits({ max: 200 }), hasTokenExpired);
 
 /**
  * @route   /api/auth/me
- * @desc    Get current user profile
+ * @desc    Get current user profile | Update profile information
  * @access  Private
  */
-router.get("/me", reqLimits({ max: 300 }), protect, getMe);
+router
+    .route("/me")
+    .get(reqLimits({ max: 300 }), protect, getMe)
+    .put(reqLimits({ max: 20 }), protect, updateProfile);
+
+/**
+ * @route   /api/auth/me/picture
+ * @desc    Update user profile picture
+ * @access  Private
+ */
+router.patch(
+    "/me/picture",
+    reqLimits({ max: 10 }),
+    protect,
+    uploadMiddleware,
+    updateProfilePicture
+);
 
 // Export the router
 export default router;

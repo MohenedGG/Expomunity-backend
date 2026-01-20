@@ -1,6 +1,8 @@
 import asyncHandler from "express-async-handler";
 import GGToolsKit from "gg-tools-kit";
 import jwt from "jsonwebtoken";
+import fs from "fs/promises";
+import path from "path";
 import User from "../models/User.js";
 import env from "../config/env.js";
 import { generateAccessToken, generateRefreshToken } from "../utils/jwt.js";
@@ -108,7 +110,7 @@ export const registerUser = asyncHandler(async (req, res) => {
         await sendConfirmationEmail(
             newUser.Email,
             newUser.FirstName,
-            confirmCode
+            confirmCode,
         );
     } catch (emailError) {
         console.error("Email sending failed:", emailError);
@@ -469,7 +471,7 @@ export const verifyResetCode = asyncHandler(async (req, res) => {
         env.REST_PASSWORD_KEY,
         {
             expiresIn: CONSTANTS.TOKEN_EXPIRY.RESET_TOKEN,
-        }
+        },
     );
 
     // Code is valid - return token for password reset
@@ -577,7 +579,7 @@ export const getMe = asyncHandler(async (req, res) => {
 
     // Find user by ID
     const user = await User.findById(userId).select(
-        "-Password -ConfirmCode -ResetCode -ResetToken"
+        "-Password -ConfirmCode -ResetCode -ResetToken",
     );
 
     if (!user) {
@@ -603,6 +605,113 @@ export const getMe = asyncHandler(async (req, res) => {
                 createdAt: user.createdAt,
                 updatedAt: user.updatedAt,
             },
+        },
+    });
+});
+
+/**
+ * @desc    Update user profile information
+ * @route   PUT /api/auth/me
+ * @access  Private
+ */
+export const updateProfile = asyncHandler(async (req, res) => {
+    const userId = req.user._id;
+    const { FirstName, LastName, UserName, PhoneNumber } = req.body;
+
+    // Find user without sensitive fields
+    const user = await User.findById(userId).select(
+        "-Password -ConfirmCode -ConfirmCodeExpires -ResetCode -ResetCodeExpires",
+    );
+
+    if (!user) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "User not found",
+        });
+    }
+
+    // Check if username is being changed and if it's already taken
+    if (UserName && UserName !== user.UserName) {
+        const existingUser = await User.findOne({ UserName });
+        if (existingUser) {
+            return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                success: false,
+                message: "Username already taken",
+            });
+        }
+        user.UserName = UserName;
+    }
+
+    // Update allowed fields
+    if (FirstName) user.FirstName = FirstName;
+    if (LastName) user.LastName = LastName;
+    if (PhoneNumber !== undefined) user.PhoneNumber = PhoneNumber;
+
+    await user.save();
+
+    return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: "Profile updated successfully",
+        data: user,
+    });
+});
+
+/**
+ * @desc    Update user profile picture
+ * @route   PATCH /api/auth/me/picture
+ * @access  Private
+ */
+export const updateProfilePicture = asyncHandler(async (req, res) => {
+    const userId = req.user._id;
+
+    // Check if file was uploaded
+    if (!req.file) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "No image file uploaded",
+        });
+    }
+
+    // Find user
+    const user = await User.findById(userId);
+
+    if (!user) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "User not found",
+        });
+    }
+
+    // Delete old profile picture if it's not the default image
+    if (
+        user.ProfilePicture &&
+        user.ProfilePicture !== CONSTANTS.DEFAULT_IMAGES.USER_PROFILE
+    ) {
+        const oldImagePath = path.join(
+            process.cwd(),
+            "public",
+            "assets",
+            "images",
+            "profiles",
+            path.basename(user.ProfilePicture),
+        );
+
+        try {
+            await fs.unlink(oldImagePath);
+        } catch (error) {
+            console.error("Error deleting old profile picture:", error);
+        }
+    }
+
+    // Update profile picture path
+    user.ProfilePicture = `/assets/images/profiles/${req.file.filename}`;
+    await user.save();
+
+    return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: "Profile picture updated successfully",
+        data: {
+            profilePicture: user.ProfilePicture,
         },
     });
 });

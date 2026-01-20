@@ -207,7 +207,7 @@ Content-Type: application/json
 
 ---
 
-#### 4. Get Current User
+#### 4. Get Current User Profile
 
 ```http
 GET /api/auth/me
@@ -239,7 +239,74 @@ Authorization: Bearer <access_token>
 
 ---
 
-#### 5. Change Password
+#### 5. Update User Profile
+
+```http
+PUT /api/auth/me
+Authorization: Bearer <access_token>
+Content-Type: application/json
+
+{
+  "FirstName": "John",
+  "LastName": "Smith",
+  "UserName": "johnsmith",
+  "PhoneNumber": "+1234567890"
+}
+```
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Profile updated successfully",
+    "data": {
+        "FirstName": "John",
+        "LastName": "Smith",
+        "UserName": "johnsmith",
+        "Email": "john@example.com",
+        "PhoneNumber": "+1234567890",
+        "ProfilePicture": "/assets/images/profiles/default-user.png",
+        "Role": "user",
+        "EmailConfirmed": true,
+        "IsActive": true
+    }
+}
+```
+
+---
+
+#### 6. Update Profile Picture
+
+```http
+PATCH /api/auth/me/picture
+Authorization: Bearer <access_token>
+Content-Type: multipart/form-data
+
+Form Data:
+- profilePicture: [image file]
+```
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Profile picture updated successfully",
+    "data": {
+        "profilePicture": "/assets/images/profiles/1737393600000-abc123def456.jpg"
+    }
+}
+```
+
+**Notes:**
+- Max file size: 5MB
+- Allowed formats: JPEG, JPG, PNG, WEBP
+- Old profile picture is automatically deleted (except default image)
+
+---
+
+#### 7. Change Password
 
 ```http
 PUT /api/auth/change-password
@@ -263,7 +330,7 @@ Content-Type: application/json
 
 ---
 
-#### 6. Forgot Password
+#### 8. Forgot Password
 
 ```http
 POST /api/auth/forgot-password
@@ -288,7 +355,7 @@ Content-Type: application/json
 
 ---
 
-#### 7. Verify Reset Code
+#### 9. Verify Reset Code
 
 ```http
 POST /api/auth/verify-reset-code
@@ -314,7 +381,7 @@ Content-Type: application/json
 
 ---
 
-#### 8. Reset Password
+#### 10. Reset Password
 
 ```http
 PUT /api/auth/reset-password
@@ -338,7 +405,7 @@ Content-Type: application/json
 
 ---
 
-#### 9. Check Token Expiration
+#### 11. Check Token Expiration
 
 ```http
 GET /api/auth/has-token-expired
@@ -359,7 +426,7 @@ Authorization: Bearer <access_token>
 
 ---
 
-#### 10. Refresh Access Token
+#### 12. Refresh Access Token
 
 ```http
 POST /api/auth/refresh-token
