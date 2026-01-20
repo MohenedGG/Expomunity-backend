@@ -106,6 +106,7 @@ export const PAGINATION = {
 export const DEFAULT_IMAGES = {
     USER_PROFILE: "/assets/images/default-user.png",
     EXHIBITION_COVER: "/assets/images/default-exhibition.png",
+    PROJECT_COVER: "/assets/images/default-project.png",
 };
 
 // File upload limits
@@ -113,6 +114,7 @@ export const FILE_UPLOAD = {
     MAX_FILE_SIZE: 5 * 1024 * 1024, // 5MB
     ALLOWED_IMAGE_TYPES: ["image/jpeg", "image/jpg", "image/png", "image/webp"],
     MAX_IMAGES_PER_EXHIBITION: 10,
+    MAX_IMAGES_PER_PROJECT: 15,
 };
 // Exhibition constants
 export const EXHIBITION_STATUS = {
@@ -135,6 +137,46 @@ export const EXHIBITION_FIELD_LIMITS = {
         MIN: 4,
         MAX: 50,
     },
+};
+
+// Project constants
+export const PROJECT_STATUS = {
+    PENDING: "PENDING",
+    APPROVED: "APPROVED",
+    REJECTED: "REJECTED",
+};
+
+export const PROJECT_FIELD_LIMITS = {
+    TITLE: {
+        MIN: 5,
+        MAX: 150,
+    },
+    DESCRIPTION: {
+        MIN: 20,
+        MAX: 5000,
+    },
+    CATEGORY: {
+        MAX: 50,
+    },
+    TAG: {
+        MAX: 50,
+    },
+    LINK_TITLE: {
+        MAX: 50,
+    },
+    LINK_URL: {
+        MAX: 500,
+    },
+    REJECTION_REASON: {
+        MAX: 500,
+    },
+};
+
+export const PROJECT_LIMITS = {
+    MAX_TEAM_MEMBERS: 10,
+    MAX_TAGS: 5,
+    MAX_IMAGES: 15,
+    MAX_EXTERNAL_LINKS: 10,
 };
 // Database configuration
 export const DB_CONFIG = {
