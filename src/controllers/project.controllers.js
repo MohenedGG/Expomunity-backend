@@ -150,3 +150,58 @@ export const getProjects = asyncHandler(async (req, res) => {
         },
     });
 });
+
+/**
+ * @desc    Get project by ID
+ * @route   GET /api/exhibitions/:exhibitionId/projects/:projectId
+ * @access  Public (approved projects) / Private (own pending/rejected projects)
+ */
+export const getProjectById = asyncHandler(async (req, res) => {
+    const { projectId } = req.params;
+    const userId = req.user?._id;
+
+    const project = await Project.findById(projectId)
+        .populate("Owner", "Username Email")
+        .populate("TeamMembers", "Username Email")
+        .populate("Exhibition", "Title Status");
+
+    if (!project) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Project not found",
+        });
+    }
+
+    // Check access permissions
+    const isApproved = project.Status === CONSTANTS.PROJECT_STATUS.APPROVED;
+    const isOwner = userId && project.isOwner(userId);
+    const isTeamMember = userId && project.isTeamMember(userId);
+
+    // Get exhibition to check if user is admin
+    const exhibition = await Exhibition.findById(project.Exhibition);
+    const isExhibitionAdmin =
+        userId &&
+        (exhibition.isOwner(userId) || exhibition.isAdmin(userId));
+
+    // Allow access if:
+    // 1. Project is approved, OR
+    // 2. User is owner/team member, OR
+    // 3. User is exhibition admin
+    if (!isApproved && !isOwner && !isTeamMember && !isExhibitionAdmin) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "You do not have permission to view this project",
+        });
+    }
+
+    // Increment view count for approved projects
+    if (isApproved) {
+        project.ViewCount += 1;
+        await project.save();
+    }
+
+    return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        data: project,
+    });
+});
