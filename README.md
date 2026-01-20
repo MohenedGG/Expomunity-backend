@@ -10,6 +10,7 @@
     - [Auth APIs](#auth-apis)
     - [Exhibition APIs](#exhibition-apis)
     - [Project APIs](#project-apis)
+    - [Votes APIs](#votes-apis)
 - [Data Models](#data-models)
 - [Error Handling](#error-handling)
 - [File Upload](#file-upload)
@@ -27,7 +28,7 @@ Expomunity is a platform for managing exhibitions, projects, and votes. Users ca
 - ✅ Auth System (100%)
 - ✅ Exhibition Management (100%)
 - ✅ Projects Module (100%)
-- ⏳ Votes System (0%)
+- ✅ Votes System (100%)
 - ⏳ Statistics (0%)
 
 ---
@@ -1657,7 +1658,134 @@ Content-Type: application/json
 
 ---
 
-## 📦 Data Models
+## �️ Votes APIs
+
+### Overview
+
+Users can vote for approved projects within exhibitions they are members of. Each user can vote only once per project.
+
+### Public Endpoints
+
+#### 1. Get Project Votes
+
+```http
+GET /api/exhibitions/:exhibitionId/projects/:projectId/votes
+Authorization: Bearer <access_token> (optional for public exhibitions)
+```
+
+**Access:** Public for public exhibitions, Members for private exhibitions
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "data": {
+        "projectId": "507f1f77bcf86cd799439020",
+        "voteCount": 42,
+        "hasVoted": true
+    }
+}
+```
+
+**Note:** `hasVoted` is only returned if user is authenticated.
+
+---
+
+### Private Endpoints
+
+#### 2. Cast Vote
+
+```http
+POST /api/exhibitions/:exhibitionId/projects/:projectId/vote
+Authorization: Bearer <access_token>
+```
+
+**Access:** Exhibition Members, Admins, or Owner only
+
+**Validation:**
+
+- Project must be approved
+- User must be exhibition member/admin/owner
+- User cannot vote twice for same project
+
+**Response (201):**
+
+```json
+{
+    "success": true,
+    "message": "Vote cast successfully",
+    "data": {
+        "vote": {
+            "_id": "507f1f77bcf86cd799439030",
+            "VotedAt": "2026-01-20T12:00:00.000Z"
+        },
+        "voteCount": 43
+    }
+}
+```
+
+**Error Responses:**
+
+```json
+// Already voted
+{
+    "success": false,
+    "message": "You have already voted for this project"
+}
+```
+
+```json
+// Not a member
+{
+    "success": false,
+    "message": "Only exhibition members can vote"
+}
+```
+
+```json
+// Project not approved
+{
+    "success": false,
+    "message": "Only approved projects can receive votes"
+}
+```
+
+---
+
+#### 3. Remove Vote
+
+```http
+DELETE /api/exhibitions/:exhibitionId/projects/:projectId/vote
+Authorization: Bearer <access_token>
+```
+
+**Access:** User who cast the vote
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Vote removed successfully",
+    "data": {
+        "voteCount": 42
+    }
+}
+```
+
+**Error Response:**
+
+```json
+{
+    "success": false,
+    "message": "You have not voted for this project"
+}
+```
+
+---
+
+## �📦 Data Models
 
 ### User Model
 
@@ -1776,6 +1904,32 @@ Content-Type: application/json
 
 ---
 
+### Vote Model
+
+```javascript
+{
+  User: ObjectId,                  // required, ref: User
+  Project: ObjectId,               // required, ref: Project
+  Exhibition: ObjectId,            // required, ref: Exhibition
+  VotedAt: Date,                   // default: Date.now
+  createdAt: Date,
+  updatedAt: Date
+}
+```
+
+**Indexes:**
+
+- Project + User (compound, unique) - Prevent duplicate votes
+- Project (for vote counting)
+- User (for user's votes)
+
+**Static Methods:**
+
+- `getVoteCount(projectId)` - Get total votes for a project
+- `hasUserVoted(projectId, userId)` - Check if user voted for project
+
+---
+
 ## ⚠️ Error Handling
 
 ### Standard Error Response
@@ -1889,12 +2043,24 @@ FormData:
 - **Dates:** ISO 8601 format
 - **Images:** Max 10, 5MB each
 
-### User Fields
+### Project Fields
 
-- **Votes System** (0%)
-    - Vote for Projects
-    - Remove Vote
-    - Get Project Votes
+- **Title:** 5-150 characters
+- **Description:** 20-5000 characters
+- **Category:** Max 50 characters
+- **Tags:** Max 5 tags, each max 50 characters
+- **External Links:** Max 10 links
+    - Title: Max 50 characters
+    - URL: Max 500 characters, valid URL format
+- **Team Members:** Max 10 members
+- **Images:** Max 15, 5MB each
+
+---
+
+## 🚧 Work In Progress
+
+### Coming Soon
+
 - **Statistics** (0%)
     - Exhibition Statistics
     - Project Statistics
@@ -1907,32 +2073,11 @@ FormData:
 - **Auth:** 12 endpoints
 - **Exhibitions:** 17 endpoints
 - **Projects:** 10 endpoints
-- **Total:** 39 endpoin
-- **Projects Module** (30%)
-    - Create/Update/Delete Projects
-    - Project Approval System
-    - Project Images
-- **Votes System** (10%)
-    - Vote for Projects
-    - Vote Counting
-    - Prevent Duplicate Votes
-- **Statistics** (5%)
-    - Visit Tracking
-    - Analytics Dashboard
-    - Export Reports
+- **Votes:** 3 endpoints
+- **Total:** 42 endpoints
 
 ---
 
-## 📞 Support
-
-For issues or questions:
-
-- Create an issue in the r20, 2026  
-  **API Version:** 1.0.0  
-  **Backend Progress:** 85
-
----
-
-**Last Updated:** January 18, 2026  
+**Last Updated:** January 20, 2026  
 **API Version:** 1.0.0  
-**Backend Progress:** 42%
+**Backend Progress:** 90%

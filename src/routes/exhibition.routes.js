@@ -34,7 +34,11 @@ import projectRouter from "./project.routes.js";
 
 const router = express.Router();
 
-// Nested routes - Projects belong to exhibitions
+/**
+ * @description Nested routes for projects under exhibitions
+ * @route   /api/exhibitions/:exhibitionId/projects
+ * @desc    Nested routes for projects under exhibitions
+ */
 router.use("/:exhibitionId/projects", projectRouter);
 
 // Apply input sanitization to all routes

@@ -15,6 +15,7 @@ import {
     uploadProjectMedia,
     handleUploadError,
 } from "../middlewares/upload.middleware.js";
+import voteRoutes from "./vote.routes.js";
 
 // Nested router for projects under exhibitions routes with merged params
 const router = express.Router({ mergeParams: true });
@@ -67,5 +68,12 @@ router.post("/:projectId/team", protect, addTeamMember);
  * @access  Private (Owner only)
  */
 router.delete("/:projectId/team/:username", protect, removeTeamMember);
+
+/**
+ * Vote routes for projects
+ * @route   /api/exhibitions/:exhibitionId/projects/:projectId/vote
+ * @route   /api/exhibitions/:exhibitionId/projects/:projectId/votes
+ */
+router.use("/:projectId/votes", voteRoutes);
 
 export default router;
