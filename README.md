@@ -11,6 +11,7 @@
     - [Exhibition APIs](#exhibition-apis)
     - [Project APIs](#project-apis)
     - [Votes APIs](#votes-apis)
+    - [Statistics APIs](#statistics-apis)
 - [Data Models](#data-models)
 - [Error Handling](#error-handling)
 - [File Upload](#file-upload)
@@ -29,7 +30,7 @@ Expomunity is a platform for managing exhibitions, projects, and votes. Users ca
 - ✅ Exhibition Management (100%)
 - ✅ Projects Module (100%)
 - ✅ Votes System (100%)
-- ⏳ Statistics (0%)
+- ✅ Statistics (100%)
 
 ---
 
@@ -1785,6 +1786,28 @@ Authorization: Bearer <access_token>
 
 ---
 
+## 📊 Statistics APIs
+
+### 1. Exhibition Statistics
+
+**GET** `/api/exhibitions/:exhibitionId/statistics`  
+**Access:** Exhibition Owner/Admins  
+**Returns:** Projects, votes, members stats + top 5 projects
+
+### 2. Project Statistics
+
+**GET** `/api/exhibitions/:exhibitionId/projects/:projectId/statistics`  
+**Access:** Exhibition Owner/Admins or Project Owner/Team  
+**Returns:** Votes, views, project rank
+
+### 3. Platform Statistics
+
+**GET** `/api/statistics/platform`  
+**Access:** Platform Admin/Owner only  
+**Returns:** Platform-wide users, exhibitions, projects, votes stats
+
+---
+
 ## �📦 Data Models
 
 ### User Model
@@ -2074,10 +2097,11 @@ FormData:
 - **Exhibitions:** 17 endpoints
 - **Projects:** 10 endpoints
 - **Votes:** 3 endpoints
-- **Total:** 42 endpoints
+- **Statistics:** 3 endpoints
+- **Total:** 45 endpoints
 
 ---
 
-**Last Updated:** January 20, 2026  
+**Last Updated:** January 21, 2026  
 **API Version:** 1.0.0  
-**Backend Progress:** 90%
+**Backend Progress:** 100%
