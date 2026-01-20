@@ -866,21 +866,26 @@ export const addMemberByUsername = asyncHandler(async (req, res) => {
 
 /**
  * @desc    Remove member from exhibition
- * @route   DELETE /api/exhibitions/:id/members/:memberId
+ * @route   DELETE /api/exhibitions/:id/members/:username
  * @access  Private (Owner or Admin)
  */
 export const removeMember = asyncHandler(async (req, res) => {
-    const { id, memberId } = req.params;
+    const { id, username } = req.params;
     const userId = req.user._id;
 
-    // Validate IDs
-    if (
-        !mongoose.Types.ObjectId.isValid(id) ||
-        !mongoose.Types.ObjectId.isValid(memberId)
-    ) {
+    // Validate exhibition ID
+    if (!mongoose.Types.ObjectId.isValid(id)) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
-            message: "Invalid exhibition or member ID",
+            message: "Invalid exhibition ID",
+        });
+    }
+
+    // Validate username
+    if (!username) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Username is required",
         });
     }
 
@@ -901,8 +906,18 @@ export const removeMember = asyncHandler(async (req, res) => {
         });
     }
 
+    // Find user by username
+    const memberToRemove = await User.findOne({ UserName: username });
+
+    if (!memberToRemove) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: `User with username '${username}' not found`,
+        });
+    }
+
     // Check if target user is a member
-    if (!exhibition.isMember(memberId)) {
+    if (!exhibition.isMember(memberToRemove._id)) {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "User is not a member of this exhibition",
@@ -910,9 +925,7 @@ export const removeMember = asyncHandler(async (req, res) => {
     }
 
     // Remove member
-    exhibition.Members = exhibition.Members.filter(
-        (member) => member.toString() !== memberId,
-    );
+    exhibition.removeMember(memberToRemove._id);
     await exhibition.save();
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
@@ -1026,21 +1039,26 @@ export const addAdmin = asyncHandler(async (req, res) => {
 
 /**
  * @desc    Remove admin from exhibition
- * @route   DELETE /api/exhibitions/:id/admins/:adminId
+ * @route   DELETE /api/exhibitions/:id/admins/:username
  * @access  Private (Owner only)
  */
 export const removeAdmin = asyncHandler(async (req, res) => {
-    const { id, adminId } = req.params;
+    const { id, username } = req.params;
     const userId = req.user._id;
 
-    // Validate IDs
-    if (
-        !mongoose.Types.ObjectId.isValid(id) ||
-        !mongoose.Types.ObjectId.isValid(adminId)
-    ) {
+    // Validate exhibition ID
+    if (!mongoose.Types.ObjectId.isValid(id)) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
-            message: "Invalid exhibition or admin ID",
+            message: "Invalid exhibition ID",
+        });
+    }
+
+    // Validate username
+    if (!username) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Username is required",
         });
     }
 
@@ -1061,8 +1079,18 @@ export const removeAdmin = asyncHandler(async (req, res) => {
         });
     }
 
+    // Find user by username
+    const adminToRemove = await User.findOne({ UserName: username });
+
+    if (!adminToRemove) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: `User with username '${username}' not found`,
+        });
+    }
+
     // Check if target user is an admin
-    if (!exhibition.isAdmin(adminId)) {
+    if (!exhibition.isAdmin(adminToRemove._id)) {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "User is not an admin of this exhibition",
@@ -1070,7 +1098,7 @@ export const removeAdmin = asyncHandler(async (req, res) => {
     }
 
     // Remove admin
-    exhibition.removeAdmin(adminId);
+    exhibition.removeAdmin(adminToRemove._id);
     await exhibition.save();
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({

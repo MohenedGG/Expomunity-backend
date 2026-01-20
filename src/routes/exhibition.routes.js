@@ -128,12 +128,12 @@ router
     .post(protect, reqLimits({ max: 10 }), addMemberByUsername);
 
 /**
- * @route   /api/exhibitions/:id/members/:memberId
+ * @route   /api/exhibitions/:id/members/:username
  * @desc    Remove member from exhibition
  * @access  Private (Owner or Admin)
  */
 router.delete(
-    "/:id/members/:memberId",
+    "/:id/members/:username",
     protect,
     reqLimits({ max: 10 }),
     removeMember,
@@ -150,12 +150,12 @@ router
     .post(protect, reqLimits({ max: 25 }), addAdmin);
 
 /**
- * @route   /api/exhibitions/:id/admins/:adminId
+ * @route   /api/exhibitions/:id/admins/:username
  * @desc    Remove admin from exhibition
  * @access  Private (Owner only)
  */
 router.delete(
-    "/:id/admins/:adminId",
+    "/:id/admins/:username",
     protect,
     reqLimits({ max: 25 }),
     removeAdmin,

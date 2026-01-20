@@ -284,3 +284,324 @@ export const deleteProject = asyncHandler(async (req, res) => {
         message: "Project deleted successfully",
     });
 });
+
+/**
+ * @desc    Approve project
+ * @route   PUT /api/exhibitions/:exhibitionId/projects/:projectId/approve
+ * @access  Private (Exhibition admin only)
+ */
+export const approveProject = asyncHandler(async (req, res) => {
+    const { projectId, exhibitionId } = req.params;
+    const userId = req.user._id;
+
+    const project = await Project.findById(projectId);
+
+    if (!project) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Project not found",
+        });
+    }
+
+    // Check if project belongs to the exhibition
+    if (project.Exhibition.toString() !== exhibitionId) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Project does not belong to this exhibition",
+        });
+    }
+
+    // Get exhibition to check permissions
+    const exhibition = await Exhibition.findById(exhibitionId);
+    if (!exhibition) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Exhibition not found",
+        });
+    }
+
+    // Check if user is exhibition admin
+    if (!exhibition.isOwner(userId) && !exhibition.isAdmin(userId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "Only exhibition admins can approve projects",
+        });
+    }
+
+    // Approve project
+    project.Status = CONSTANTS.PROJECT_STATUS.APPROVED;
+    project.RejectionReason = undefined;
+    await project.save();
+
+    await project.populate("Owner", "Username Email");
+
+    return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: "Project approved successfully",
+        data: project,
+    });
+});
+
+/**
+ * @desc    Reject project
+ * @route   PUT /api/exhibitions/:exhibitionId/projects/:projectId/reject
+ * @access  Private (Exhibition admin only)
+ */
+export const rejectProject = asyncHandler(async (req, res) => {
+    const { projectId, exhibitionId } = req.params;
+    const { rejectionReason } = req.body;
+    const userId = req.user._id;
+
+    if (!rejectionReason) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Rejection reason is required",
+        });
+    }
+
+    const project = await Project.findById(projectId);
+
+    if (!project) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Project not found",
+        });
+    }
+
+    // Check if project belongs to the exhibition
+    if (project.Exhibition.toString() !== exhibitionId) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Project does not belong to this exhibition",
+        });
+    }
+
+    // Get exhibition to check permissions
+    const exhibition = await Exhibition.findById(exhibitionId);
+    if (!exhibition) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Exhibition not found",
+        });
+    }
+
+    // Check if user is exhibition admin
+    if (!exhibition.isOwner(userId) && !exhibition.isAdmin(userId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "Only exhibition admins can reject projects",
+        });
+    }
+
+    // Reject project
+    project.Status = CONSTANTS.PROJECT_STATUS.REJECTED;
+    project.RejectionReason = rejectionReason;
+    await project.save();
+
+    await project.populate("Owner", "Username Email");
+
+    return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: "Project rejected",
+        data: project,
+    });
+});
+
+/**
+ * @desc    Get user's projects across all exhibitions
+ * @route   GET /api/projects/my-projects
+ * @access  Private
+ */
+export const getMyProjects = asyncHandler(async (req, res) => {
+    const userId = req.user._id;
+    const {
+        page = 1,
+        limit = CONSTANTS.PAGINATION.DEFAULT_LIMIT,
+        status,
+    } = req.query;
+
+    // Build query
+    const query = {
+        $or: [{ Owner: userId }, { TeamMembers: userId }],
+    };
+
+    // Filter by status if provided
+    if (status) {
+        query.Status = status.toUpperCase();
+    }
+
+    // Calculate pagination
+    const skip = (page - 1) * limit;
+
+    // Execute query
+    const projects = await Project.find(query)
+        .populate("Owner", "Username Email")
+        .populate("TeamMembers", "Username Email")
+        .populate("Exhibition", "Title Status")
+        .sort({ createdAt: -1 })
+        .limit(parseInt(limit))
+        .skip(skip)
+        .lean();
+
+    // Get total count
+    const total = await Project.countDocuments(query);
+
+    return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        data: projects,
+        pagination: {
+            current: parseInt(page),
+            total: Math.ceil(total / limit),
+            count: projects.length,
+            totalProjects: total,
+        },
+    });
+});
+
+/**
+ * @desc    Add team member to project
+ * @route   POST /api/exhibitions/:exhibitionId/projects/:projectId/team
+ * @access  Private (Owner only)
+ */
+export const addTeamMember = asyncHandler(async (req, res) => {
+    const { projectId } = req.params;
+    const { username } = req.body;
+    const userId = req.user._id;
+
+    if (!username) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Username is required",
+        });
+    }
+
+    const project = await Project.findById(projectId);
+
+    if (!project) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Project not found",
+        });
+    }
+
+    // Only owner can add team members
+    if (!project.isOwner(userId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "Only project owner can add team members",
+        });
+    }
+
+    // Find user by username
+    const userToAdd = await User.findOne({ UserName: username });
+
+    if (!userToAdd) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "User not found",
+        });
+    }
+
+    // Check if user is already owner
+    if (project.isOwner(userToAdd._id)) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "User is already the project owner",
+        });
+    }
+
+    // Check if user is already a team member
+    if (project.isTeamMember(userToAdd._id)) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "User is already a team member",
+        });
+    }
+
+    // Check max team members limit
+    if (
+        project.TeamMembers.length >= CONSTANTS.PROJECT_LIMITS.MAX_TEAM_MEMBERS
+    ) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: `Cannot add more than ${CONSTANTS.PROJECT_LIMITS.MAX_TEAM_MEMBERS} team members`,
+        });
+    }
+
+    // Add team member
+    project.addTeamMember(userToAdd._id);
+    await project.save();
+
+    await project.populate("TeamMembers", "Username Email");
+
+    return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: "Team member added successfully",
+        data: project,
+    });
+});
+
+/**
+ * @desc    Remove team member from project
+ * @route   DELETE /api/exhibitions/:exhibitionId/projects/:projectId/team/:username
+ * @access  Private (Owner only)
+ */
+export const removeTeamMember = asyncHandler(async (req, res) => {
+    const { projectId, username } = req.params;
+    const userId = req.user._id;
+
+    // Validate username
+    if (!username) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Username is required",
+        });
+    }
+
+    const project = await Project.findById(projectId);
+
+    if (!project) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Project not found",
+        });
+    }
+
+    // Only owner can remove team members
+    if (!project.isOwner(userId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "Only project owner can remove team members",
+        });
+    }
+
+    // Find user by username
+    const userToRemove = await User.findOne({ UserName: username });
+
+    if (!userToRemove) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "User not found",
+        });
+    }
+
+    // Check if user is a team member
+    if (!project.isTeamMember(userToRemove._id)) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "User is not a team member",
+        });
+    }
+
+    // Remove team member
+    project.removeTeamMember(userToRemove._id);
+    await project.save();
+
+    await project.populate("TeamMembers", "UserName Email");
+
+    return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: "Team member removed successfully",
+        data: project,
+    });
+});

@@ -5,6 +5,10 @@ import {
     getProjectById,
     updateProject,
     deleteProject,
+    approveProject,
+    rejectProject,
+    addTeamMember,
+    removeTeamMember,
 } from "../controllers/project.controllers.js";
 import { protect } from "../middlewares/auth.middleware.js";
 
@@ -28,5 +32,33 @@ router
     .get(getProjectById)
     .put(protect, updateProject)
     .delete(protect, deleteProject);
+
+/**
+ * @route   /api/exhibitions/:exhibitionId/projects/:projectId/approve
+ * @desc    Approve project
+ * @access  Private (Exhibition admin)
+ */
+router.put("/:projectId/approve", protect, approveProject);
+
+/**
+ * @route   /api/exhibitions/:exhibitionId/projects/:projectId/reject
+ * @desc    Reject project
+ * @access  Private (Exhibition admin)
+ */
+router.put("/:projectId/reject", protect, rejectProject);
+
+/**
+ * @route   /api/exhibitions/:exhibitionId/projects/:projectId/team
+ * @desc    Add team member
+ * @access  Private (Owner only)
+ */
+router.post("/:projectId/team", protect, addTeamMember);
+
+/**
+ * @route   /api/exhibitions/:exhibitionId/projects/:projectId/team/:username
+ * @desc    Remove team member
+ * @access  Private (Owner only)
+ */
+router.delete("/:projectId/team/:username", protect, removeTeamMember);
 
 export default router;
