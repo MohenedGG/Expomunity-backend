@@ -29,8 +29,12 @@ import {
     getExhibitionMembers,
     getExhibitionAdmins,
 } from "../controllers/exhibition.controllers.js";
+import projectRouter from "./project.routes.js";
 
 const router = express.Router();
+
+// Nested routes - Projects belong to exhibitions
+router.use("/:exhibitionId/projects", projectRouter);
 
 // Apply input sanitization to all routes
 router.use(sanitizeInput);
