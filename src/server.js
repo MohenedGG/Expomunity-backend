@@ -12,6 +12,7 @@ import connectDB from "./config/db.js";
 // import routes
 import authRoutes from "./routes/auth.routes.js";
 import exhibitionRoutes from "./routes/exhibition.routes.js";
+import platformStatisticsRoutes from "./routes/platformStatistics.routes.js";
 
 // import middlewares
 import { globalLimit } from "./middlewares/reqLimites.js";
@@ -85,6 +86,7 @@ app.use("/assets", express.static(path.join(__dirname, "../public/assets")));
 // API Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/exhibitions", exhibitionRoutes);
+app.use("/api/statistics", platformStatisticsRoutes);
 
 // Health check endpoint
 app.get("/health", (req, res) => {

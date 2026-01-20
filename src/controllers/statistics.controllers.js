@@ -2,6 +2,7 @@ import asyncHandler from "express-async-handler";
 import Exhibition from "../models/Exhibition.js";
 import Project from "../models/Project.js";
 import Vote from "../models/Vote.js";
+import User from "../models/User.js";
 import { CONSTANTS } from "../config/constants.js";
 
 /**
@@ -169,6 +170,141 @@ export const getProjectStats = asyncHandler(async (req, res) => {
                 rank,
                 totalApprovedProjects,
             },
+        },
+    });
+});
+
+/**
+ * @desc    Get platform statistics
+ * @route   GET /api/statistics/platform
+ * @access  Private (Platform Admin/Owner only)
+ */
+export const getPlatformStats = asyncHandler(async (req, res) => {
+    const userId = req.user._id;
+
+    // Check if user is platform admin or owner
+    const user = await User.findById(userId);
+    if (
+        user.Role !== CONSTANTS.USER_ROLE.PLATFORM_ADMIN &&
+        user.Role !== CONSTANTS.USER_ROLE.PLATFORM_OWNER
+    ) {
+        res.status(403);
+        throw new Error("Access denied: Platform admin only");
+    }
+
+    // Get users statistics
+    const totalUsers = await User.countDocuments();
+    const activeUsers = await User.countDocuments({ IsActive: true });
+    const confirmedUsers = await User.countDocuments({
+        IsEmailConfirmed: true,
+    });
+
+    // Get exhibitions statistics
+    const totalExhibitions = await Exhibition.countDocuments();
+    const approvedExhibitions = await Exhibition.countDocuments({
+        Status: CONSTANTS.EXHIBITION_STATUS.APPROVED,
+    });
+    const pendingExhibitions = await Exhibition.countDocuments({
+        Status: CONSTANTS.EXHIBITION_STATUS.PENDING,
+    });
+    const rejectedExhibitions = await Exhibition.countDocuments({
+        Status: CONSTANTS.EXHIBITION_STATUS.REJECTED,
+    });
+    const publicExhibitions = await Exhibition.countDocuments({
+        IsPrivate: false,
+    });
+    const privateExhibitions = await Exhibition.countDocuments({
+        IsPrivate: true,
+    });
+
+    // Get projects statistics
+    const totalProjects = await Project.countDocuments();
+    const approvedProjects = await Project.countDocuments({
+        Status: CONSTANTS.PROJECT_STATUS.APPROVED,
+    });
+    const pendingProjects = await Project.countDocuments({
+        Status: CONSTANTS.PROJECT_STATUS.PENDING,
+    });
+    const rejectedProjects = await Project.countDocuments({
+        Status: CONSTANTS.PROJECT_STATUS.REJECTED,
+    });
+
+    // Get votes and views statistics
+    const totalVotes = await Vote.countDocuments();
+    const totalViews = await Project.aggregate([
+        {
+            $group: {
+                _id: null,
+                totalViews: { $sum: "$ViewCount" },
+            },
+        },
+    ]);
+
+    // Get top exhibitions by projects count
+    const topExhibitionsByProjects = await Exhibition.aggregate([
+        {
+            $match: { Status: CONSTANTS.EXHIBITION_STATUS.APPROVED },
+        },
+        {
+            $lookup: {
+                from: "projects",
+                localField: "_id",
+                foreignField: "Exhibition",
+                as: "projects",
+            },
+        },
+        {
+            $project: {
+                Name: 1,
+                CoverImage: 1,
+                projectCount: { $size: "$projects" },
+            },
+        },
+        {
+            $sort: { projectCount: -1 },
+        },
+        {
+            $limit: 5,
+        },
+    ]);
+
+    // Get top projects by votes
+    const topProjectsByVotes = await Project.find({
+        Status: CONSTANTS.PROJECT_STATUS.APPROVED,
+    })
+        .select("Title CoverImage VoteCount Exhibition")
+        .populate("Exhibition", "Name")
+        .sort({ VoteCount: -1 })
+        .limit(5);
+
+    res.status(200).json({
+        success: true,
+        data: {
+            users: {
+                total: totalUsers,
+                active: activeUsers,
+                confirmed: confirmedUsers,
+            },
+            exhibitions: {
+                total: totalExhibitions,
+                approved: approvedExhibitions,
+                pending: pendingExhibitions,
+                rejected: rejectedExhibitions,
+                public: publicExhibitions,
+                private: privateExhibitions,
+            },
+            projects: {
+                total: totalProjects,
+                approved: approvedProjects,
+                pending: pendingProjects,
+                rejected: rejectedProjects,
+            },
+            engagement: {
+                totalVotes,
+                totalViews: totalViews[0] ? totalViews[0].totalViews : 0,
+            },
+            topExhibitionsByProjects,
+            topProjectsByVotes,
         },
     });
 });
