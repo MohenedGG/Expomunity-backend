@@ -16,6 +16,7 @@ import {
     handleUploadError,
 } from "../middlewares/upload.middleware.js";
 import voteRoutes from "./vote.routes.js";
+import { getProjectStats } from "../controllers/statistics.controllers.js";
 
 // Nested router for projects under exhibitions routes with merged params
 const router = express.Router({ mergeParams: true });
@@ -75,5 +76,12 @@ router.delete("/:projectId/team/:username", protect, removeTeamMember);
  * @route   /api/exhibitions/:exhibitionId/projects/:projectId/votes
  */
 router.use("/:projectId/votes", voteRoutes);
+
+/**
+ * @route   /api/exhibitions/:exhibitionId/projects/:projectId/statistics
+ * @desc    Get project statistics
+ * @access  Private (Exhibition Owner/Admins or Project Owner/Team)
+ */
+router.get("/:projectId/statistics", protect, getProjectStats);
 
 export default router;

@@ -31,7 +31,7 @@ import {
 } from "../controllers/exhibition.controllers.js";
 import { getMyProjects } from "../controllers/project.controllers.js";
 import projectRouter from "./project.routes.js";
-import statisticsRouter from "./statistics.routes.js";
+import { getExhibitionStats } from "../controllers/statistics.controllers.js";
 
 const router = express.Router();
 
@@ -41,13 +41,6 @@ const router = express.Router();
  * @desc    Nested routes for projects under exhibitions
  */
 router.use("/:exhibitionId/projects", projectRouter);
-
-/**
- * @description Nested routes for statistics under exhibitions
- * @route   /api/exhibitions/:exhibitionId/statistics
- * @desc    Get exhibition statistics
- */
-router.use("/:exhibitionId/statistics", statisticsRouter);
 
 // Apply input sanitization to all routes
 router.use(sanitizeInput);
@@ -193,5 +186,12 @@ router.put("/:id/reject", protect, reqLimits({ max: 10 }), rejectExhibition);
  * @access  Private
  */
 router.get("/projects/my-projects", protect, getMyProjects);
+
+/**
+ * @route   /api/exhibitions/:exhibitionId/statistics
+ * @desc    Get exhibition statistics
+ * @access  Private (Exhibition Owner or Admins)
+ */
+router.get("/:exhibitionId/statistics", protect, getExhibitionStats);
 
 export default router;
