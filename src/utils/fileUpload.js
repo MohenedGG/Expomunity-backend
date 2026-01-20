@@ -27,7 +27,7 @@ export const saveExhibitionCover = async (file, exhibitionId) => {
         __dirname,
         "../../public/assets/images/exhibitions",
         exhibitionId,
-        "cover"
+        "cover",
     );
     const filePath = path.join(uploadPath, filename);
 
@@ -67,7 +67,7 @@ export const saveExhibitionImages = async (files, exhibitionId) => {
             __dirname,
             "../../public/assets/images/exhibitions",
             exhibitionId,
-            "images"
+            "images",
         );
         const filePath = path.join(uploadPath, filename);
 
@@ -81,7 +81,93 @@ export const saveExhibitionImages = async (files, exhibitionId) => {
 
         // Add relative path to array
         savedPaths.push(
-            `/assets/images/exhibitions/${exhibitionId}/images/${filename}`
+            `/assets/images/exhibitions/${exhibitionId}/images/${filename}`,
+        );
+    }
+
+    return savedPaths;
+};
+
+/**
+ * Save project cover image to specific project folder
+ * @param {Object} file - Multer file object
+ * @param {string} exhibitionId - Exhibition ID
+ * @param {string} projectId - Project ID
+ * @returns {Promise<string>} - Relative file path
+ */
+export const saveProjectCover = async (file, exhibitionId, projectId) => {
+    if (!file) {
+        return null;
+    }
+
+    // Generate unique filename
+    const uniqueSuffix = crypto.randomBytes(8).toString("hex");
+    const fileExtension = path.extname(file.originalname);
+    const filename = `cover-${uniqueSuffix}${fileExtension}`;
+
+    // Full path: public/assets/images/projects/{exhibitionId}/{projectId}/cover/
+    const uploadPath = path.join(
+        __dirname,
+        "../../public/assets/images/projects",
+        exhibitionId,
+        projectId,
+        "cover",
+    );
+    const filePath = path.join(uploadPath, filename);
+
+    // Ensure directory exists
+    if (!fs.existsSync(uploadPath)) {
+        fs.mkdirSync(uploadPath, { recursive: true });
+    }
+
+    // Write file to disk
+    await fs.promises.writeFile(filePath, file.buffer);
+
+    // Return relative path for storing in database
+    return `/assets/images/projects/${exhibitionId}/${projectId}/cover/${filename}`;
+};
+
+/**
+ * Save project images to specific project folder
+ * @param {Array} files - Array of multer file objects
+ * @param {string} exhibitionId - Exhibition ID
+ * @param {string} projectId - Project ID
+ * @returns {Promise<Array<string>>} - Array of relative file paths
+ */
+export const saveProjectImages = async (files, exhibitionId, projectId) => {
+    if (!files || files.length === 0) {
+        return [];
+    }
+
+    const savedPaths = [];
+
+    for (const file of files) {
+        // Generate unique filename
+        const uniqueSuffix = crypto.randomBytes(8).toString("hex");
+        const fileExtension = path.extname(file.originalname);
+        const filename = `img-${Date.now()}-${uniqueSuffix}${fileExtension}`;
+
+        // Full path: public/assets/images/projects/{exhibitionId}/{projectId}/images/
+        const uploadPath = path.join(
+            __dirname,
+            "../../public/assets/images/projects",
+            exhibitionId,
+            projectId,
+            "images",
+        );
+        const filePath = path.join(uploadPath, filename);
+
+        // Ensure directory exists
+        if (!fs.existsSync(uploadPath)) {
+            fs.mkdirSync(uploadPath, { recursive: true });
+        }
+
+        // Write file to disk
+        await fs.promises.writeFile(filePath, file.buffer);
+
+        // Add relative path to array
+        savedPaths.push(
+            `/assets/images/projects/${exhibitionId}/${projectId}/images/${filename}`,
         );
     }
 
@@ -108,7 +194,7 @@ export const saveFile = async (file, folder) => {
     const uploadPath = path.join(
         __dirname,
         "../../public/assets/images",
-        folder
+        folder,
     );
     const filePath = path.join(uploadPath, filename);
 
@@ -198,4 +284,6 @@ export default {
     deleteFiles,
     saveExhibitionCover,
     saveExhibitionImages,
+    saveProjectCover,
+    saveProjectImages,
 };

@@ -29,6 +29,7 @@ import {
     getExhibitionMembers,
     getExhibitionAdmins,
 } from "../controllers/exhibition.controllers.js";
+import { getMyProjects } from "../controllers/project.controllers.js";
 import projectRouter from "./project.routes.js";
 
 const router = express.Router();
@@ -173,4 +174,12 @@ router.put("/:id/approve", protect, reqLimits({ max: 10 }), approveExhibition);
  * @access  Private (Platform Admin/Owner)
  */
 router.put("/:id/reject", protect, reqLimits({ max: 10 }), rejectExhibition);
+
+/**
+ * @route   GET /api/exhibitions/projects/my-projects
+ * @desc    Get user's projects across all exhibitions
+ * @access  Private
+ */
+router.get("/projects/my-projects", protect, getMyProjects);
+
 export default router;

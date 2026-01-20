@@ -31,6 +31,12 @@ const profileStorage = multer.diskStorage({
 const exhibitionStorage = multer.memoryStorage();
 
 /**
+ * Multer storage configuration for project images
+ * Files are stored in memory temporarily, then saved to specific project folder
+ */
+const projectStorage = multer.memoryStorage();
+
+/**
  * File filter to accept only images
  * @param {Object} req - Express request object
  * @param {Object} file - Multer file object
@@ -73,6 +79,17 @@ const exhibitionUpload = multer({
 });
 
 /**
+ * Multer upload configuration for project images
+ */
+const projectUpload = multer({
+    storage: projectStorage,
+    fileFilter: fileFilter,
+    limits: {
+        fileSize: CONSTANTS.FILE_UPLOAD.MAX_FILE_SIZE, // 5MB
+    },
+});
+
+/**
  * Middleware for uploading single profile picture
  */
 export const uploadProfilePicture = profileUpload.single("profilePicture");
@@ -99,6 +116,27 @@ export const uploadExhibitionMedia = exhibitionUpload.fields([
 ]);
 
 /**
+ * Middleware for uploading project cover image
+ */
+export const uploadProjectCover = projectUpload.single("coverImage");
+
+/**
+ * Middleware for uploading multiple project images
+ */
+export const uploadProjectImages = projectUpload.array(
+    "images",
+    CONSTANTS.FILE_UPLOAD.MAX_IMAGES_PER_PROJECT
+);
+
+/**
+ * Middleware for uploading both cover and multiple images for project
+ */
+export const uploadProjectMedia = projectUpload.fields([
+    { name: "coverImage", maxCount: 1 },
+    { name: "images", maxCount: CONSTANTS.FILE_UPLOAD.MAX_IMAGES_PER_PROJECT },
+]);
+
+/**
  * Error handler for multer errors
  * @param {Object} err - Error object
  * @param {Object} req - Express request object
@@ -116,9 +154,12 @@ export const handleUploadError = (err, req, res, next) => {
             });
         }
         if (err.code === "LIMIT_FILE_COUNT") {
+            const maxFiles = req.path.includes("project")
+                ? CONSTANTS.FILE_UPLOAD.MAX_IMAGES_PER_PROJECT
+                : CONSTANTS.FILE_UPLOAD.MAX_IMAGES_PER_EXHIBITION;
             return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                 success: false,
-                message: `Too many files. Maximum is ${CONSTANTS.FILE_UPLOAD.MAX_IMAGES_PER_EXHIBITION} images`,
+                message: `Too many files. Maximum is ${maxFiles} images`,
             });
         }
         if (err.code === "LIMIT_UNEXPECTED_FILE") {
@@ -144,5 +185,8 @@ export default {
     uploadExhibitionCover,
     uploadExhibitionImages,
     uploadExhibitionMedia,
+    uploadProjectCover,
+    uploadProjectImages,
+    uploadProjectMedia,
     handleUploadError,
 };

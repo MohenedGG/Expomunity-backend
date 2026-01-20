@@ -3,6 +3,10 @@ import Exhibition from "../models/Exhibition.js";
 import User from "../models/User.js";
 import * as CONSTANTS from "../utils/constants.js";
 import asyncHandler from "express-async-handler";
+import {
+    saveProjectCover,
+    saveProjectImages,
+} from "../utils/fileUpload.js";
 
 /**
  * @desc    Create new project in exhibition
@@ -68,6 +72,41 @@ export const createProject = asyncHandler(async (req, res) => {
         Tags: Tags || [],
         ExternalLinks: ExternalLinks || [],
     });
+
+    // Save uploaded images to project-specific folder
+    if (req.files) {
+        // Save cover image if exists
+        if (req.files.coverImage && req.files.coverImage[0]) {
+            const coverPath = await saveProjectCover(
+                req.files.coverImage[0],
+                exhibitionId,
+                project._id.toString()
+            );
+            if (coverPath) {
+                project.CoverImage = coverPath;
+            }
+        }
+
+        // Save multiple images if exist
+        if (req.files.images && req.files.images.length > 0) {
+            const imagePaths = await saveProjectImages(
+                req.files.images,
+                exhibitionId,
+                project._id.toString()
+            );
+            if (imagePaths.length > 0) {
+                project.Images = imagePaths;
+            }
+        }
+
+        // Save if any images were uploaded
+        if (
+            (req.files.coverImage && req.files.coverImage[0]) ||
+            (req.files.images && req.files.images.length > 0)
+        ) {
+            await project.save();
+        }
+    }
 
     // Populate owner details for response
     await project.populate("Owner", "Username Email PhoneNumber");
@@ -238,6 +277,42 @@ export const updateProject = asyncHandler(async (req, res) => {
     if (Category) project.Category = Category;
     if (Tags) project.Tags = Tags;
     if (ExternalLinks) project.ExternalLinks = ExternalLinks;
+
+    // Handle uploaded images
+    if (req.files) {
+        // Update cover image if uploaded
+        if (req.files.coverImage && req.files.coverImage[0]) {
+            const coverPath = await saveProjectCover(
+                req.files.coverImage[0],
+                project.Exhibition.toString(),
+                projectId
+            );
+            if (coverPath) {
+                project.CoverImage = coverPath;
+            }
+        }
+
+        // Add new images if uploaded
+        if (req.files.images && req.files.images.length > 0) {
+            const imagePaths = await saveProjectImages(
+                req.files.images,
+                project.Exhibition.toString(),
+                projectId
+            );
+            if (imagePaths.length > 0) {
+                // Add new images to existing ones (up to limit)
+                const totalImages = project.Images.length + imagePaths.length;
+                if (totalImages <= CONSTANTS.PROJECT_LIMITS.MAX_IMAGES) {
+                    project.Images = [...project.Images, ...imagePaths];
+                } else {
+                    return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                        success: false,
+                        message: `Cannot exceed ${CONSTANTS.PROJECT_LIMITS.MAX_IMAGES} images`,
+                    });
+                }
+            }
+        }
+    }
 
     await project.save();
     await project.populate("Owner", "Username Email");

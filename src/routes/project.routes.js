@@ -11,6 +11,10 @@ import {
     removeTeamMember,
 } from "../controllers/project.controllers.js";
 import { protect } from "../middlewares/auth.middleware.js";
+import {
+    uploadProjectMedia,
+    handleUploadError,
+} from "../middlewares/upload.middleware.js";
 
 // Nested router for projects under exhibitions routes with merged params
 const router = express.Router({ mergeParams: true });
@@ -20,7 +24,10 @@ const router = express.Router({ mergeParams: true });
  * @desc    Get all approved projects | Create new project
  * @access  Public (GET) | Private (POST)
  */
-router.route("/").get(getProjects).post(protect, createProject);
+router
+    .route("/")
+    .get(getProjects)
+    .post(protect, uploadProjectMedia, handleUploadError, createProject);
 
 /**
  * @route   /api/exhibitions/:exhibitionId/projects/:projectId
@@ -30,7 +37,7 @@ router.route("/").get(getProjects).post(protect, createProject);
 router
     .route("/:projectId")
     .get(getProjectById)
-    .put(protect, updateProject)
+    .put(protect, uploadProjectMedia, handleUploadError, updateProject)
     .delete(protect, deleteProject);
 
 /**
