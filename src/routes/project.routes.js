@@ -3,6 +3,8 @@ import {
     createProject,
     getProjects,
     getProjectById,
+    updateProject,
+    deleteProject,
 } from "../controllers/project.controllers.js";
 import { protect } from "../middlewares/auth.middleware.js";
 
@@ -18,9 +20,13 @@ router.route("/").get(getProjects).post(protect, createProject);
 
 /**
  * @route   /api/exhibitions/:exhibitionId/projects/:projectId
- * @desc    Get project by ID
- * @access  Public (approved) / Private (own projects)
+ * @desc    Get project | Update project | Delete project
+ * @access  Public (GET - approved) | Private (PUT - owner/team, DELETE - owner)
  */
-router.get("/:projectId", getProjectById);
+router
+    .route("/:projectId")
+    .get(getProjectById)
+    .put(protect, updateProject)
+    .delete(protect, deleteProject);
 
 export default router;

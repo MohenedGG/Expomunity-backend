@@ -68,7 +68,7 @@ export const createProject = asyncHandler(async (req, res) => {
         Tags: Tags || [],
         ExternalLinks: ExternalLinks || [],
     });
-    
+
     // Populate owner details for response
     await project.populate("Owner", "Username Email PhoneNumber");
 
@@ -180,8 +180,7 @@ export const getProjectById = asyncHandler(async (req, res) => {
     // Get exhibition to check if user is admin
     const exhibition = await Exhibition.findById(project.Exhibition);
     const isExhibitionAdmin =
-        userId &&
-        (exhibition.isOwner(userId) || exhibition.isAdmin(userId));
+        userId && (exhibition.isOwner(userId) || exhibition.isAdmin(userId));
 
     // Allow access if:
     // 1. Project is approved, OR
@@ -203,5 +202,85 @@ export const getProjectById = asyncHandler(async (req, res) => {
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         data: project,
+    });
+});
+
+/**
+ * @desc    Update project
+ * @route   PUT /api/exhibitions/:exhibitionId/projects/:projectId
+ * @access  Private (Owner and team members only)
+ */
+export const updateProject = asyncHandler(async (req, res) => {
+    const { projectId } = req.params;
+    const userId = req.user._id;
+    const { Title, Description, Category, Tags, ExternalLinks } = req.body;
+
+    const project = await Project.findById(projectId);
+
+    if (!project) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Project not found",
+        });
+    }
+
+    // Check if user can edit (owner or team member)
+    if (!project.canEdit(userId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "You do not have permission to edit this project",
+        });
+    }
+
+    // Update allowed fields
+    if (Title) project.Title = Title;
+    if (Description) project.Description = Description;
+    if (Category) project.Category = Category;
+    if (Tags) project.Tags = Tags;
+    if (ExternalLinks) project.ExternalLinks = ExternalLinks;
+
+    await project.save();
+    await project.populate("Owner", "Username Email");
+    await project.populate("TeamMembers", "Username Email");
+
+    return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: "Project updated successfully",
+        data: project,
+    });
+});
+
+/**
+ * @desc    Delete project
+ * @route   DELETE /api/exhibitions/:exhibitionId/projects/:projectId
+ * @access  Private (Owner only)
+ */
+export const deleteProject = asyncHandler(async (req, res) => {
+    const { projectId } = req.params;
+    const userId = req.user._id;
+
+    const project = await Project.findById(projectId);
+
+    if (!project) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Project not found",
+        });
+    }
+
+    // Only owner can delete
+    if (!project.isOwner(userId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "Only project owner can delete the project",
+        });
+    }
+
+    // Delete project
+    await project.deleteOne();
+
+    return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: "Project deleted successfully",
     });
 });
