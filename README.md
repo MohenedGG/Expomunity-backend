@@ -9,6 +9,7 @@
 - [API Endpoints](#api-endpoints)
     - [Auth APIs](#auth-apis)
     - [Exhibition APIs](#exhibition-apis)
+    - [Project APIs](#project-apis)
 - [Data Models](#data-models)
 - [Error Handling](#error-handling)
 - [File Upload](#file-upload)
@@ -24,8 +25,8 @@ Expomunity is a platform for managing exhibitions, projects, and votes. Users ca
 **Current Progress:**
 
 - ✅ Auth System (100%)
-- ✅ Exhibition Management (95%)
-- ⏳ Projects Module (0%)
+- ✅ Exhibition Management (100%)
+- ✅ Projects Module (100%)
 - ⏳ Votes System (0%)
 - ⏳ Statistics (0%)
 
@@ -300,6 +301,7 @@ Form Data:
 ```
 
 **Notes:**
+
 - Max file size: 5MB
 - Allowed formats: JPEG, JPG, PNG, WEBP
 - Old profile picture is automatically deleted (except default image)
@@ -864,7 +866,7 @@ Content-Type: application/json
 
 #### 10. Remove Member
 
-```http
+```httpusername
 DELETE /api/exhibitions/:id/members/:memberId
 Authorization: Bearer <access_token>
 ```
@@ -970,7 +972,7 @@ Content-Type: application/json
 
 #### 13. Remove Admin
 
-```http
+```httpusername
 DELETE /api/exhibitions/:id/admins/:adminId
 Authorization: Bearer <access_token>
 ```
@@ -1158,6 +1160,503 @@ Content-Type: application/json
 
 ---
 
+## 🎨 Project APIs
+
+Projects are submissions within exhibitions. Each project belongs to an exhibition and has an owner and optional team members.
+
+### Public Endpoints
+
+#### 1. Get All Approved Projects in Exhibition
+
+```http
+GET /api/exhibitions/:exhibitionId/projects?page=1&limit=10&category=Tech&search=AI&sortBy=VoteCount&order=desc
+```
+
+**Query Parameters:**
+
+- `page` (default: 1)
+- `limit` (default: 10, max: 100)
+- `category` - Filter by category
+- `search` - Full-text search on Title, Description, Category
+- `sortBy` - Sort field: `createdAt`, `VoteCount`, `ViewCount` (default: createdAt)
+- `order` - Sort order: `asc`, `desc` (default: desc)
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "data": [
+        {
+            "_id": "507f1f77bcf86cd799439020",
+            "Title": "AI-Powered Smart Home",
+            "Description": "An intelligent home automation system using machine learning",
+            "CoverImage": "/assets/images/projects/507f11/507f20/cover/cover-abc123.jpg",
+            "Images": [
+                "/assets/images/projects/507f11/507f20/images/img-123-abc.jpg"
+            ],
+            "Exhibition": "507f1f77bcf86cd799439011",
+            "Owner": {
+                "_id": "507f1f77bcf86cd799439012",
+                "Username": "janedoe",
+                "Email": "jane@example.com"
+            },
+            "TeamMembers": [
+                {
+                    "_id": "507f1f77bcf86cd799439013",
+                    "Username": "bobsmith",
+                    "Email": "bob@example.com"
+                }
+            ],
+            "Status": "APPROVED",
+            "Category": "Tech",
+            "Tags": ["AI", "IoT", "Smart Home"],
+            "ViewCount": 150,
+            "VoteCount": 45,
+            "ExternalLinks": [
+                {
+                    "Title": "Project Website",
+                    "Url": "https://smarthome-ai.com"
+                }
+            ],
+            "IsActive": true,
+            "createdAt": "2026-01-15T10:00:00.000Z",
+            "updatedAt": "2026-01-18T10:00:00.000Z"
+        }
+    ],
+    "pagination": {
+        "current": 1,
+        "total": 5,
+        "count": 10,
+        "totalProjects": 45
+    }
+}
+```
+
+---
+
+#### 2. Get Project by ID
+
+```http
+GET /api/exhibitions/:exhibitionId/projects/:projectId
+```
+
+**Access:**
+
+- Public for approved projects
+- Private for owner/team members/exhibition admins for pending/rejected projects
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "data": {
+        "_id": "507f1f77bcf86cd799439020",
+        "Title": "AI-Powered Smart Home",
+        "Description": "An intelligent home automation system using machine learning...",
+        "CoverImage": "/assets/images/projects/507f11/507f20/cover/cover-abc123.jpg",
+        "Images": [
+            "/assets/images/projects/507f11/507f20/images/img-123-abc.jpg",
+            "/assets/images/projects/507f11/507f20/images/img-456-def.jpg"
+        ],
+        "Exhibition": {
+            "_id": "507f1f77bcf86cd799439011",
+            "Title": "Tech Exhibition 2026",
+            "Status": "APPROVED"
+        },
+        "Owner": {
+            "_id": "507f1f77bcf86cd799439012",
+            "Username": "janedoe",
+            "Email": "jane@example.com"
+        },
+        "TeamMembers": [
+            {
+                "_id": "507f1f77bcf86cd799439013",
+                "Username": "bobsmith",
+                "Email": "bob@example.com"
+            }
+        ],
+        "Status": "APPROVED",
+        "Category": "Tech",
+        "Tags": ["AI", "IoT", "Smart Home"],
+        "ViewCount": 151,
+        "VoteCount": 45,
+        "ExternalLinks": [
+            {
+                "Title": "Project Website",
+                "Url": "https://smarthome-ai.com",
+                "_id": "507f1f77bcf86cd799439021"
+            }
+        ],
+        "IsActive": true,
+        "createdAt": "2026-01-15T10:00:00.000Z",
+        "updatedAt": "2026-01-18T10:00:00.000Z"
+    }
+}
+```
+
+**Note:** View count is incremented for approved projects only.
+
+---
+
+### Private Endpoints (Authenticated)
+
+#### 3. Create Project
+
+```http
+POST /api/exhibitions/:exhibitionId/projects
+Authorization: Bearer <access_token>
+Content-Type: multipart/form-data
+
+{
+  "Title": "AI-Powered Smart Home",
+  "Description": "An intelligent home automation system...",
+  "Category": "Tech",
+  "Tags": ["AI", "IoT", "Smart Home"],  // Optional, max 5
+  "ExternalLinks": [                     // Optional, max 10
+    {
+      "Title": "Project Website",
+      "Url": "https://smarthome-ai.com"
+    }
+  ],
+  "coverImage": <file>,                 // Optional, single image (max 5MB)
+  "images": [<file1>, <file2>]          // Optional, multiple images (max 15)
+}
+```
+
+**Validations:**
+
+- Exhibition must be approved
+- User must be a member if exhibition is private
+- Registration period must be active
+- Title: 5-150 characters
+- Description: 20-5000 characters
+- Category: max 50 characters
+- Each tag: max 50 characters
+
+**Response (201):**
+
+```json
+{
+    "success": true,
+    "message": "Project created successfully - pending approval",
+    "data": {
+        "_id": "507f1f77bcf86cd799439020",
+        "Title": "AI-Powered Smart Home",
+        "Description": "An intelligent home automation system...",
+        "CoverImage": "/assets/images/projects/507f11/507f20/cover/cover-abc123.jpg",
+        "Images": [
+            "/assets/images/projects/507f11/507f20/images/img-123-abc.jpg"
+        ],
+        "Exhibition": "507f1f77bcf86cd799439011",
+        "Owner": {
+            "_id": "507f1f77bcf86cd799439012",
+            "Username": "janedoe",
+            "Email": "jane@example.com",
+            "PhoneNumber": "+1234567890"
+        },
+        "TeamMembers": [],
+        "Status": "PENDING",
+        "Category": "Tech",
+        "Tags": ["AI", "IoT", "Smart Home"],
+        "ViewCount": 0,
+        "VoteCount": 0,
+        "ExternalLinks": [
+            {
+                "Title": "Project Website",
+                "Url": "https://smarthome-ai.com",
+                "_id": "507f1f77bcf86cd799439021"
+            }
+        ],
+        "IsActive": true,
+        "createdAt": "2026-01-18T10:00:00.000Z",
+        "updatedAt": "2026-01-18T10:00:00.000Z"
+    }
+}
+```
+
+---
+
+#### 4. Update Project
+
+```http
+PUT /api/exhibitions/:exhibitionId/projects/:projectId
+Authorization: Bearer <access_token>
+Content-Type: multipart/form-data
+
+// All fields are optional
+{
+  "Title": "Updated Title",
+  "Description": "Updated description...",
+  "Category": "Technology",
+  "Tags": ["AI", "ML"],
+  "ExternalLinks": [
+    {
+      "Title": "GitHub",
+      "Url": "https://github.com/..."
+    }
+  ],
+  "coverImage": <file>,                 // New cover image
+  "images": [<file1>, <file2>]          // Additional images (max total 15)
+}
+```
+
+**Access:** Owner or Team Members
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Project updated successfully",
+    "data": {
+        "_id": "507f1f77bcf86cd799439020",
+        "Title": "Updated Title",
+        // ... rest of project data
+        "updatedAt": "2026-01-18T11:00:00.000Z"
+    }
+}
+```
+
+**Note:** Uploading new images will add them to existing ones (up to 15 total).
+
+---
+
+#### 5. Delete Project
+
+```http
+DELETE /api/exhibitions/:exhibitionId/projects/:projectId
+Authorization: Bearer <access_token>
+```
+
+**Access:** Owner only
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Project deleted successfully"
+}
+```
+
+---
+
+#### 6. Get My Projects
+
+```http
+GET /api/projects/my-projects?page=1&limit=10&status=APPROVED
+Authorization: Bearer <access_token>
+```
+
+**Query Parameters:**
+
+- `page` (default: 1)
+- `limit` (default: 10)
+- `status` - Filter by status: `PENDING`, `APPROVED`, `REJECTED` (optional)
+
+**Description:** Returns all projects where user is Owner OR Team Member across all exhibitions.
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "data": [
+        {
+            "_id": "507f1f77bcf86cd799439020",
+            "Title": "AI-Powered Smart Home",
+            "Description": "An intelligent home automation system...",
+            "CoverImage": "/assets/images/projects/507f11/507f20/cover/cover-abc123.jpg",
+            "Images": [],
+            "Exhibition": {
+                "_id": "507f1f77bcf86cd799439011",
+                "Title": "Tech Exhibition 2026",
+                "Status": "APPROVED"
+            },
+            "Owner": {
+                "_id": "507f1f77bcf86cd799439012",
+                "Username": "janedoe",
+                "Email": "jane@example.com"
+            },
+            "TeamMembers": [
+                {
+                    "_id": "507f1f77bcf86cd799439099",
+                    "Username": "currentuser",
+                    "Email": "current@example.com"
+                }
+            ],
+            "Status": "APPROVED",
+            "Category": "Tech",
+            "Tags": ["AI"],
+            "ViewCount": 150,
+            "VoteCount": 45,
+            "ExternalLinks": [],
+            "IsActive": true,
+            "createdAt": "2026-01-15T10:00:00.000Z",
+            "updatedAt": "2026-01-18T10:00:00.000Z"
+        }
+    ],
+    "pagination": {
+        "current": 1,
+        "total": 3,
+        "count": 8,
+        "totalProjects": 8
+    }
+}
+```
+
+---
+
+### Team Management
+
+#### 7. Add Team Member
+
+```http
+POST /api/exhibitions/:exhibitionId/projects/:projectId/team
+Authorization: Bearer <access_token>
+Content-Type: application/json
+
+{
+  "username": "bobsmith"
+}
+```
+
+**Access:** Owner only
+
+**Validations:**
+
+- User must exist
+- User cannot be the project owner
+- User is not already a team member
+- Team members limit: max 10
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Team member added successfully",
+    "data": {
+        "_id": "507f1f77bcf86cd799439020",
+        "Title": "AI-Powered Smart Home",
+        "TeamMembers": [
+            {
+                "_id": "507f1f77bcf86cd799439013",
+                "Username": "bobsmith",
+                "Email": "bob@example.com"
+            }
+        ]
+        // ... rest of project data
+    }
+}
+```
+
+---
+
+#### 8. Remove Team Member
+
+```http
+DELETE /api/exhibitions/:exhibitionId/projects/:projectId/team/:username
+Authorization: Bearer <access_token>
+```
+
+**Access:** Owner only
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Team member removed successfully",
+    "data": {
+        "_id": "507f1f77bcf86cd799439020",
+        "Title": "AI-Powered Smart Home",
+        "TeamMembers": []
+        // ... rest of project data
+    }
+}
+```
+
+---
+
+### Project Approval (Exhibition Admins)
+
+#### 9. Approve Project
+
+```http
+PUT /api/exhibitions/:exhibitionId/projects/:projectId/approve
+Authorization: Bearer <access_token>
+```
+
+**Access:** Exhibition Owner or Admins only
+
+**Validations:**
+
+- Project must belong to the exhibition
+- Only pending projects can be approved
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Project approved successfully",
+    "data": {
+        "_id": "507f1f77bcf86cd799439020",
+        "Title": "AI-Powered Smart Home",
+        "Status": "APPROVED",
+        "RejectionReason": null,
+        "Owner": {
+            "_id": "507f1f77bcf86cd799439012",
+            "Username": "janedoe",
+            "Email": "jane@example.com"
+        }
+        // ... rest of project data
+    }
+}
+```
+
+---
+
+#### 10. Reject Project
+
+```http
+PUT /api/exhibitions/:exhibitionId/projects/:projectId/reject
+Authorization: Bearer <access_token>
+Content-Type: application/json
+
+{
+  "rejectionReason": "Project does not meet exhibition guidelines"
+}
+```
+
+**Access:** Exhibition Owner or Admins only
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Project rejected",
+    "data": {
+        "_id": "507f1f77bcf86cd799439020",
+        "Title": "AI-Powered Smart Home",
+        "Status": "REJECTED",
+        "RejectionReason": "Project does not meet exhibition guidelines",
+        "Owner": {
+            "_id": "507f1f77bcf86cd799439012",
+            "Username": "janedoe",
+            "Email": "jane@example.com"
+        }
+        // ... rest of project data
+    }
+}
+```
+
+---
+
 ## 📦 Data Models
 
 ### User Model
@@ -1225,6 +1724,58 @@ Content-Type: application/json
 
 ---
 
+### Project Model
+
+```javascript
+{
+  Title: String,                   // required, 5-150 chars
+  Description: String,             // required, 20-5000 chars
+  CoverImage: String,              // default: /assets/images/default-project.png
+  Images: [String],                // max 15 images
+  Exhibition: ObjectId,            // required, ref: Exhibition
+  Owner: ObjectId,                 // required, ref: User
+  TeamMembers: [ObjectId],         // ref: User, max 10
+  Status: String,                  // PENDING | APPROVED | REJECTED
+  Category: String,                // max 50 chars
+  Tags: [String],                  // max 5 tags, each max 50 chars
+  ViewCount: Number,               // default: 0
+  VoteCount: Number,               // default: 0
+  ExternalLinks: [{               // max 10 links
+    Title: String,                 // max 50 chars
+    Url: String,                   // max 500 chars, valid URL
+  }],
+  RejectionReason: String,         // max 500 chars
+  IsActive: Boolean,               // default: true
+  createdAt: Date,
+  updatedAt: Date
+}
+```
+
+**Indexes:**
+
+- Exhibition + Status (compound)
+- Owner + Status (compound)
+- Status + createdAt (compound)
+- Exhibition + VoteCount (for top projects)
+- Text index on Title + Description + Category (for search)
+
+**Methods:**
+
+- `isOwner(userId)` - Check if user is project owner
+- `isTeamMember(userId)` - Check if user is team member
+- `canEdit(userId)` - Check if user can edit (owner or team member)
+- `addTeamMember(userId)` - Add team member
+- `removeTeamMember(userId)` - Remove team member
+
+**Pre-save Hooks:**
+
+- Enforce max 10 team members
+- Enforce max 5 tags
+- Enforce max 15 images
+- Enforce max 10 external links
+
+---
+
 ## ⚠️ Error Handling
 
 ### Standard Error Response
@@ -1264,7 +1815,8 @@ Content-Type: application/json
 ### Size Limits
 
 - **Single File:** 5MB
-- **Total per Exhibition:** 10 images
+- **Exhibition Images:** Max 10 per exhibition
+- **Project Images:** Max 15 per project
 
 ### Upload Endpoints
 
@@ -1272,10 +1824,13 @@ Content-Type: application/json
 - **Exhibition Media:** Memory → Processed → `/assets/images/exhibitions/{id}/`
     - Cover: `/exhibitions/{id}/cover/cover-{hash}.jpg`
     - Gallery: `/exhibitions/{id}/images/img-{timestamp}-{hash}.jpg`
+- **Project Media:** Memory → Processed → `/assets/images/projects/{exhibitionId}/{projectId}/`
+    - Cover: `/projects/{exhibitionId}/{projectId}/cover/cover-{hash}.jpg`
+    - Gallery: `/projects/{exhibitionId}/{projectId}/images/img-{timestamp}-{hash}.jpg`
 
 ### Example
 
-```http
+````http
 POST /api/exhibitions
 Content-Type: multipart/form-data
 
@@ -1283,8 +1838,20 @@ FormData:
   - Name: "Tech Exhibition"
   - Description: "..."
   - coverImage: <file>
-  - images: [<file1>, <file2>]
-```
+  -
+
+```http
+POST /api/exhibitions/:exhibitionId/projects
+Content-Type: multipart/form-data
+
+FormData:
+  - Title: "AI Project"
+  - Description: "..."
+  - Category: "Tech"
+  - coverImage: <file>
+  - images: [<file1>, <file2>, <file3>]
+``` images: [<file1>, <file2>]
+````
 
 ---
 
@@ -1296,7 +1863,19 @@ FormData:
 4. **Input Sanitization:** All inputs sanitized
 5. **Validation:** express-validator on all inputs
 6. **CORS:** Configured for production
-7. **Helmet:** Security headers
+7. **Helmet:** Security header
+
+### Project Fields
+
+- **Title:** 5-150 characters
+- **Description:** 20-5000 characters
+- **Category:** Max 50 characters
+- **Tags:** Max 5 tags, each max 50 characters
+- **External Links:** Max 10 links
+    - Title: Max 50 characters
+    - URL: Max 500 characters, valid URL format
+- **Team Members:** Max 10 members
+- **Images:** Max 15, 5MB eachs
 
 ---
 
@@ -1312,18 +1891,23 @@ FormData:
 
 ### User Fields
 
-- **FirstName/LastName:** 2-50 characters
-- **UserName:** 3-30 characters, alphanumeric + underscore
-- **Email:** Valid email format
-- **Password:** Minimum 8 characters
-- **PhoneNumber:** 10-15 digits
+- **Votes System** (0%)
+    - Vote for Projects
+    - Remove Vote
+    - Get Project Votes
+- **Statistics** (0%)
+    - Exhibition Statistics
+    - Project Statistics
+    - Platform Statistics
 
 ---
 
-## 🚧 Work In Progress
+## 📊 API Summary
 
-### Coming Soon
-
+- **Auth:** 12 endpoints
+- **Exhibitions:** 17 endpoints
+- **Projects:** 10 endpoints
+- **Total:** 39 endpoin
 - **Projects Module** (30%)
     - Create/Update/Delete Projects
     - Project Approval System
@@ -1343,8 +1927,9 @@ FormData:
 
 For issues or questions:
 
-- Create an issue in the repository
-- Contact: dev@expomunity.com
+- Create an issue in the r20, 2026  
+  **API Version:** 1.0.0  
+  **Backend Progress:** 85
 
 ---
 
