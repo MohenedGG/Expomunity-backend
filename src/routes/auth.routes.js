@@ -29,66 +29,106 @@ const router = express.Router();
 // Apply input sanitization to all routes
 router.use(sanitizeInput);
 
-// api/auth/register
+/**
+ * @route   /api/auth/register
+ * @desc    Register new user account
+ * @access  Public
+ */
 router.post(
     "/register",
     reqLimits({ max: 20 }),
     validateRegister,
-    registerUser
+    registerUser,
 );
 
-// api/auth/login
+/**
+ * @route   /api/auth/login
+ * @desc    Login user and get tokens
+ * @access  Public
+ */
 router.post("/login", reqLimits({ max: 18 }), validateLogin, login);
 
-// api/auth/forgot-password
-router.post(
-    "/forgot-password",
-    reqLimits({ max: 10 }),
-    validateForgotPassword,
-    forgotPassword
-);
-
-// api/auth/verify-reset-code
-router.post(
-    "/verify-reset-code",
-    reqLimits({ max: 20 }),
-    validateVerifyResetCode,
-    verifyResetCode
-);
-
-// api/auth/reset-password
-router.put(
-    "/reset-password",
-    reqLimits({ max: 10 }),
-    validateResetPassword,
-    resetPassword
-);
-
-// api/auth/has-token-expired
-router.get("/has-token-expired", reqLimits({ max: 200 }), hasTokenExpired);
-
-// api/auth/refresh-token
-router.post("/refresh-token", reqLimits({ max: 3 }), refreshAccessToken);
-
-// api/auth/email-confirm
+/**
+ * @route   /api/auth/email-confirm
+ * @desc    Confirm email with verification code
+ * @access  Private
+ */
 router.post(
     "/email-confirm",
     reqLimits({ max: 10 }),
     protect,
     validateEmailConfirm,
-    confirmEmail
+    confirmEmail,
 );
 
-// api/auth/change-password
+/**
+ * @route   /api/auth/forgot-password
+ * @desc    Request password reset code
+ * @access  Public
+ */
+router.post(
+    "/forgot-password",
+    reqLimits({ max: 10 }),
+    validateForgotPassword,
+    forgotPassword,
+);
+
+/**
+ * @route   /api/auth/verify-reset-code
+ * @desc    Verify password reset code
+ * @access  Public
+ */
+router.post(
+    "/verify-reset-code",
+    reqLimits({ max: 20 }),
+    validateVerifyResetCode,
+    verifyResetCode,
+);
+
+/**
+ * @route   /api/auth/reset-password
+ * @desc    Reset password with verified code
+ * @access  Public
+ */
+router.put(
+    "/reset-password",
+    reqLimits({ max: 10 }),
+    validateResetPassword,
+    resetPassword,
+);
+
+/**
+ * @route   /api/auth/change-password
+ * @desc    Change password for authenticated user
+ * @access  Private
+ */
 router.put(
     "/change-password",
     reqLimits({ max: 10 }),
     protect,
     validateChangePassword,
-    changePassword
+    changePassword,
 );
 
-// api/auth/me
+/**
+ * @route   /api/auth/refresh-token
+ * @desc    Refresh access token using refresh token
+ * @access  Public
+ */
+router.post("/refresh-token", reqLimits({ max: 3 }), refreshAccessToken);
+
+/**
+ * @route   /api/auth/has-token-expired
+ * @desc    Check if token is expired
+ * @access  Public
+ */
+router.get("/has-token-expired", reqLimits({ max: 200 }), hasTokenExpired);
+
+/**
+ * @route   /api/auth/me
+ * @desc    Get current user profile
+ * @access  Private
+ */
 router.get("/me", reqLimits({ max: 300 }), protect, getMe);
 
 // Export the router

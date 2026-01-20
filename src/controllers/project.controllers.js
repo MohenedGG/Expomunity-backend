@@ -79,3 +79,74 @@ export const createProject = asyncHandler(async (req, res) => {
         data: project,
     });
 });
+
+/**
+ * @desc    Get all approved projects in exhibition
+ * @route   GET /api/exhibitions/:exhibitionId/projects
+ * @access  Public
+ */
+export const getProjects = asyncHandler(async (req, res) => {
+    const { exhibitionId } = req.params;
+    const {
+        page = 1,
+        limit = CONSTANTS.PAGINATION.DEFAULT_LIMIT,
+        category,
+        search,
+        sortBy = "createdAt",
+        order = "desc",
+    } = req.query;
+
+    // Check if exhibition exists
+    const exhibition = await Exhibition.findById(exhibitionId);
+    if (!exhibition) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Exhibition not found",
+        });
+    }
+
+    // Build query - only approved and active projects
+    const query = {
+        Exhibition: exhibitionId,
+        Status: CONSTANTS.PROJECT_STATUS.APPROVED,
+        IsActive: true,
+    };
+
+    // Filter by category
+    if (category) {
+        query.Category = category;
+    }
+
+    // Search filter (text search on Title, Description, Category)
+    if (search) {
+        query.$text = { $search: search };
+    }
+
+    // Calculate pagination
+    const skip = (page - 1) * limit;
+    const sortOrder = order === "asc" ? 1 : -1;
+    const sortOptions = { [sortBy]: sortOrder };
+
+    // Execute query
+    const projects = await Project.find(query)
+        .populate("Owner", "Username Email")
+        .populate("TeamMembers", "Username Email")
+        .sort(sortOptions)
+        .limit(parseInt(limit))
+        .skip(skip)
+        .lean();
+
+    // Get total count
+    const total = await Project.countDocuments(query);
+
+    return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        data: projects,
+        pagination: {
+            current: parseInt(page),
+            total: Math.ceil(total / limit),
+            count: projects.length,
+            totalProjects: total,
+        },
+    });
+});

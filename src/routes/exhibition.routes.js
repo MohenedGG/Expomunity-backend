@@ -40,21 +40,14 @@ router.use("/:exhibitionId/projects", projectRouter);
 router.use(sanitizeInput);
 
 /**
- * @route   GET /api/exhibitions
- * @desc    Get all exhibitions with filters
- * @access  Public
- */
-router.get("/", getExhibitions);
-
-/**
- * @route   GET /api/exhibitions/pending
+ * @route   /api/exhibitions/pending
  * @desc    Get pending exhibitions (Platform Admin only)
  * @access  Private (Platform Admin/Owner)
  */
 router.get("/pending", protect, reqLimits({ max: 10 }), getPendingExhibitions);
 
 /**
- * @route   GET /api/exhibitions/my-exhibitions
+ * @route   /api/exhibitions/my-exhibitions
  * @desc    Get user's exhibitions (Owner/Admin/Member)
  * @access  Private (Authenticated users)
  */
@@ -66,44 +59,42 @@ router.get(
 );
 
 /**
- * @route   GET /api/exhibitions/:id
- * @desc    Get single exhibition by ID
- * @access  Public (with restrictions)
+ * @route   /api/exhibitions
+ * @desc    Get all exhibitions | Create new exhibition
+ * @access  Public (GET) | Private (POST)
  */
-router.get("/:id", getExhibitionById);
+router
+    .route("/")
+    .get(getExhibitions)
+    .post(
+        protect,
+        reqLimits({ max: 10 }),
+        uploadExhibitionMedia,
+        handleUploadError,
+        validateCreateExhibition,
+        createExhibition,
+    );
 
 /**
- * @route   POST /api/exhibitions
- * @desc    Create a new exhibition
- * @access  Private (Authenticated users)
+ * @route   /api/exhibitions/:id
+ * @desc    Get exhibition | Update exhibition | Delete exhibition
+ * @access  Public (GET) | Private Owner (PUT/DELETE)
  */
-router.post(
-    "/",
-    protect,
-    reqLimits({ max: 10 }),
-    uploadExhibitionMedia,
-    handleUploadError,
-    validateCreateExhibition,
-    createExhibition,
-);
+router
+    .route("/:id")
+    .get(getExhibitionById)
+    .put(
+        protect,
+        reqLimits({ max: 10 }),
+        uploadExhibitionMedia,
+        handleUploadError,
+        validateUpdateExhibition,
+        updateExhibition,
+    )
+    .delete(protect, reqLimits({ max: 10 }), deleteExhibition);
 
 /**
- * @route   PUT /api/exhibitions/:id
- * @desc    Update exhibition (Owner only)
- * @access  Private (Exhibition Owner)
- */
-router.put(
-    "/:id",
-    protect,
-    reqLimits({ max: 10 }),
-    uploadExhibitionMedia,
-    handleUploadError,
-    validateUpdateExhibition,
-    updateExhibition,
-);
-
-/**
- * @route   DELETE /api/exhibitions/:id/images/:imageUrl
+ * @route   /api/exhibitions/:id/images/:imageUrl
  * @desc    Delete specific image from exhibition gallery
  * @access  Private (Owner or Admin)
  */
@@ -113,13 +104,6 @@ router.delete(
     reqLimits({ max: 10 }),
     deleteExhibitionImage,
 );
-
-/**
- * @route   DELETE /api/exhibitions/:id
- * @desc    Delete exhibition (Owner only)
- * @access  Private (Owner only)
- */
-router.delete("/:id", protect, reqLimits({ max: 10 }), deleteExhibition);
 
 /**
  * @route   POST /api/exhibitions/check-access
@@ -134,19 +118,17 @@ router.post(
 );
 
 /**
- * @route   POST /api/exhibitions/:id/members
- * @desc    Add member to exhibition by username
+ * @route   /api/exhibitions/:id/members
+ * @desc    Get members list | Add member
  * @access  Private (Owner or Admin)
  */
-router.post(
-    "/:id/members",
-    protect,
-    reqLimits({ max: 10 }),
-    addMemberByUsername,
-);
+router
+    .route("/:id/members")
+    .get(protect, reqLimits({ max: 10 }), getExhibitionMembers)
+    .post(protect, reqLimits({ max: 10 }), addMemberByUsername);
 
 /**
- * @route   DELETE /api/exhibitions/:id/members/:memberId
+ * @route   /api/exhibitions/:id/members/:memberId
  * @desc    Remove member from exhibition
  * @access  Private (Owner or Admin)
  */
@@ -158,14 +140,17 @@ router.delete(
 );
 
 /**
- * @route   POST /api/exhibitions/:id/admins
- * @desc    Add admin to exhibition by username
+ * @route   /api/exhibitions/:id/admins
+ * @desc    Get admins list | Add admin
  * @access  Private (Owner only)
  */
-router.post("/:id/admins", protect, reqLimits({ max: 25 }), addAdmin);
+router
+    .route("/:id/admins")
+    .get(protect, reqLimits({ max: 10 }), getExhibitionAdmins)
+    .post(protect, reqLimits({ max: 25 }), addAdmin);
 
 /**
- * @route   DELETE /api/exhibitions/:id/admins/:adminId
+ * @route   /api/exhibitions/:id/admins/:adminId
  * @desc    Remove admin from exhibition
  * @access  Private (Owner only)
  */
@@ -176,35 +161,16 @@ router.delete(
     removeAdmin,
 );
 /**
- * @route   PUT /api/exhibitions/:id/approve
+ * @route   /api/exhibitions/:id/approve
  * @desc    Approve exhibition (Platform Admin only)
  * @access  Private (Platform Admin/Owner)
  */
 router.put("/:id/approve", protect, reqLimits({ max: 10 }), approveExhibition);
 
 /**
- * @route   PUT /api/exhibitions/:id/reject
+ * @route   /api/exhibitions/:id/reject
  * @desc    Reject exhibition (Platform Admin only)
  * @access  Private (Platform Admin/Owner)
  */
 router.put("/:id/reject", protect, reqLimits({ max: 10 }), rejectExhibition);
-
-/**
- * @route   GET /api/exhibitions/:id/members
- * @desc    Get exhibition members list
- * @access  Private (Owner/Admin/Member)
- */
-router.get(
-    "/:id/members",
-    protect,
-    reqLimits({ max: 10 }),
-    getExhibitionMembers,
-);
-
-/**
- * @route   GET /api/exhibitions/:id/admins
- * @desc    Get exhibition admins list
- * @access  Private (Owner/Admin/Member)
- */
-router.get("/:id/admins", protect, reqLimits({ max: 10 }), getExhibitionAdmins);
 export default router;
