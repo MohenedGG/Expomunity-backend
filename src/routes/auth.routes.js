@@ -4,6 +4,7 @@ import {
     registerUser,
     confirmEmail,
     resendConfirmationCode,
+    checkUsernameAvailability,
     login,
     changePassword,
     forgotPassword,
@@ -44,7 +45,16 @@ router.post(
     validateRegister,
     registerUser,
 );
-
+/**
+ * @route   /api/auth/check-username
+ * @desc    Check if username is available
+ * @access  Public
+ */
+router.post(
+    "/check-username",
+    reqLimits({ max: 20 }),
+    checkUsernameAvailability,
+);
 /**
  * @route   /api/auth/login
  * @desc    Login user and get tokens

@@ -26,7 +26,7 @@ Expomunity is a platform for managing exhibitions, projects, and votes. Users ca
 
 **Current Progress:**
 
-- ✅ Auth System (100%) - 49 Total APIs
+- ✅ Auth System (100%) - 50 Total APIs
 - ✅ Exhibition Management (100%)
 - ✅ Projects Module (100%)
 - ✅ Votes System (100%)
@@ -156,7 +156,50 @@ Content-Type: application/json
 
 ---
 
-#### 2. Confirm Email
+#### 2. Check Username Availability
+
+```http
+POST /api/auth/check-username
+Content-Type: application/json
+
+{
+  "UserName": "johndoe"
+}
+```
+
+**Response (200) - Available:**
+
+```json
+{
+    "success": true,
+    "data": {
+        "available": true,
+        "message": "Username is available"
+    }
+}
+```
+
+**Response (200) - Not Available:**
+
+```json
+{
+    "success": true,
+    "data": {
+        "available": false,
+        "message": "Username is already taken"
+    }
+}
+```
+
+**Notes:**
+- Public endpoint (no authentication required)
+- Username must contain only lowercase letters, numbers, and underscores
+- Useful for real-time validation during registration
+- Rate limited to 20 requests
+
+---
+
+#### 3. Confirm Email
 
 ```http
 POST /api/auth/email-confirm
@@ -186,7 +229,7 @@ Content-Type: application/json
 
 ---
 
-#### 3. Resend Confirmation Code
+#### 4. Resend Confirmation Code
 
 ```http
 POST /api/auth/resend-confirmation
@@ -218,7 +261,7 @@ Content-Type: application/json
 
 ---
 
-#### 4. Login
+#### 5. Login
 
 ```http
 POST /api/auth/login
@@ -252,7 +295,7 @@ Content-Type: application/json
 
 ---
 
-#### 5. Get Current User Profile
+#### 6. Get Current User Profile
 
 ```http
 GET /api/auth/me
@@ -284,7 +327,7 @@ Authorization: Bearer <access_token>
 
 ---
 
-#### 6. Update User Profile
+#### 7. Update User Profile
 
 ```http
 PUT /api/auth/me
@@ -321,7 +364,7 @@ Content-Type: application/json
 
 ---
 
-#### 7. Update Profile Picture
+#### 8. Update Profile Picture
 
 ```http
 PATCH /api/auth/me/picture
@@ -354,7 +397,7 @@ Form Data:
 
 ---
 
-#### 8. Change Password
+#### 9. Change Password
 
 ```http
 PUT /api/auth/change-password
@@ -378,7 +421,7 @@ Content-Type: application/json
 
 ---
 
-#### 9. Forgot Password
+#### 10. Forgot Password
 
 ```http
 POST /api/auth/forgot-password
@@ -403,7 +446,7 @@ Content-Type: application/json
 
 ---
 
-#### 10. Verify Reset Code
+#### 11. Verify Reset Code
 
 ```http
 POST /api/auth/verify-reset-code
@@ -453,7 +496,7 @@ Content-Type: application/json
 
 ---
 
-#### 12. Check Token Expiration
+#### 13. Check Token Expiration
 
 ```http
 GET /api/auth/has-token-expired
@@ -474,7 +517,7 @@ Authorization: Bearer <access_token>
 
 ---
 
-#### 13. Refresh Access Token
+#### 14. Refresh Access Token
 
 ```http
 POST /api/auth/refresh-token
@@ -2316,12 +2359,12 @@ FormData:
 
 ## 📊 API Summary
 
-- **Auth:** 13 endpoints (Added: Resend Confirmation Code)
+- **Auth:** 14 endpoints (Added: Check Username Availability, Resend Confirmation Code)
 - **Exhibitions:** 18 endpoints (Added: Add Images to Exhibition)
 - **Projects:** 12 endpoints (Added: Get Pending Projects, Add Images to Project)
 - **Votes:** 3 endpoints
 - **Statistics:** 3 endpoints
-- **Total:** 49 endpoints
+- **Total:** 50 endpoints
 
 ---
 

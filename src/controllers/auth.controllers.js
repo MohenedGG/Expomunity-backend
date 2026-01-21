@@ -145,6 +145,56 @@ export const registerUser = asyncHandler(async (req, res) => {
 });
 
 /**
+ * @desc    Check if username is available
+ * @route   POST /api/auth/check-username
+ * @access  Public
+ * @returns {Object} Username availability status
+ */
+export const checkUsernameAvailability = asyncHandler(async (req, res) => {
+    const { UserName } = req.body;
+
+    // Validate username
+    if (!UserName) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Username is required",
+        });
+    }
+
+    // Check if username contains only lowercase letters and numbers
+    const usernameRegex = /^[a-z0-9_]+$/;
+    if (!usernameRegex.test(UserName)) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Username must contain only lowercase letters, numbers, and underscores",
+        });
+    }
+
+    // Check if username is taken
+    const existingUser = await User.findOne({
+        UserName: UserName.toLowerCase(),
+    });
+
+    if (existingUser) {
+        return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+            success: true,
+            data: {
+                available: false,
+                message: "Username is already taken",
+            },
+        });
+    }
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        data: {
+            available: true,
+            message: "Username is available",
+        },
+    });
+});
+
+/**
  * @desc    Confirm user email with JWT token and confirmation code
  * @route   POST /api/auth/email-confirm
  * @access  Public (requires confirmation token and code)
