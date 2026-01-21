@@ -3,6 +3,7 @@ import { reqLimits } from "../middlewares/reqLimites.js";
 import {
     registerUser,
     confirmEmail,
+    resendConfirmationCode,
     login,
     changePassword,
     forgotPassword,
@@ -53,15 +54,25 @@ router.post("/login", reqLimits({ max: 18 }), validateLogin, login);
 
 /**
  * @route   /api/auth/email-confirm
- * @desc    Confirm email with verification code
- * @access  Private
+ * @desc    Confirm email with JWT token and confirmation code
+ * @access  Public
  */
 router.post(
     "/email-confirm",
     reqLimits({ max: 10 }),
-    protect,
     validateEmailConfirm,
     confirmEmail,
+);
+
+/**
+ * @route   /api/auth/resend-confirmation
+ * @desc    Resend confirmation code with new token
+ * @access  Public
+ */
+router.post(
+    "/resend-confirmation",
+    reqLimits({ max: 5 }),
+    resendConfirmationCode,
 );
 
 /**

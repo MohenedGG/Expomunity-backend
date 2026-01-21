@@ -26,7 +26,7 @@ Expomunity is a platform for managing exhibitions, projects, and votes. Users ca
 
 **Current Progress:**
 
-- ✅ Auth System (100%) - 48 Total APIs
+- ✅ Auth System (100%) - 49 Total APIs
 - ✅ Exhibition Management (100%)
 - ✅ Projects Module (100%)
 - ✅ Votes System (100%)
@@ -133,21 +133,26 @@ Content-Type: application/json
 ```json
 {
     "success": true,
-    "message": "Account created successfully. Please check your email to confirm your account.",
+    "message": "Account created successfully. Please check your email for confirmation code.",
     "data": {
-        "user": {
-            "id": "507f1f77bcf86cd799439011",
-            "firstName": "John",
-            "lastName": "Doe",
-            "userName": "johndoe",
-            "email": "john@example.com",
-            "role": "user"
-        },
-        "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-        "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        "userId": "507f1f77bcf86cd799439011",
+        "email": "john@example.com",
+        "firstName": "John",
+        "lastName": "Doe",
+        "userName": "johndoe",
+        "emailConfirmationToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
     }
 }
 ```
+
+**Notes:**
+
+- A 6-digit confirmation code is sent to the user's email
+- `emailConfirmationToken` is a JWT token used for email confirmation (expires in 24 hours)
+- The token identifies the user and must be used with the confirmation code
+- First user in the system is automatically assigned `platform_owner` role and email is auto-confirmed
+
+````
 
 ---
 
@@ -155,11 +160,40 @@ Content-Type: application/json
 
 ```http
 POST /api/auth/email-confirm
-Authorization: Bearer <access_token>
 Content-Type: application/json
 
 {
+  "ConfirmationToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
   "ConfirmCode": "123456"
+}
+````
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Email confirmed successfully. You can now log in."
+}
+```
+
+**Notes:**
+
+- `ConfirmationToken` is the JWT token received from registration or resend-confirmation
+- `ConfirmCode` is the 6-digit code sent to the email
+- Confirmation code expires after 15 minutes
+- No authentication required (public endpoint)
+
+---
+
+#### 3. Resend Confirmation Code
+
+```http
+POST /api/auth/resend-confirmation
+Content-Type: application/json
+
+{
+  "Email": "john@example.com"
 }
 ```
 
@@ -168,13 +202,23 @@ Content-Type: application/json
 ```json
 {
     "success": true,
-    "message": "Email confirmed successfully"
+    "message": "Confirmation code resent successfully. Please check your email.",
+    "data": {
+        "emailConfirmationToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    }
 }
 ```
 
+**Notes:**
+
+- Generates a new 6-digit confirmation code and sends it to the email
+- Returns a new JWT confirmation token
+- Only works for unconfirmed email addresses
+- Rate limited to prevent abuse
+
 ---
 
-#### 3. Login
+#### 4. Login
 
 ```http
 POST /api/auth/login
@@ -195,22 +239,20 @@ Content-Type: application/json
     "data": {
         "user": {
             "id": "507f1f77bcf86cd799439011",
-            "firstName": "John",
-            "lastName": "Doe",
             "userName": "johndoe",
-            "email": "john@example.com",
-            "role": "user",
-            "isEmailConfirmed": true
+            "role": "user"
         },
-        "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-        "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        "tokens": {
+            "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+            "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        }
     }
 }
 ```
 
 ---
 
-#### 4. Get Current User Profile
+#### 5. Get Current User Profile
 
 ```http
 GET /api/auth/me
@@ -242,7 +284,7 @@ Authorization: Bearer <access_token>
 
 ---
 
-#### 5. Update User Profile
+#### 6. Update User Profile
 
 ```http
 PUT /api/auth/me
@@ -279,7 +321,7 @@ Content-Type: application/json
 
 ---
 
-#### 6. Update Profile Picture
+#### 7. Update Profile Picture
 
 ```http
 PATCH /api/auth/me/picture
@@ -312,7 +354,7 @@ Form Data:
 
 ---
 
-#### 7. Change Password
+#### 8. Change Password
 
 ```http
 PUT /api/auth/change-password
@@ -336,7 +378,7 @@ Content-Type: application/json
 
 ---
 
-#### 8. Forgot Password
+#### 9. Forgot Password
 
 ```http
 POST /api/auth/forgot-password
@@ -361,7 +403,7 @@ Content-Type: application/json
 
 ---
 
-#### 9. Verify Reset Code
+#### 10. Verify Reset Code
 
 ```http
 POST /api/auth/verify-reset-code
@@ -387,7 +429,7 @@ Content-Type: application/json
 
 ---
 
-#### 10. Reset Password
+#### 11. Reset Password
 
 ```http
 PUT /api/auth/reset-password
@@ -411,7 +453,7 @@ Content-Type: application/json
 
 ---
 
-#### 11. Check Token Expiration
+#### 12. Check Token Expiration
 
 ```http
 GET /api/auth/has-token-expired
@@ -432,7 +474,7 @@ Authorization: Bearer <access_token>
 
 ---
 
-#### 12. Refresh Access Token
+#### 13. Refresh Access Token
 
 ```http
 POST /api/auth/refresh-token
@@ -2274,12 +2316,12 @@ FormData:
 
 ## 📊 API Summary
 
-- **Auth:** 12 endpoints
+- **Auth:** 13 endpoints (Added: Resend Confirmation Code)
 - **Exhibitions:** 18 endpoints (Added: Add Images to Exhibition)
 - **Projects:** 12 endpoints (Added: Get Pending Projects, Add Images to Project)
 - **Votes:** 3 endpoints
 - **Statistics:** 3 endpoints
-- **Total:** 48 endpoints
+- **Total:** 49 endpoints
 
 ---
 
@@ -2293,7 +2335,26 @@ FormData:
 
 ### New Features (Latest)
 
-#### 1. Enhanced Profile Picture System
+#### 1. Enhanced Email Confirmation System (JWT Token + Code)
+
+- **Dual Authentication**: Uses JWT token + 6-digit confirmation code for email verification
+- **Token-Based User Identification**: JWT token contains userId and email, expires in 24 hours
+- **Numeric Confirmation Code**: 6-digit code sent via email, expires in 15 minutes
+- **Resend Functionality**: New API to resend confirmation code with email only
+- **Security Benefits**:
+    - JWT token identifies the user without exposing userId directly
+    - Confirmation code provides additional verification layer
+    - No need for authentication middleware on confirmation endpoints
+    - Prevents email enumeration attacks
+
+**How it works:**
+
+1. User registers → Receives JWT token in response + 6-digit code via email
+2. User submits token + code to confirm email
+3. If code expires, user can request new code using email address
+4. New JWT token generated with each code resend
+
+#### 2. Enhanced Profile Picture System
 
 - **Username-Based Filenames**: Profile pictures are now saved with the username as the filename (e.g., `johndoe.jpg`)
 - **Auto-Rename on Username Change**: When a user updates their username, the profile picture file is automatically renamed to match the new username
@@ -2302,7 +2363,15 @@ FormData:
     - Consistent naming convention
     - Automatic cleanup of old filenames
 
-#### 2. New API Endpoints (3 Added)
+#### 3. New API Endpoints (4 Added)
+
+**Auth APIs:**
+
+- **Resend Confirmation Code** (`POST /api/auth/resend-confirmation`)
+    - Accepts email address only
+    - Generates new 6-digit code and JWT token
+    - Rate limited to prevent abuse
+    - Only works for unconfirmed accounts
 
 **Exhibition APIs:**
 
@@ -2323,13 +2392,14 @@ FormData:
     - Owner or Team Member access only
     - Supports batch upload
 
-#### 3. Bug Fixes & Improvements
+#### 4. Bug Fixes & Improvements
 
 - **Authentication System**:
     - Fixed refresh token handling (moved from headers to request body)
     - First user automatically confirmed as `platform_owner`
     - Enhanced user role compatibility (both `Role` and `role` fields)
     - Removed IP/UserAgent validation for better Postman testing
+    - Enhanced email confirmation with JWT token system
 
 - **Project System**:
     - Fixed Tags and ExternalLinks parsing from JSON strings in formdata
@@ -2340,10 +2410,10 @@ FormData:
     - Fixed import statement for PROJECT_STATUS constants
     - Direct usage of status constants instead of nested objects
 
-#### 4. Postman Collection
+#### 5. Postman Collection
 
-- Created comprehensive Postman Collection with all 48 APIs
-- Auto-save tokens (accessToken, refreshToken)
+- Created comprehensive Postman Collection with all 49 APIs
+- Auto-save tokens (accessToken, refreshToken, emailConfirmationToken)
 - Auto-save IDs (userId, exhibitionId, projectId)
 - Pre-filled test data for all endpoints
 - Organized into 5 folders: Auth, Exhibition, Project, Votes, Statistics

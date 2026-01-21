@@ -5,11 +5,16 @@ import fs from "fs/promises";
 import path from "path";
 import User from "../models/User.js";
 import env from "../config/env.js";
-import { generateAccessToken, generateRefreshToken } from "../utils/jwt.js";
+import {
+    generateAccessToken,
+    generateRefreshToken,
+    generateEmailConfirmationToken,
+} from "../utils/jwt.js";
 import {
     sendConfirmationEmail,
     sendPasswordResetEmail,
 } from "../utils/sendEmail.utils.js";
+import { verifyToken } from "../utils/jwt.js";
 import * as CONSTANTS from "../utils/constants.js";
 
 /**
@@ -100,13 +105,19 @@ export const registerUser = asyncHandler(async (req, res) => {
         EmailConfirmed: isFirstUser, // First user auto-confirmed
     });
 
-    // Generate confirmation code
+    // Generate confirmation code (numeric)
     const confirmCode = newUser.generateConfirmCode();
 
     // Save user to database
     await newUser.save();
 
-    // Send confirmation email
+    // Generate email confirmation token (JWT for user identification)
+    const emailConfirmationToken = generateEmailConfirmationToken(
+        newUser._id.toString(),
+        newUser.Email,
+    );
+
+    // Send confirmation email with code
     try {
         await sendConfirmationEmail(
             newUser.Email,
@@ -128,18 +139,27 @@ export const registerUser = asyncHandler(async (req, res) => {
             firstName: newUser.FirstName,
             lastName: newUser.LastName,
             userName: newUser.UserName,
+            emailConfirmationToken, // JWT token for email confirmation
         },
     });
 });
 
 /**
- * @desc    Confirm user email with confirmation code
+ * @desc    Confirm user email with JWT token and confirmation code
  * @route   POST /api/auth/email-confirm
- * @access  Private (requires token from registration)
+ * @access  Public (requires confirmation token and code)
  * @returns {Object} Success message
  */
 export const confirmEmail = asyncHandler(async (req, res) => {
-    const { ConfirmCode } = req.body;
+    const { ConfirmationToken, ConfirmCode } = req.body;
+
+    // Validate confirmation token
+    if (!ConfirmationToken) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Confirmation token is required",
+        });
+    }
 
     // Validate confirmation code
     if (!ConfirmCode) {
@@ -149,23 +169,36 @@ export const confirmEmail = asyncHandler(async (req, res) => {
         });
     }
 
-    // Get user ID from authenticated request (set by middleware)
-    const userId = req.user?.userId || req.user?._id;
-
-    if (!userId) {
-        return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
+    // Verify JWT token
+    let decoded;
+    try {
+        decoded = verifyToken(
+            ConfirmationToken,
+            CONSTANTS.TOKEN_TYPES.EMAIL_CONFIRMATION,
+        );
+    } catch (error) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
-            message: "Unauthorized - Invalid token",
+            message: "Invalid or expired confirmation token",
+            error: error.message,
         });
     }
 
-    // Find user by ID
-    const user = await User.findById(userId);
+    // Find user by ID from token
+    const user = await User.findById(decoded.userId);
 
     if (!user) {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "User not found",
+        });
+    }
+
+    // Verify email matches
+    if (user.Email !== decoded.email) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Token email does not match user email",
         });
     }
 
@@ -189,7 +222,7 @@ export const confirmEmail = asyncHandler(async (req, res) => {
     if (user.ConfirmCodeExpires < new Date()) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
-            message: "Confirmation code has expired",
+            message: "Confirmation code has expired. Please request a new one.",
         });
     }
 
@@ -202,6 +235,72 @@ export const confirmEmail = asyncHandler(async (req, res) => {
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Email confirmed successfully. You can now log in.",
+    });
+});
+
+/**
+ * @desc    Resend confirmation code
+ * @route   POST /api/auth/resend-confirmation
+ * @access  Public (requires email)
+ * @returns {Object} New confirmation token
+ */
+export const resendConfirmationCode = asyncHandler(async (req, res) => {
+    const { Email } = req.body;
+
+    // Validate email
+    if (!Email) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Email is required",
+        });
+    }
+
+    // Find user by email
+    const user = await User.findOne({ Email: Email.toLowerCase() });
+
+    if (!user) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "No account found with this email address",
+        });
+    }
+
+    // Check if already confirmed
+    if (user.EmailConfirmed) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Email is already confirmed",
+        });
+    }
+
+    // Generate new confirmation code
+    const confirmCode = user.generateConfirmCode();
+    await user.save();
+
+    // Generate new email confirmation token
+    const emailConfirmationToken = generateEmailConfirmationToken(
+        user._id.toString(),
+        user.Email,
+    );
+
+    // Send new confirmation email
+    try {
+        await sendConfirmationEmail(user.Email, user.FirstName, confirmCode);
+    } catch (emailError) {
+        console.error("Email sending failed:", emailError);
+        return res.status(CONSTANTS.HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Failed to send confirmation email",
+        });
+    }
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message:
+            "Confirmation code resent successfully. Please check your email.",
+        data: {
+            emailConfirmationToken, // New JWT token
+        },
     });
 });
 

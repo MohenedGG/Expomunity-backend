@@ -48,6 +48,7 @@ export const TOKEN_TYPES = {
     ACCESS: "access",
     REFRESH: "refresh",
     RESET: "reset",
+    EMAIL_CONFIRMATION: "email_confirmation",
 };
 
 // Validation patterns

@@ -129,6 +129,12 @@ export const validateLogin = [
  * Validation rules for email confirmation
  */
 export const validateEmailConfirm = [
+    body("ConfirmationToken")
+        .trim()
+        .notEmpty()
+        .withMessage("Confirmation token is required")
+        .isJWT()
+        .withMessage("Invalid confirmation token format"),
     body("ConfirmCode")
         .trim()
         .notEmpty()

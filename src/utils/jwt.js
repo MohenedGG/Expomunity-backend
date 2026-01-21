@@ -47,16 +47,38 @@ export const generateRefreshToken = (user, ip, userAgent) => {
 };
 
 /**
+ * Generate JWT token for email confirmation
+ * @param {string} userId - User ID to encode in token
+ * @param {string} email - User email to encode in token
+ * @returns {string} Signed JWT email confirmation token
+ */
+export const generateEmailConfirmationToken = (userId, email) => {
+    return jwt.sign(
+        {
+            userId,
+            email,
+            type: CONSTANTS.TOKEN_TYPES.EMAIL_CONFIRMATION,
+        },
+        env.ACCESS_SECRET_KEY,
+        {
+            expiresIn: "24h", // Token expires in 24 hours
+        }
+    );
+};
+
+/**
  * Verify and decode JWT token
  * @param {string} token - JWT token to verify
- * @param {string} type - Token type ('access' or 'refresh')
+ * @param {string} type - Token type ('access', 'refresh', or 'email_confirmation')
  * @returns {Object} Decoded token payload
  * @throws {Error} If token is invalid or expired
  */
 export const verifyToken = (token, type = "access") => {
     try {
         const secret =
-            type === "access" ? env.ACCESS_SECRET_KEY : env.REFRESH_SECRET_KEY;
+            type === "access" || type === "email_confirmation"
+                ? env.ACCESS_SECRET_KEY
+                : env.REFRESH_SECRET_KEY;
         const decoded = jwt.verify(token, secret);
 
         // Verify token type matches expected type
