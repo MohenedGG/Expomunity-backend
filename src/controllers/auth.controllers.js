@@ -788,10 +788,10 @@ export const hasTokenExpired = asyncHandler(async (req, res) => {
  * @returns {Object} New access token
  */
 export const refreshAccessToken = asyncHandler(async (req, res) => {
-    const refreshToken = req.headers["refresh-token"].splice(0, 1)[0];
+    const { RefreshToken } = req.body;
 
     // Validate refresh token presence
-    if (!refreshToken) {
+    if (!RefreshToken) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Refresh token is required",
@@ -800,7 +800,7 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
 
     try {
         // Verify refresh token
-        const decoded = jwt.verify(refreshToken, env.REFRESH_SECRET_KEY);
+        const decoded = jwt.verify(RefreshToken, env.REFRESH_SECRET_KEY);
 
         // Check if token type is correct
         if (decoded.type !== CONSTANTS.TOKEN_TYPES.REFRESH) {
