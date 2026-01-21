@@ -1534,3 +1534,76 @@ export const getExhibitionAdmins = asyncHandler(async (req, res) => {
         },
     });
 });
+
+/**
+ * @desc    Add images to exhibition
+ * @route   POST /api/exhibitions/:exhibitionId/images
+ * @access  Private (Owner/Admins only)
+ */
+export const addExhibitionImages = asyncHandler(async (req, res) => {
+    const { exhibitionId } = req.params;
+    const userId = req.user?.userId || req.user?._id;
+
+    // Find exhibition
+    const exhibition = await Exhibition.findById(exhibitionId);
+
+    if (!exhibition) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Exhibition not found",
+        });
+    }
+
+    // Check permissions (Owner or Admin)
+    if (!exhibition.isOwner(userId) && !exhibition.isAdmin(userId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "Only exhibition owner or admins can add images",
+        });
+    }
+
+    // Check if images were uploaded
+    if (!req.files || !req.files.images || req.files.images.length === 0) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "No images uploaded",
+        });
+    }
+
+    // Check max images limit
+    if (
+        (exhibition.Images?.length || 0) + req.files.images.length >
+        CONSTANTS.FILE_UPLOAD.MAX_IMAGES_PER_EXHIBITION
+    ) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: `Cannot exceed ${CONSTANTS.FILE_UPLOAD.MAX_IMAGES_PER_EXHIBITION} images per exhibition`,
+        });
+    }
+
+    // Save images
+    const imagePaths = await saveExhibitionImages(
+        req.files.images,
+        exhibitionId,
+    );
+
+    if (imagePaths.length === 0) {
+        return res.status(CONSTANTS.HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Failed to save images",
+        });
+    }
+
+    // Add images to exhibition
+    exhibition.Images = [...(exhibition.Images || []), ...imagePaths];
+    await exhibition.save();
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: `${imagePaths.length} image(s) added successfully`,
+        data: {
+            images: exhibition.Images,
+            totalImages: exhibition.Images.length,
+        },
+    });
+});

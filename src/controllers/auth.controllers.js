@@ -640,6 +640,50 @@ export const updateProfile = asyncHandler(async (req, res) => {
                 message: "Username already taken",
             });
         }
+
+        if (UserName.toLowerCase() !== UserName) {
+            return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                success: false,
+                message: "Username must be in lowercase",
+            });
+        }
+
+        // Rename profile picture file if user has a custom profile picture
+        if (
+            user.ProfilePicture &&
+            user.ProfilePicture !== CONSTANTS.DEFAULT_IMAGES.USER_PROFILE
+        ) {
+            const oldFileName = path.basename(user.ProfilePicture);
+            const fileExtension = path.extname(oldFileName);
+            const newFileName = `${UserName}${fileExtension}`;
+
+            const oldPath = path.join(
+                process.cwd(),
+                "public",
+                "assets",
+                "images",
+                "profiles",
+                oldFileName,
+            );
+
+            const newPath = path.join(
+                process.cwd(),
+                "public",
+                "assets",
+                "images",
+                "profiles",
+                newFileName,
+            );
+
+            try {
+                await fs.rename(oldPath, newPath);
+                user.ProfilePicture = `/assets/images/profiles/${newFileName}`;
+            } catch (error) {
+                console.error("Error renaming profile picture:", error);
+                // Continue even if rename fails
+            }
+        }
+
         user.UserName = UserName;
     }
 

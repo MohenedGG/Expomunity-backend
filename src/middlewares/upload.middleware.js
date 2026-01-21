@@ -13,13 +13,17 @@ const __dirname = path.dirname(__filename);
  */
 const profileStorage = multer.diskStorage({
     destination: (req, file, cb) => {
-        const uploadPath = path.join(__dirname, "../../public/assets/images/profiles");
+        const uploadPath = path.join(
+            __dirname,
+            "../../public/assets/images/profiles",
+        );
         cb(null, uploadPath);
     },
     filename: (req, file, cb) => {
-        const uniqueSuffix = crypto.randomBytes(16).toString("hex");
+        // Use username as filename
+        const userName = req.user?.userName || req.user?.UserName;
         const fileExtension = path.extname(file.originalname);
-        const filename = `${Date.now()}-${uniqueSuffix}${fileExtension}`;
+        const filename = `${userName}${fileExtension}`;
         cb(null, filename);
     },
 });
@@ -49,9 +53,9 @@ const fileFilter = (req, file, cb) => {
     } else {
         cb(
             new Error(
-                "Invalid file type. Only JPEG, JPG, PNG, and WEBP images are allowed."
+                "Invalid file type. Only JPEG, JPG, PNG, and WEBP images are allowed.",
             ),
-            false
+            false,
         );
     }
 };
@@ -104,7 +108,7 @@ export const uploadExhibitionCover = exhibitionUpload.single("coverImage");
  */
 export const uploadExhibitionImages = exhibitionUpload.array(
     "images",
-    CONSTANTS.FILE_UPLOAD.MAX_IMAGES_PER_EXHIBITION
+    CONSTANTS.FILE_UPLOAD.MAX_IMAGES_PER_EXHIBITION,
 );
 
 /**
@@ -112,7 +116,10 @@ export const uploadExhibitionImages = exhibitionUpload.array(
  */
 export const uploadExhibitionMedia = exhibitionUpload.fields([
     { name: "coverImage", maxCount: 1 },
-    { name: "images", maxCount: CONSTANTS.FILE_UPLOAD.MAX_IMAGES_PER_EXHIBITION },
+    {
+        name: "images",
+        maxCount: CONSTANTS.FILE_UPLOAD.MAX_IMAGES_PER_EXHIBITION,
+    },
 ]);
 
 /**
@@ -125,7 +132,7 @@ export const uploadProjectCover = projectUpload.single("coverImage");
  */
 export const uploadProjectImages = projectUpload.array(
     "images",
-    CONSTANTS.FILE_UPLOAD.MAX_IMAGES_PER_PROJECT
+    CONSTANTS.FILE_UPLOAD.MAX_IMAGES_PER_PROJECT,
 );
 
 /**

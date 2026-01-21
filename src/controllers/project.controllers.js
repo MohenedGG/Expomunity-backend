@@ -692,3 +692,173 @@ export const removeTeamMember = asyncHandler(async (req, res) => {
         data: project,
     });
 });
+
+/**
+ * @desc    Add images to project
+ * @route   POST /api/exhibitions/:exhibitionId/projects/:projectId/images
+ * @access  Private (Owner/Team members only)
+ */
+export const addProjectImages = asyncHandler(async (req, res) => {
+    const { projectId, exhibitionId } = req.params;
+    const userId = req.user?.userId || req.user?._id;
+
+    // Find project
+    const project = await Project.findById(projectId);
+
+    if (!project) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Project not found",
+        });
+    }
+
+    // Check if project belongs to exhibition
+    if (project.Exhibition.toString() !== exhibitionId) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Project does not belong to this exhibition",
+        });
+    }
+
+    // Check permissions (Owner or Team member)
+    if (!project.canEdit(userId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "Only project owner or team members can add images",
+        });
+    }
+
+    // Check if images were uploaded
+    if (!req.files || !req.files.images || req.files.images.length === 0) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "No images uploaded",
+        });
+    }
+
+    // Check max images limit
+    if (
+        (project.Images?.length || 0) + req.files.images.length >
+        CONSTANTS.FILE_UPLOAD.MAX_IMAGES_PER_PROJECT
+    ) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: `Cannot exceed ${CONSTANTS.FILE_UPLOAD.MAX_IMAGES_PER_PROJECT} images per project`,
+        });
+    }
+
+    // Save images
+    const imagePaths = await saveProjectImages(
+        req.files.images,
+        exhibitionId,
+        projectId,
+    );
+
+    if (imagePaths.length === 0) {
+        return res.status(CONSTANTS.HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Failed to save images",
+        });
+    }
+
+    // Add images to project
+    project.Images = [...(project.Images || []), ...imagePaths];
+    await project.save();
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: `${imagePaths.length} image(s) added successfully`,
+        data: {
+            images: project.Images,
+            totalImages: project.Images.length,
+        },
+    });
+});
+
+/**
+ * @desc    Get pending projects in exhibition
+ * @route   GET /api/exhibitions/:exhibitionId/projects/pending
+ * @access  Private (Exhibition Owner/Admins only)
+ */
+export const getPendingProjects = asyncHandler(async (req, res) => {
+    const { exhibitionId } = req.params;
+    const userId = req.user?.userId || req.user?._id;
+    const {
+        page = CONSTANTS.PAGINATION.DEFAULT_PAGE,
+        limit = CONSTANTS.PAGINATION.DEFAULT_LIMIT,
+    } = req.query;
+
+    // Find exhibition
+    const exhibition = await Exhibition.findById(exhibitionId);
+
+    if (!exhibition) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Exhibition not found",
+        });
+    }
+
+    // Check permissions (Owner or Admin)
+    if (!exhibition.isOwner(userId) && !exhibition.isAdmin(userId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message:
+                "Only exhibition owner or admins can view pending projects",
+        });
+    }
+
+    // Calculate pagination
+    const pageNum = parseInt(page);
+    const limitNum = Math.min(parseInt(limit), CONSTANTS.PAGINATION.MAX_LIMIT);
+    const skip = (pageNum - 1) * limitNum;
+
+    // Find pending projects
+    const projects = await Project.find({
+        Exhibition: exhibitionId,
+        Status: CONSTANTS.PROJECT_STATUS.PENDING,
+    })
+        .populate("Owner", "FirstName LastName UserName Email ProfilePicture")
+        .populate("TeamMembers", "FirstName LastName UserName Email")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limitNum);
+
+    // Get total count
+    const total = await Project.countDocuments({
+        Exhibition: exhibitionId,
+        Status: CONSTANTS.PROJECT_STATUS.PENDING,
+    });
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        data: {
+            projects: projects.map((project) => ({
+                id: project._id,
+                title: project.Title,
+                description: project.Description,
+                category: project.Category,
+                coverImage: project.CoverImage,
+                tags: project.Tags,
+                owner: {
+                    id: project.Owner._id,
+                    name: `${project.Owner.FirstName} ${project.Owner.LastName}`,
+                    userName: project.Owner.UserName,
+                    email: project.Owner.Email,
+                },
+                teamMembers: project.TeamMembers.map((member) => ({
+                    id: member._id,
+                    name: `${member.FirstName} ${member.LastName}`,
+                    userName: member.UserName,
+                })),
+                createdAt: project.createdAt,
+            })),
+            pagination: {
+                current: pageNum,
+                limit: limitNum,
+                total: Math.ceil(total / limitNum),
+                count: projects.length,
+                totalProjects: total,
+            },
+        },
+    });
+});

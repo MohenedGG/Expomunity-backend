@@ -28,6 +28,7 @@ import {
     getUserExhibitions,
     getExhibitionMembers,
     getExhibitionAdmins,
+    addExhibitionImages,
 } from "../controllers/exhibition.controllers.js";
 import { getMyProjects } from "../controllers/project.controllers.js";
 import projectRouter from "./project.routes.js";
@@ -98,6 +99,20 @@ router
         updateExhibition,
     )
     .delete(protect, reqLimits({ max: 10 }), deleteExhibition);
+
+/**
+ * @route   /api/exhibitions/:id/images
+ * @desc    Add images to exhibition gallery
+ * @access  Private (Owner or Admin)
+ */
+router.post(
+    "/:id/images",
+    protect,
+    reqLimits({ max: 10 }),
+    uploadExhibitionMedia,
+    handleUploadError,
+    addExhibitionImages
+);
 
 /**
  * @route   /api/exhibitions/:id/images/:imageUrl

@@ -26,7 +26,7 @@ Expomunity is a platform for managing exhibitions, projects, and votes. Users ca
 
 **Current Progress:**
 
-- ✅ Auth System (100%)
+- ✅ Auth System (100%) - 48 Total APIs
 - ✅ Exhibition Management (100%)
 - ✅ Projects Module (100%)
 - ✅ Votes System (100%)
@@ -297,7 +297,7 @@ Form Data:
     "success": true,
     "message": "Profile picture updated successfully",
     "data": {
-        "profilePicture": "/assets/images/profiles/1737393600000-abc123def456.jpg"
+        "profilePicture": "/assets/images/profiles/johndoe.jpg"
     }
 }
 ```
@@ -307,6 +307,8 @@ Form Data:
 - Max file size: 5MB
 - Allowed formats: JPEG, JPG, PNG, WEBP
 - Old profile picture is automatically deleted (except default image)
+- Profile picture filename is based on the user's username (e.g., `johndoe.jpg`)
+- When username is updated via profile update, the profile picture is automatically renamed to match the new username
 
 ---
 
@@ -1162,6 +1164,51 @@ Content-Type: application/json
 
 ---
 
+#### 18. Add Images to Exhibition
+
+```http
+POST /api/exhibitions/:id/images
+Authorization: Bearer <access_token>
+Content-Type: multipart/form-data
+
+Form Data:
+- images: [image file 1]
+- images: [image file 2]
+- images: [image file 3]
+```
+
+**Access:** Exhibition Owner or Admins only
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "3 images added to exhibition successfully",
+    "data": {
+        "exhibitionId": "507f1f77bcf86cd799439014",
+        "exhibitionName": "Science Exhibition 2026",
+        "addedImages": [
+            "/assets/images/exhibitions/507f1f77bcf86cd799439014/images/img-1737393600000-abc123.jpg",
+            "/assets/images/exhibitions/507f1f77bcf86cd799439014/images/img-1737393600001-def456.jpg",
+            "/assets/images/exhibitions/507f1f77bcf86cd799439014/images/img-1737393600002-ghi789.jpg"
+        ],
+        "totalImages": 3,
+        "maxImagesAllowed": 10
+    }
+}
+```
+
+**Notes:**
+
+- Max 10 images total per exhibition
+- Max file size: 5MB per image
+- Allowed formats: JPEG, JPG, PNG, WEBP
+- Multiple images can be uploaded at once
+- Returns error if total images exceed 10
+
+---
+
 ## 🎨 Project APIs
 
 Projects are submissions within exhibitions. Each project belongs to an exhibition and has an owner and optional team members.
@@ -1659,6 +1706,140 @@ Content-Type: application/json
 
 ---
 
+#### 11. Get Pending Projects (Admin Only)
+
+```http
+GET /api/exhibitions/:exhibitionId/projects/pending?page=1&limit=10
+Authorization: Bearer <access_token>
+```
+
+**Access:** Exhibition Owner or Admins only
+
+**Query Parameters:**
+
+- `page` (default: 1)
+- `limit` (default: 10, max: 100)
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Pending projects fetched successfully",
+    "data": {
+        "exhibitionId": "507f1f77bcf86cd799439011",
+        "exhibitionName": "Tech Expo 2026",
+        "projects": [
+            {
+                "_id": "507f1f77bcf86cd799439020",
+                "Title": "AI-Powered Smart Home",
+                "Description": "An intelligent home automation system using machine learning",
+                "CoverImage": "/assets/images/projects/507f11/507f20/cover/cover-abc123.jpg",
+                "Images": [
+                    "/assets/images/projects/507f11/507f20/images/img-123-abc.jpg"
+                ],
+                "Exhibition": "507f1f77bcf86cd799439011",
+                "Owner": {
+                    "_id": "507f1f77bcf86cd799439012",
+                    "Username": "janedoe",
+                    "FirstName": "Jane",
+                    "LastName": "Doe",
+                    "Email": "jane@example.com",
+                    "ProfilePicture": "/assets/images/profiles/janedoe.jpg"
+                },
+                "TeamMembers": [
+                    {
+                        "_id": "507f1f77bcf86cd799439013",
+                        "Username": "bobsmith",
+                        "FirstName": "Bob",
+                        "LastName": "Smith",
+                        "Email": "bob@example.com",
+                        "ProfilePicture": "/assets/images/profiles/bobsmith.jpg"
+                    }
+                ],
+                "Status": "PENDING",
+                "Category": "Tech",
+                "Tags": ["AI", "IoT", "Smart Home"],
+                "ViewCount": 0,
+                "VoteCount": 0,
+                "ExternalLinks": [
+                    {
+                        "Title": "Project Website",
+                        "Url": "https://smarthome-ai.com"
+                    }
+                ],
+                "IsActive": true,
+                "createdAt": "2026-01-15T10:00:00.000Z",
+                "updatedAt": "2026-01-18T10:00:00.000Z"
+            }
+        ],
+        "pagination": {
+            "currentPage": 1,
+            "totalPages": 1,
+            "totalPendingProjects": 5,
+            "projectsPerPage": 10,
+            "hasNextPage": false,
+            "hasPreviousPage": false
+        }
+    }
+}
+```
+
+**Notes:**
+
+- Only returns projects with "PENDING" status
+- Only exhibition owner or admins can view pending projects
+- Sorted by creation date (newest first)
+
+---
+
+#### 12. Add Images to Project
+
+```http
+POST /api/exhibitions/:exhibitionId/projects/:projectId/images
+Authorization: Bearer <access_token>
+Content-Type: multipart/form-data
+
+Form Data:
+- images: [image file 1]
+- images: [image file 2]
+- images: [image file 3]
+```
+
+**Access:** Project Owner or Team Members only
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "3 images added to project successfully",
+    "data": {
+        "projectId": "507f1f77bcf86cd799439020",
+        "projectTitle": "AI-Powered Smart Home",
+        "exhibitionId": "507f1f77bcf86cd799439011",
+        "addedImages": [
+            "/assets/images/projects/507f11/507f20/images/img-1737393600000-abc123.jpg",
+            "/assets/images/projects/507f11/507f20/images/img-1737393600001-def456.jpg",
+            "/assets/images/projects/507f11/507f20/images/img-1737393600002-ghi789.jpg"
+        ],
+        "totalImages": 3,
+        "maxImagesAllowed": 10
+    }
+}
+```
+
+**Notes:**
+
+- Max 10 images total per project
+- Max file size: 5MB per image
+- Allowed formats: JPEG, JPG, PNG, WEBP
+- Multiple images can be uploaded at once
+- Only project owner and team members can add images
+- Returns error if total images exceed 10
+
+---
+
 ## �️ Votes APIs
 
 ### Overview
@@ -2094,14 +2275,75 @@ FormData:
 ## 📊 API Summary
 
 - **Auth:** 12 endpoints
-- **Exhibitions:** 17 endpoints
-- **Projects:** 10 endpoints
+- **Exhibitions:** 18 endpoints (Added: Add Images to Exhibition)
+- **Projects:** 12 endpoints (Added: Get Pending Projects, Add Images to Project)
 - **Votes:** 3 endpoints
 - **Statistics:** 3 endpoints
-- **Total:** 45 endpoints
+- **Total:** 48 endpoints
 
 ---
 
 **Last Updated:** January 21, 2026  
 **API Version:** 1.0.0  
 **Backend Progress:** 100%
+
+---
+
+## 📝 Recent Updates & Changes
+
+### New Features (Latest)
+
+#### 1. Enhanced Profile Picture System
+
+- **Username-Based Filenames**: Profile pictures are now saved with the username as the filename (e.g., `johndoe.jpg`)
+- **Auto-Rename on Username Change**: When a user updates their username, the profile picture file is automatically renamed to match the new username
+- **Benefits**:
+    - Easier file management
+    - Consistent naming convention
+    - Automatic cleanup of old filenames
+
+#### 2. New API Endpoints (3 Added)
+
+**Exhibition APIs:**
+
+- **Add Images to Exhibition** (`POST /api/exhibitions/:id/images`)
+    - Upload multiple images to an exhibition (max 10 total)
+    - Owner or Admin access only
+    - Supports batch upload
+
+**Project APIs:**
+
+- **Get Pending Projects** (`GET /api/exhibitions/:exhibitionId/projects/pending`)
+    - Admin-only endpoint to view all pending projects in an exhibition
+    - Includes pagination support
+    - Sorted by creation date (newest first)
+
+- **Add Images to Project** (`POST /api/exhibitions/:exhibitionId/projects/:projectId/images`)
+    - Upload multiple images to a project (max 10 total)
+    - Owner or Team Member access only
+    - Supports batch upload
+
+#### 3. Bug Fixes & Improvements
+
+- **Authentication System**:
+    - Fixed refresh token handling (moved from headers to request body)
+    - First user automatically confirmed as `platform_owner`
+    - Enhanced user role compatibility (both `Role` and `role` fields)
+    - Removed IP/UserAgent validation for better Postman testing
+
+- **Project System**:
+    - Fixed Tags and ExternalLinks parsing from JSON strings in formdata
+    - Fixed pre-save middleware error handling (changed from `next()` to `throw`)
+    - Enhanced project status validation
+
+- **Vote System**:
+    - Fixed import statement for PROJECT_STATUS constants
+    - Direct usage of status constants instead of nested objects
+
+#### 4. Postman Collection
+
+- Created comprehensive Postman Collection with all 48 APIs
+- Auto-save tokens (accessToken, refreshToken)
+- Auto-save IDs (userId, exhibitionId, projectId)
+- Pre-filled test data for all endpoints
+- Organized into 5 folders: Auth, Exhibition, Project, Votes, Statistics

@@ -9,6 +9,8 @@ import {
     rejectProject,
     addTeamMember,
     removeTeamMember,
+    addProjectImages,
+    getPendingProjects,
 } from "../controllers/project.controllers.js";
 import { protect } from "../middlewares/auth.middleware.js";
 import {
@@ -43,6 +45,13 @@ router
     .delete(protect, deleteProject);
 
 /**
+ * @route   /api/exhibitions/:exhibitionId/projects/pending
+ * @desc    Get pending projects in exhibition
+ * @access  Private (Exhibition Owner/Admins only)
+ */
+router.get("/pending", protect, getPendingProjects);
+
+/**
  * @route   /api/exhibitions/:exhibitionId/projects/:projectId/approve
  * @desc    Approve project
  * @access  Private (Exhibition admin)
@@ -55,6 +64,19 @@ router.put("/:projectId/approve", protect, approveProject);
  * @access  Private (Exhibition admin)
  */
 router.put("/:projectId/reject", protect, rejectProject);
+
+/**
+ * @route   /api/exhibitions/:exhibitionId/projects/:projectId/images
+ * @desc    Add images to project
+ * @access  Private (Owner or Team members)
+ */
+router.post(
+    "/:projectId/images",
+    protect,
+    uploadProjectMedia,
+    handleUploadError,
+    addProjectImages
+);
 
 /**
  * @route   /api/exhibitions/:exhibitionId/projects/:projectId/team
