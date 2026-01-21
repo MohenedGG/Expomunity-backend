@@ -12,6 +12,7 @@ export const handleValidationErrors = (req, res, next) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Validation failed",
+            messageAr: "فشل التحقق من الصحة",
             errors: errors.array().map((error) => ({
                 field: error.path || error.param,
                 message: error.msg,

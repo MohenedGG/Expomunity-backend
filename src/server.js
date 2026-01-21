@@ -93,6 +93,7 @@ app.get("/health", (req, res) => {
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Server is running",
+        messageAr: "الخادم يعمل",
         timestamp: new Date().toISOString(),
     });
 });
@@ -101,6 +102,7 @@ app.use((req, res) => {
     res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
         success: false,
         message: `Route ${req.originalUrl} not found`,
+        messageAr: `المسار ${req.originalUrl} غير موجود`,
     });
 });
 
@@ -115,6 +117,7 @@ app.use((err, req, res, next) => {
     res.status(statusCode).json({
         success: false,
         message: err.message,
+        messageAr: err.messageAr || "حدث خطأ في الخادم",
         // Only show stack trace in development
         ...(env.NODE_ENV === CONSTANTS.ENVIRONMENT.DEVELOPMENT && {
             stack: err.stack,

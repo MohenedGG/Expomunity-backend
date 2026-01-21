@@ -21,6 +21,7 @@ export const createProject = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Exhibition not found",
+            messageAr: "المعرض غير موجود",
         });
     }
 
@@ -29,6 +30,7 @@ export const createProject = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Cannot add projects to non-approved exhibition",
+            messageAr: "لا يمكن إضافة مشاريع إلى معرض غير معتمد",
         });
     }
 
@@ -43,6 +45,7 @@ export const createProject = asyncHandler(async (req, res) => {
                 success: false,
                 message:
                     "You must be registered in the exhibition to add a project",
+                messageAr: "يجب أن تكون مسجلاً في المعرض لإضافة مشروع",
             });
         }
     }
@@ -56,6 +59,7 @@ export const createProject = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Registration period has ended or not started yet",
+            messageAr: "فترة التسجيل انتهت أو لم تبدأ بعد",
         });
     }
 
@@ -70,6 +74,7 @@ export const createProject = asyncHandler(async (req, res) => {
             return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                 success: false,
                 message: "Invalid Tags format",
+                messageAr: "تنسيق الوسوم غير صحيح",
             });
         }
     }
@@ -81,6 +86,7 @@ export const createProject = asyncHandler(async (req, res) => {
             return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                 success: false,
                 message: "Invalid ExternalLinks format",
+                messageAr: "تنسيق الروابط الخارجية غير صحيح",
             });
         }
     }
@@ -138,6 +144,7 @@ export const createProject = asyncHandler(async (req, res) => {
     return res.status(CONSTANTS.HTTP_STATUS.CREATED).json({
         success: true,
         message: "Project created successfully - pending approval",
+        messageAr: "تم إنشاء المشروع بنجاح - في انتظار الموافقة",
         data: project,
     });
 });
@@ -220,6 +227,7 @@ export const getProjectById = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Project not found",
+            messageAr: "المشروع غير موجود",
         });
     }
 
@@ -241,6 +249,7 @@ export const getProjectById = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "You do not have permission to view this project",
+            messageAr: "ليس لديك صلاحية لعرض هذا المشروع",
         });
     }
 
@@ -272,6 +281,7 @@ export const updateProject = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Project not found",
+            messageAr: "المشروع غير موجود",
         });
     }
 
@@ -280,6 +290,7 @@ export const updateProject = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "You do not have permission to edit this project",
+            messageAr: "ليس لديك صلاحية لتعديل هذا المشروع",
         });
     }
 
@@ -320,6 +331,7 @@ export const updateProject = asyncHandler(async (req, res) => {
                     return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                         success: false,
                         message: `Cannot exceed ${CONSTANTS.PROJECT_LIMITS.MAX_IMAGES} images`,
+                        messageAr: `لا يمكن تجاوز ${CONSTANTS.PROJECT_LIMITS.MAX_IMAGES} صورة`,
                     });
                 }
             }
@@ -333,6 +345,7 @@ export const updateProject = asyncHandler(async (req, res) => {
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Project updated successfully",
+        messageAr: "تم تحديث المشروع بنجاح",
         data: project,
     });
 });
@@ -352,6 +365,7 @@ export const deleteProject = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Project not found",
+            messageAr: "المشروع غير موجود",
         });
     }
 
@@ -360,6 +374,7 @@ export const deleteProject = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Only project owner can delete the project",
+            messageAr: "فقط مالك المشروع يمكنه حذف المشروع",
         });
     }
 
@@ -369,6 +384,7 @@ export const deleteProject = asyncHandler(async (req, res) => {
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Project deleted successfully",
+        messageAr: "تم حذف المشروع بنجاح",
     });
 });
 
@@ -387,6 +403,7 @@ export const approveProject = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Project not found",
+            messageAr: "المشروع غير موجود",
         });
     }
 
@@ -395,6 +412,7 @@ export const approveProject = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Project does not belong to this exhibition",
+            messageAr: "المشروع لا ينتمي إلى هذا المعرض",
         });
     }
 
@@ -404,6 +422,7 @@ export const approveProject = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Exhibition not found",
+            messageAr: "المعرض غير موجود",
         });
     }
 
@@ -412,6 +431,7 @@ export const approveProject = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Only exhibition admins can approve projects",
+            messageAr: "فقط مسؤولو المعرض يمكنهم الموافقة على المشاريع",
         });
     }
 
@@ -425,6 +445,7 @@ export const approveProject = asyncHandler(async (req, res) => {
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Project approved successfully",
+        messageAr: "تمت الموافقة على المشروع بنجاح",
         data: project,
     });
 });
@@ -443,6 +464,7 @@ export const rejectProject = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Rejection reason is required",
+            messageAr: "سبب الرفض مطلوب",
         });
     }
 
@@ -452,6 +474,7 @@ export const rejectProject = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Project not found",
+            messageAr: "المشروع غير موجود",
         });
     }
 
@@ -460,6 +483,7 @@ export const rejectProject = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Project does not belong to this exhibition",
+            messageAr: "المشروع لا ينتمي إلى هذا المعرض",
         });
     }
 
@@ -469,6 +493,7 @@ export const rejectProject = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Exhibition not found",
+            messageAr: "المعرض غير موجود",
         });
     }
 
@@ -477,6 +502,7 @@ export const rejectProject = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Only exhibition admins can reject projects",
+            messageAr: "فقط مسؤولو المعرض يمكنهم رفض المشاريع",
         });
     }
 
@@ -490,6 +516,7 @@ export const rejectProject = asyncHandler(async (req, res) => {
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Project rejected",
+        messageAr: "تم رفض المشروع",
         data: project,
     });
 });
@@ -559,6 +586,7 @@ export const addTeamMember = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Username is required",
+            messageAr: "اسم المستخدم مطلوب",
         });
     }
 
@@ -568,6 +596,7 @@ export const addTeamMember = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Project not found",
+            messageAr: "المشروع غير موجود",
         });
     }
 
@@ -576,6 +605,7 @@ export const addTeamMember = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Only project owner can add team members",
+            messageAr: "فقط مالك المشروع يمكنه إضافة أعضاء الفريق",
         });
     }
 
@@ -586,6 +616,7 @@ export const addTeamMember = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "User not found",
+            messageAr: "المستخدم غير موجود",
         });
     }
 
@@ -594,6 +625,7 @@ export const addTeamMember = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "User is already the project owner",
+            messageAr: "المستخدم هو بالفعل مالك المشروع",
         });
     }
 
@@ -602,6 +634,7 @@ export const addTeamMember = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "User is already a team member",
+            messageAr: "المستخدم هو بالفعل عضو في الفريق",
         });
     }
 
@@ -612,6 +645,7 @@ export const addTeamMember = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: `Cannot add more than ${CONSTANTS.PROJECT_LIMITS.MAX_TEAM_MEMBERS} team members`,
+            messageAr: `لا يمكن إضافة أكثر من ${CONSTANTS.PROJECT_LIMITS.MAX_TEAM_MEMBERS} عضو في الفريق`,
         });
     }
 
@@ -624,6 +658,7 @@ export const addTeamMember = asyncHandler(async (req, res) => {
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Team member added successfully",
+        messageAr: "تمت إضافة عضو الفريق بنجاح",
         data: project,
     });
 });
@@ -642,6 +677,7 @@ export const removeTeamMember = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Username is required",
+            messageAr: "اسم المستخدم مطلوب",
         });
     }
 
@@ -651,6 +687,7 @@ export const removeTeamMember = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Project not found",
+            messageAr: "المشروع غير موجود",
         });
     }
 
@@ -659,6 +696,7 @@ export const removeTeamMember = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Only project owner can remove team members",
+            messageAr: "فقط مالك المشروع يمكنه إزالة أعضاء الفريق",
         });
     }
 
@@ -669,6 +707,7 @@ export const removeTeamMember = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "User not found",
+            messageAr: "المستخدم غير موجود",
         });
     }
 
@@ -677,6 +716,7 @@ export const removeTeamMember = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "User is not a team member",
+            messageAr: "المستخدم ليس عضواً في الفريق",
         });
     }
 
@@ -689,6 +729,7 @@ export const removeTeamMember = asyncHandler(async (req, res) => {
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Team member removed successfully",
+        messageAr: "تمت إزالة عضو الفريق بنجاح",
         data: project,
     });
 });
@@ -709,6 +750,7 @@ export const addProjectImages = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Project not found",
+            messageAr: "المشروع غير موجود",
         });
     }
 
@@ -717,6 +759,7 @@ export const addProjectImages = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Project does not belong to this exhibition",
+            messageAr: "المشروع لا ينتمي إلى هذا المعرض",
         });
     }
 
@@ -725,6 +768,7 @@ export const addProjectImages = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Only project owner or team members can add images",
+            messageAr: "فقط مالك المشروع أو أعضاء الفريق يمكنهم إضافة الصور",
         });
     }
 
@@ -733,6 +777,7 @@ export const addProjectImages = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "No images uploaded",
+            messageAr: "لم يتم رفع أي صور",
         });
     }
 
@@ -744,6 +789,7 @@ export const addProjectImages = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: `Cannot exceed ${CONSTANTS.FILE_UPLOAD.MAX_IMAGES_PER_PROJECT} images per project`,
+            messageAr: `لا يمكن تجاوز ${CONSTANTS.FILE_UPLOAD.MAX_IMAGES_PER_PROJECT} صورة لكل مشروع`,
         });
     }
 
@@ -758,6 +804,7 @@ export const addProjectImages = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
             success: false,
             message: "Failed to save images",
+            messageAr: "فشل حفظ الصور",
         });
     }
 
@@ -768,6 +815,7 @@ export const addProjectImages = asyncHandler(async (req, res) => {
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: `${imagePaths.length} image(s) added successfully`,
+        messageAr: `تمت إضافة ${imagePaths.length} صورة بنجاح`,
         data: {
             images: project.Images,
             totalImages: project.Images.length,
@@ -795,6 +843,7 @@ export const getPendingProjects = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Exhibition not found",
+            messageAr: "المعرض غير موجود",
         });
     }
 
@@ -804,6 +853,8 @@ export const getPendingProjects = asyncHandler(async (req, res) => {
             success: false,
             message:
                 "Only exhibition owner or admins can view pending projects",
+            messageAr:
+                "فقط مالك المعرض أو المسؤولون يمكنهم عرض المشاريع المعلقة",
         });
     }
 

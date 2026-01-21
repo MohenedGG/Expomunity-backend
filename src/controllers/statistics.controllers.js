@@ -17,8 +17,11 @@ export const getExhibitionStats = asyncHandler(async (req, res) => {
     // Check if exhibition exists
     const exhibition = await Exhibition.findById(exhibitionId);
     if (!exhibition) {
-        res.status(404);
-        throw new Error("Exhibition not found");
+        return res.status(404).json({
+            success: false,
+            message: "Exhibition not found",
+            messageAr: "المعرض غير موجود",
+        });
     }
 
     // Check if user is owner or admin of the exhibition
@@ -26,8 +29,11 @@ export const getExhibitionStats = asyncHandler(async (req, res) => {
         exhibition.Owner.toString() !== userId.toString() &&
         !exhibition.isAdmin(userId)
     ) {
-        res.status(403);
-        throw new Error("Access denied to this exhibition");
+        return res.status(403).json({
+            success: false,
+            message: "Access denied to this exhibition",
+            messageAr: "تم رفض الوصول إلى هذا المعرض",
+        });
     }
 
     // Get projects statistics
@@ -104,8 +110,11 @@ export const getProjectStats = asyncHandler(async (req, res) => {
     // Check if exhibition exists
     const exhibition = await Exhibition.findById(exhibitionId);
     if (!exhibition) {
-        res.status(404);
-        throw new Error("Exhibition not found");
+        return res.status(404).json({
+            success: false,
+            message: "Exhibition not found",
+            messageAr: "المعرض غير موجود",
+        });
     }
 
     // Get project
@@ -117,8 +126,11 @@ export const getProjectStats = asyncHandler(async (req, res) => {
         .populate("TeamMembers", "FirstName LastName UserName ProfilePicture");
 
     if (!project) {
-        res.status(404);
-        throw new Error("Project not found in this exhibition");
+        return res.status(404).json({
+            success: false,
+            message: "Project not found in this exhibition",
+            messageAr: "المشروع غير موجود في هذا المعرض",
+        });
     }
 
     // Check if user has access to view statistics
@@ -131,10 +143,13 @@ export const getProjectStats = asyncHandler(async (req, res) => {
         exhibition.isAdmin(userId);
 
     if (!isOwner && !isTeamMember && !isExhibitionAdmin) {
-        res.status(403);
-        throw new Error(
-            "Access denied: Only exhibition admins or project team can view statistics",
-        );
+        return res.status(403).json({
+            success: false,
+            message:
+                "Access denied: Only exhibition admins or project team can view statistics",
+            messageAr:
+                "تم رفض الوصول: فقط مسؤولو المعرض أو فريق المشروع يمكنهم عرض الإحصائيات",
+        });
     }
 
     // Get vote count
@@ -188,8 +203,11 @@ export const getPlatformStats = asyncHandler(async (req, res) => {
         user.Role !== CONSTANTS.USER_ROLE.PLATFORM_ADMIN &&
         user.Role !== CONSTANTS.USER_ROLE.PLATFORM_OWNER
     ) {
-        res.status(403);
-        throw new Error("Access denied: Platform admin only");
+        return res.status(403).json({
+            success: false,
+            message: "Access denied: Platform admin only",
+            messageAr: "تم رفض الوصول: فقط مسؤولو النظام يمكنهم الوصول",
+        });
     }
 
     // Get users statistics

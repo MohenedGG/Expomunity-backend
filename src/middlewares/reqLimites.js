@@ -10,7 +10,7 @@ export const reqLimits = (options = {}) => {
         max: options.max || 150, // limit each IP to options.max or 150 requests per windowMs
         message: (req) =>
             `Too many requests from this IP in ${GGToolsKit.Utils.getRequestApi(
-                req
+                req,
             )}, please try again later`,
         standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
         legacyHeaders: false, // Disable the `X-RateLimit-*` headers
@@ -28,7 +28,7 @@ export const reqLimits = (options = {}) => {
             speedLimiter(req, res, next);
         });
     };
-}
+};
 
 const globalLimiter = new RateLimiterMemory({
     keyPrefix: "global",
@@ -39,7 +39,8 @@ const globalLimiter = new RateLimiterMemory({
 let serverStopped = false;
 
 export const globalLimit = asyncHandler(async (req, res, next) => {
-    globalLimiter.consume("all")
+    globalLimiter
+        .consume("all")
         .then(() => {
             serverStopped = false;
             next();
@@ -52,6 +53,9 @@ export const globalLimit = asyncHandler(async (req, res, next) => {
                     serverStopped = false;
                 }, 60000); // Reset after 1 minute
             }
-            res.status(429).json({ message: "Too many requests, please try again later." });
+            res.status(429).json({
+                message: "Too many requests, please try again later.",
+                messageAr: "طلبات كثيرة جدًا، يرجى المحاولة مرة أخرى لاحقًا.",
+            });
         });
 });

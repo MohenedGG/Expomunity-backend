@@ -46,6 +46,7 @@ export const registerUser = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "All required fields must be provided",
+            messageAr: "جميع الحقول المطلوبة يجب توفيرها",
         });
     }
 
@@ -54,6 +55,7 @@ export const registerUser = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Passwords do not match",
+            messageAr: "كلمات المرور غير متطابقة",
         });
     }
 
@@ -62,6 +64,7 @@ export const registerUser = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: `Password must be at least ${CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH} characters long`,
+            messageAr: `كلمة المرور يجب أن تحتوي على ${CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH} أحرف على الأقل`,
         });
     }
 
@@ -73,6 +76,7 @@ export const registerUser = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Email is already registered",
+            messageAr: "البريد الإلكتروني مسجل مسبقاً",
         });
     }
 
@@ -84,6 +88,7 @@ export const registerUser = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Username is already taken",
+            messageAr: "اسم المستخدم محجوز مسبقاً",
         });
     }
 
@@ -133,6 +138,8 @@ export const registerUser = asyncHandler(async (req, res) => {
         success: true,
         message:
             "Account created successfully. Please check your email for confirmation code.",
+        messageAr:
+            "تم إنشاء الحساب بنجاح. يرجى التحقق من بريدك الإلكتروني للحصول على رمز التأكيد.",
         data: {
             userId: newUser._id,
             email: newUser.Email,
@@ -158,6 +165,7 @@ export const checkUsernameAvailability = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Username is required",
+            messageAr: "اسم المستخدم مطلوب",
         });
     }
 
@@ -166,7 +174,10 @@ export const checkUsernameAvailability = asyncHandler(async (req, res) => {
     if (!usernameRegex.test(UserName)) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
-            message: "Username must contain only lowercase letters, numbers, and underscores",
+            message:
+                "Username must contain only lowercase letters, numbers, and underscores",
+            messageAr:
+                "اسم المستخدم يجب أن يحتوي على أحرف صغيرة وأرقام وشرطة سفلية فقط",
         });
     }
 
@@ -181,6 +192,7 @@ export const checkUsernameAvailability = asyncHandler(async (req, res) => {
             data: {
                 available: false,
                 message: "Username is already taken",
+                messageAr: "اسم المستخدم محجوز مسبقاً",
             },
         });
     }
@@ -190,6 +202,7 @@ export const checkUsernameAvailability = asyncHandler(async (req, res) => {
         data: {
             available: true,
             message: "Username is available",
+            messageAr: "اسم المستخدم متاح",
         },
     });
 });
@@ -208,6 +221,7 @@ export const confirmEmail = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Confirmation token is required",
+            messageAr: "رمز التأكيد مطلوب",
         });
     }
 
@@ -216,6 +230,7 @@ export const confirmEmail = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Confirmation code is required",
+            messageAr: "رمز التأكيد مطلوب",
         });
     }
 
@@ -230,6 +245,7 @@ export const confirmEmail = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Invalid or expired confirmation token",
+            messageAr: "رمز التأكيد غير صالح أو منتهي الصلاحية",
             error: error.message,
         });
     }
@@ -241,6 +257,7 @@ export const confirmEmail = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "User not found",
+            messageAr: "لم يتم العثور على المستخدم",
         });
     }
 
@@ -249,6 +266,7 @@ export const confirmEmail = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Token email does not match user email",
+            messageAr: "البريد الإلكتروني في الرمز لا يتطابق مع بريد المستخدم",
         });
     }
 
@@ -257,6 +275,7 @@ export const confirmEmail = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Email is already confirmed",
+            messageAr: "البريد الإلكتروني مؤكد مسبقاً",
         });
     }
 
@@ -265,6 +284,7 @@ export const confirmEmail = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Invalid confirmation code",
+            messageAr: "رمز التأكيد غير صحيح",
         });
     }
 
@@ -273,6 +293,7 @@ export const confirmEmail = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Confirmation code has expired. Please request a new one.",
+            messageAr: "رمز التأكيد منتهي الصلاحية. يرجى طلب رمز جديد.",
         });
     }
 
@@ -285,6 +306,7 @@ export const confirmEmail = asyncHandler(async (req, res) => {
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Email confirmed successfully. You can now log in.",
+        messageAr: "تم تأكيد البريد الإلكتروني بنجاح. يمكنك الآن تسجيل الدخول.",
     });
 });
 
@@ -302,6 +324,7 @@ export const resendConfirmationCode = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Email is required",
+            messageAr: "البريد الإلكتروني مطلوب",
         });
     }
 
@@ -312,6 +335,7 @@ export const resendConfirmationCode = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "No account found with this email address",
+            messageAr: "لم يتم العثور على حساب بهذا البريد الإلكتروني",
         });
     }
 
@@ -320,6 +344,7 @@ export const resendConfirmationCode = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Email is already confirmed",
+            messageAr: "البريد الإلكتروني مؤكد مسبقاً",
         });
     }
 
@@ -341,6 +366,7 @@ export const resendConfirmationCode = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
             success: false,
             message: "Failed to send confirmation email",
+            messageAr: "فشل إرسال بريد التأكيد",
         });
     }
 
@@ -348,6 +374,8 @@ export const resendConfirmationCode = asyncHandler(async (req, res) => {
         success: true,
         message:
             "Confirmation code resent successfully. Please check your email.",
+        messageAr:
+            "تم إعادة إرسال رمز التأكيد بنجاح. يرجى التحقق من بريدك الإلكتروني.",
         data: {
             emailConfirmationToken, // New JWT token
         },
@@ -368,6 +396,7 @@ export const login = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Email and password are required",
+            messageAr: "البريد الإلكتروني وكلمة المرور مطلوبان",
         });
     }
 
@@ -378,6 +407,7 @@ export const login = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
             success: false,
             message: "Invalid email or password",
+            messageAr: "البريد الإلكتروني أو كلمة المرور غير صحيحة",
         });
     }
 
@@ -386,6 +416,7 @@ export const login = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
             success: false,
             message: "Please confirm your email before logging in",
+            messageAr: "يرجى تأكيد بريدك الإلكتروني قبل تسجيل الدخول",
         });
     }
 
@@ -394,6 +425,7 @@ export const login = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
             success: false,
             message: "Account is deactivated. Please contact support.",
+            messageAr: "الحساب معطل. يرجى التواصل مع الدعم الفني.",
         });
     }
 
@@ -404,6 +436,7 @@ export const login = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
             success: false,
             message: "Invalid email or password",
+            messageAr: "البريد الإلكتروني أو كلمة المرور غير صحيحة",
         });
     }
 
@@ -426,6 +459,7 @@ export const login = asyncHandler(async (req, res) => {
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Login successful",
+        messageAr: "تم تسجيل الدخول بنجاح",
         data: {
             user: {
                 id: user._id,
@@ -454,6 +488,7 @@ export const changePassword = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Old password and new password are required",
+            messageAr: "كلمة المرور القديمة والجديدة مطلوبتان",
         });
     }
 
@@ -462,6 +497,7 @@ export const changePassword = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: `New password must be at least ${CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH} characters long`,
+            messageAr: `كلمة المرور الجديدة يجب أن تحتوي على ${CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH} أحرف على الأقل`,
         });
     }
 
@@ -475,6 +511,7 @@ export const changePassword = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "User not found",
+            messageAr: "لم يتم العثور على المستخدم",
         });
     }
 
@@ -485,6 +522,7 @@ export const changePassword = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Old password is incorrect",
+            messageAr: "كلمة المرور القديمة غير صحيحة",
         });
     }
 
@@ -493,6 +531,8 @@ export const changePassword = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "New password must be different from old password",
+            messageAr:
+                "كلمة المرور الجديدة يجب أن تختلف عن كلمة المرور القديمة",
         });
     }
 
@@ -503,6 +543,7 @@ export const changePassword = asyncHandler(async (req, res) => {
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Password changed successfully",
+        messageAr: "تم تغيير كلمة المرور بنجاح",
     });
 });
 
@@ -520,6 +561,7 @@ export const forgotPassword = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Email is required",
+            messageAr: "البريد الإلكتروني مطلوب",
         });
     }
 
@@ -530,6 +572,7 @@ export const forgotPassword = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "No account found with this email address",
+            messageAr: "لم يتم العثور على حساب بهذا البريد الإلكتروني",
         });
     }
 
@@ -555,12 +598,14 @@ export const forgotPassword = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
             success: false,
             message: "Failed to send reset email. Please try again later.",
+            messageAr: "فشل إرسال بريد إعادة التعيين. يرجى المحاولة لاحقاً.",
         });
     }
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Password reset code sent to your email",
+        messageAr: "تم إرسال رمز إعادة تعيين كلمة المرور إلى بريدك",
         data: {
             token: resetToken, // Send token to be used in next step
         },
@@ -583,6 +628,7 @@ export const verifyResetCode = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Token and reset code are required",
+            messageAr: "الرمز ورمز إعادة التعيين مطلوبان",
         });
     }
 
@@ -597,6 +643,7 @@ export const verifyResetCode = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Token is invalid or has expired",
+            messageAr: "الرمز غير صالح أو منتهي الصلاحية",
         });
     }
 
@@ -605,6 +652,7 @@ export const verifyResetCode = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Invalid reset code",
+            messageAr: "رمز إعادة التعيين غير صحيح",
         });
     }
 
@@ -613,6 +661,7 @@ export const verifyResetCode = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Reset code has expired",
+            messageAr: "رمز إعادة التعيين منتهي الصلاحية",
         });
     }
 
@@ -628,6 +677,7 @@ export const verifyResetCode = asyncHandler(async (req, res) => {
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Reset code verified successfully",
+        messageAr: "تم التحقق من رمز إعادة التعيين بنجاح",
         data: {
             token: restToken, // Send token to be used in next step
         },
@@ -650,6 +700,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Token and new password are required",
+            messageAr: "الرمز وكلمة المرور الجديدة مطلوبان",
         });
     }
 
@@ -660,6 +711,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Invalid or expired reset token",
+            messageAr: "رمز إعادة التعيين غير صالح أو منتهي الصلاحية",
         });
     }
 
@@ -667,6 +719,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Passwords do not match",
+            messageAr: "كلمات المرور غير متطابقة",
         });
     }
 
@@ -675,6 +728,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: `Password must be at least ${CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH} characters long`,
+            messageAr: `كلمة المرور يجب أن تحتوي على ${CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH} أحرف على الأقل`,
         });
     }
 
@@ -687,6 +741,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Invalid token type",
+            messageAr: "نوع الرمز غير صحيح",
         });
     }
 
@@ -699,6 +754,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Invalid or expired reset token",
+            messageAr: "رمز إعادة التعيين غير صالح أو منتهي الصلاحية",
         });
     }
 
@@ -714,6 +770,8 @@ export const resetPassword = asyncHandler(async (req, res) => {
         success: true,
         message:
             "Password reset successfully. You can now log in with your new password.",
+        messageAr:
+            "تم إعادة تعيين كلمة المرور بنجاح. يمكنك الآن تسجيل الدخول بكلمة المرور الجديدة.",
     });
 });
 
@@ -736,6 +794,7 @@ export const getMe = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "User not found",
+            messageAr: "لم يتم العثور على المستخدم",
         });
     }
 
@@ -777,6 +836,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "User not found",
+            messageAr: "لم يتم العثور على المستخدم",
         });
     }
 
@@ -787,6 +847,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
             return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                 success: false,
                 message: "Username already taken",
+                messageAr: "اسم المستخدم محجوز مسبقاً",
             });
         }
 
@@ -794,6 +855,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
             return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                 success: false,
                 message: "Username must be in lowercase",
+                messageAr: "اسم المستخدم يجب أن يكون بأحرف صغيرة",
             });
         }
 
@@ -846,6 +908,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Profile updated successfully",
+        messageAr: "تم تحديث الملف الشخصي بنجاح",
         data: user,
     });
 });
@@ -863,6 +926,7 @@ export const updateProfilePicture = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "No image file uploaded",
+            messageAr: "لم يتم رفع أي صورة",
         });
     }
 
@@ -873,6 +937,7 @@ export const updateProfilePicture = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "User not found",
+            messageAr: "لم يتم العثور على المستخدم",
         });
     }
 
@@ -904,6 +969,7 @@ export const updateProfilePicture = asyncHandler(async (req, res) => {
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Profile picture updated successfully",
+        messageAr: "تم تحديث صورة الملف الشخصي بنجاح",
         data: {
             profilePicture: user.ProfilePicture,
         },
@@ -925,6 +991,7 @@ export const hasTokenExpired = asyncHandler(async (req, res) => {
             data: {
                 expired: true,
                 message: "No token provided",
+                messageAr: "لم يتم توفير رمز الوصول",
             },
         });
     }
@@ -940,6 +1007,7 @@ export const hasTokenExpired = asyncHandler(async (req, res) => {
                 data: {
                     expired: true,
                     message: "Invalid token type",
+                    messageAr: "نوع الرمز غير صحيح",
                 },
             });
         }
@@ -950,6 +1018,7 @@ export const hasTokenExpired = asyncHandler(async (req, res) => {
             data: {
                 expired: false,
                 message: "Token is valid",
+                messageAr: "الرمز صالح",
             },
         });
     } catch (error) {
@@ -961,6 +1030,7 @@ export const hasTokenExpired = asyncHandler(async (req, res) => {
                     expired: true,
                     expiredAt: new Date(error.expiredAt),
                     message: "Token has expired",
+                    messageAr: "انتهت صلاحية الرمز",
                 },
             });
         }
@@ -970,6 +1040,7 @@ export const hasTokenExpired = asyncHandler(async (req, res) => {
             data: {
                 expired: true,
                 message: "Invalid token",
+                messageAr: "رمز غير صالح",
             },
         });
     }
@@ -989,6 +1060,7 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Refresh token is required",
+            messageAr: "رمز التحديث مطلوب",
         });
     }
 
@@ -1001,6 +1073,7 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
             return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
                 success: false,
                 message: "Invalid token type",
+                messageAr: "نوع الرمز غير صحيح",
             });
         }
 
@@ -1011,6 +1084,7 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
             return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
                 success: false,
                 message: "User not found",
+                messageAr: "لم يتم العثور على المستخدم",
             });
         }
 
@@ -1018,6 +1092,7 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
             return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
                 success: false,
                 message: "Account is deactivated",
+                messageAr: "الحساب معطل",
             });
         }
 
@@ -1030,6 +1105,8 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
             return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
                 success: false,
                 message: "Token binding mismatch - please login again",
+                messageAr:
+                    "عدم تطابق بيانات الرمز - يرجى تسجيل الدخول مرة أخرى",
             });
         }
 
@@ -1047,6 +1124,7 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
         res.status(CONSTANTS.HTTP_STATUS.OK).json({
             success: true,
             message: "Access token refreshed successfully",
+            messageAr: "تم تحديث رمز الوصول بنجاح",
             data: {
                 accessToken: newAccessToken,
             },
@@ -1056,17 +1134,21 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
             return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
                 success: false,
                 message: "Refresh token has expired - please login again",
+                messageAr:
+                    "انتهت صلاحية رمز التحديث - يرجى تسجيل الدخول مرة أخرى",
             });
         }
         if (error.name === "JsonWebTokenError") {
             return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
                 success: false,
                 message: "Invalid refresh token",
+                messageAr: "رمز التحديث غير صالح",
             });
         }
         return res.status(CONSTANTS.HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
             success: false,
             message: error.message || "An error occurred",
+            messageAr: error.message || "حدث خطأ",
         });
     }
 });

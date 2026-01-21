@@ -158,6 +158,9 @@ export const handleUploadError = (err, req, res, next) => {
                 message: `File size too large. Maximum size is ${
                     CONSTANTS.FILE_UPLOAD.MAX_FILE_SIZE / 1024 / 1024
                 }MB`,
+                messageAr: `حجم الملف كبير جدًا. الحد الأقصى هو ${
+                    CONSTANTS.FILE_UPLOAD.MAX_FILE_SIZE / 1024 / 1024
+                }ميغابايت`,
             });
         }
         if (err.code === "LIMIT_FILE_COUNT") {
@@ -167,12 +170,14 @@ export const handleUploadError = (err, req, res, next) => {
             return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                 success: false,
                 message: `Too many files. Maximum is ${maxFiles} images`,
+                messageAr: `عدد كبير جدًا من الملفات. الحد الأقصى هو ${maxFiles} صور`,
             });
         }
         if (err.code === "LIMIT_UNEXPECTED_FILE") {
             return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                 success: false,
                 message: "Unexpected field name in form data",
+                messageAr: "اسم حقل غير متوقع في بيانات النموذج",
             });
         }
     }
@@ -181,6 +186,7 @@ export const handleUploadError = (err, req, res, next) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: err.message || "File upload error",
+            messageAr: err.messageAr || "خطأ في تحميل الملف",
         });
     }
 

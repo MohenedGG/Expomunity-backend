@@ -30,6 +30,7 @@ export const protect = asyncHandler(async (req, res, next) => {
                 return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
                     success: false,
                     message: "Invalid token type",
+                    messageAr: "نوع الرمز غير صالح",
                 });
             }
 
@@ -45,6 +46,8 @@ export const protect = asyncHandler(async (req, res, next) => {
                     success: false,
                     message:
                         "Token is not valid for this IP address or user agent",
+                    messageAr:
+                        "الرمز غير صالح لهذا العنوان IP أو وكيل المستخدم",
                 });
             }
 
@@ -57,6 +60,7 @@ export const protect = asyncHandler(async (req, res, next) => {
                 return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
                     success: false,
                     message: "User not found - token is invalid",
+                    messageAr: "المستخدم غير موجود - الرمز غير صالح",
                 });
             }
 
@@ -65,6 +69,7 @@ export const protect = asyncHandler(async (req, res, next) => {
                 return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
                     success: false,
                     message: "Account is deactivated",
+                    messageAr: "تم تعطيل الحساب",
                 });
             }
 
@@ -87,12 +92,15 @@ export const protect = asyncHandler(async (req, res, next) => {
                     success: false,
                     message:
                         "Token has expired - please refresh or login again",
+                    messageAr:
+                        "انتهت صلاحية الرمز - يرجى التحديث أو تسجيل الدخول مرة أخرى",
                 });
             }
             if (error.name === "JsonWebTokenError") {
                 return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
                     success: false,
                     message: "Invalid token",
+                    messageAr: "رمز غير صالح",
                 });
             }
             return res
@@ -100,12 +108,14 @@ export const protect = asyncHandler(async (req, res, next) => {
                 .json({
                     success: false,
                     message: error.message || "An error occurred",
+                    messageAr: error.messageAr || "حدث خطأ ما",
                 });
         }
     } else {
         return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
             success: false,
             message: "Not authorized - no token provided",
+            messageAr: "غير مصرح - لم يتم تقديم رمز",
         });
     }
 });
@@ -122,6 +132,7 @@ export const adminOnly = asyncHandler(async (req, res, next) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Access denied - admin privileges required",
+            messageAr: "تم رفض الوصول - مطلوب امتيازات المسؤول",
         });
     }
 });
@@ -138,6 +149,7 @@ export const emailConfirmedOnly = asyncHandler(async (req, res, next) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "User not found",
+            messageAr: "المستخدم غير موجود",
         });
     }
 
@@ -147,6 +159,7 @@ export const emailConfirmedOnly = asyncHandler(async (req, res, next) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Email confirmation required",
+            messageAr: "مطلوب تأكيد البريد الإلكتروني",
         });
     }
 });

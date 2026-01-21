@@ -43,6 +43,7 @@ export const createExhibition = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "All required fields must be provided",
+            messageAr: "يجب تقديم جميع الحقول المطلوبة",
         });
     }
 
@@ -61,6 +62,7 @@ export const createExhibition = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Exhibition start date cannot be in the past",
+            messageAr: "لا يمكن أن يكون تاريخ بداية المعرض في الماضي",
         });
     }
 
@@ -69,6 +71,7 @@ export const createExhibition = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Exhibition end date must be after start date",
+            messageAr: "يجب أن يكون تاريخ نهاية المعرض بعد تاريخ البداية",
         });
     }
 
@@ -78,6 +81,8 @@ export const createExhibition = asyncHandler(async (req, res) => {
             success: false,
             message:
                 "Registration end date must be after registration start date",
+            messageAr:
+                "يجب أن يكون تاريخ نهاية التسجيل بعد تاريخ بداية التسجيل",
         });
     }
 
@@ -87,6 +92,7 @@ export const createExhibition = asyncHandler(async (req, res) => {
             success: false,
             message:
                 "Registration period must end before or when exhibition starts",
+            messageAr: "يجب أن تنتهي فترة التسجيل قبل أو عند بداية المعرض",
         });
     }
 
@@ -95,6 +101,7 @@ export const createExhibition = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Access code is required for private exhibitions",
+            messageAr: "رمز الوصول مطلوب للمعارض الخاصة",
         });
     }
 
@@ -154,6 +161,7 @@ export const createExhibition = asyncHandler(async (req, res) => {
         success: true,
         message:
             "Exhibition created successfully. Waiting for platform admin approval.",
+        messageAr: "تم إنشاء المعرض بنجاح. في انتظار موافقة مدير المنصة.",
         data: {
             exhibition: {
                 id: exhibition._id,
@@ -283,6 +291,7 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Exhibition not found",
+            messageAr: "المعرض غير موجود",
         });
     }
 
@@ -300,6 +309,7 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
                 return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
                     success: false,
                     message: "Exhibition not found",
+                    messageAr: "المعرض غير موجود",
                 });
             }
         }
@@ -320,6 +330,7 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
                 success: false,
                 message:
                     "This is a private exhibition. Access code required to join.",
+                messageAr: "هذا معرض خاص. يلزم رمز الوصول للانضمام.",
             });
         }
     }
@@ -390,6 +401,7 @@ export const updateExhibition = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Exhibition not found",
+            messageAr: "لم يتم العثور على المعرض",
         });
     }
 
@@ -399,6 +411,7 @@ export const updateExhibition = asyncHandler(async (req, res) => {
             success: false,
             message:
                 "Only exhibition owner or admin can update this exhibition",
+            messageAr: "فقط مالك المعرض أو المسؤول يمكنه تحديث هذا المعرض",
         });
     }
 
@@ -420,6 +433,7 @@ export const updateExhibition = asyncHandler(async (req, res) => {
             return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                 success: false,
                 message: "Exhibition end date must be after start date",
+                messageAr: "يجب أن يكون تاريخ نهاية المعرض بعد تاريخ البداية",
             });
         }
 
@@ -429,6 +443,8 @@ export const updateExhibition = asyncHandler(async (req, res) => {
                 success: false,
                 message:
                     "Registration end date must be after registration start date",
+                messageAr:
+                    "يجب أن يكون تاريخ نهاية التسجيل بعد تاريخ بداية التسجيل",
             });
         }
 
@@ -438,6 +454,7 @@ export const updateExhibition = asyncHandler(async (req, res) => {
                 success: false,
                 message:
                     "Registration period must end before or when exhibition starts",
+                messageAr: "يجب أن تنتهي فترة التسجيل قبل أو عند بداية المعرض",
             });
         }
 
@@ -460,6 +477,7 @@ export const updateExhibition = asyncHandler(async (req, res) => {
             return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                 success: false,
                 message: "Access code is required for private exhibitions",
+                messageAr: "رمز الوصول مطلوب للمعارض الخاصة",
             });
         }
         if (AccessCode) exhibition.AccessCode = AccessCode;
@@ -503,6 +521,7 @@ export const updateExhibition = asyncHandler(async (req, res) => {
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Exhibition updated successfully",
+        messageAr: "تم تحديث المعرض بنجاح",
         data: {
             exhibition: {
                 id: exhibition._id,
@@ -542,6 +561,7 @@ export const deleteExhibitionImage = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Invalid exhibition ID",
+            messageAr: "معرف المعرض غير صالح",
         });
     }
 
@@ -551,6 +571,7 @@ export const deleteExhibitionImage = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Exhibition not found",
+            messageAr: "لم يتم العثور على المعرض",
         });
     }
 
@@ -559,6 +580,7 @@ export const deleteExhibitionImage = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Only exhibition owner or admins can delete images",
+            messageAr: "فقط مالك المعرض أو المسؤولون يمكنهم حذف الصور",
         });
     }
 
@@ -570,6 +592,7 @@ export const deleteExhibitionImage = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Image not found in exhibition gallery",
+            messageAr: "الصورة غير موجودة في معرض المعرض",
         });
     }
 
@@ -579,6 +602,8 @@ export const deleteExhibitionImage = asyncHandler(async (req, res) => {
             success: false,
             message:
                 "Cannot delete the last image. Exhibition must have at least one image or a cover image",
+            messageAr:
+                "لا يمكن حذف الصورة الأخيرة. يجب أن يحتوي المعرض على صورة واحدة على الأقل أو صورة غلاف",
         });
     }
 
@@ -595,6 +620,7 @@ export const deleteExhibitionImage = asyncHandler(async (req, res) => {
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Image deleted successfully",
+        messageAr: "تم حذف الصورة بنجاح",
         data: {
             exhibition: {
                 id: exhibition._id,
@@ -619,6 +645,7 @@ export const deleteExhibition = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Invalid exhibition ID",
+            messageAr: "معرف المعرض غير صالح",
         });
     }
 
@@ -628,6 +655,7 @@ export const deleteExhibition = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Exhibition not found",
+            messageAr: "لم يتم العثور على المعرض",
         });
     }
 
@@ -636,6 +664,7 @@ export const deleteExhibition = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Only exhibition owner can delete the exhibition",
+            messageAr: "فقط مالك المعرض يمكنه حذف المعرض",
         });
     }
 
@@ -664,6 +693,7 @@ export const deleteExhibition = asyncHandler(async (req, res) => {
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Exhibition deleted successfully",
+        messageAr: "تم حذف المعرض بنجاح",
         data: {
             deletedExhibition: {
                 id: exhibition._id,
@@ -687,6 +717,7 @@ export const checkExhibitionAccess = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Access code is required",
+            messageAr: "رمز الوصول مطلوب",
         });
     }
 
@@ -700,6 +731,7 @@ export const checkExhibitionAccess = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Invalid access code or exhibition not found",
+            messageAr: "رمز الوصول غير صالح أو المعرض غير موجود",
         });
     }
 
@@ -708,6 +740,7 @@ export const checkExhibitionAccess = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "This exhibition is not available yet",
+            messageAr: "هذا المعرض غير متاح بعد",
         });
     }
 
@@ -731,12 +764,15 @@ export const checkExhibitionAccess = asyncHandler(async (req, res) => {
             success: false,
             message:
                 "You must be added as a member by an admin to access this exhibition",
+            messageAr:
+                "يجب أن تتم إضافتك كعضو من قبل المسؤول للوصول إلى هذا المعرض",
         });
     }
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Access granted",
+        messageAr: "تم منح الوصول",
         data: {
             exhibition: {
                 id: exhibition._id,
@@ -776,6 +812,7 @@ export const addMemberByUsername = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Invalid exhibition ID",
+            messageAr: "معرف المعرض غير صالح",
         });
     }
 
@@ -784,6 +821,7 @@ export const addMemberByUsername = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Username is required",
+            messageAr: "اسم المستخدم مطلوب",
         });
     }
 
@@ -793,6 +831,7 @@ export const addMemberByUsername = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Exhibition not found",
+            messageAr: "المعرض غير موجود",
         });
     }
 
@@ -801,6 +840,7 @@ export const addMemberByUsername = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Only exhibition owner or admins can add members",
+            messageAr: "فقط مالك المعرض أو المسؤولون يمكنهم إضافة أعضاء",
         });
     }
 
@@ -813,6 +853,7 @@ export const addMemberByUsername = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: `User with username '${username}' not found`,
+            messageAr: `المستخدم بالاسم '${username}' غير موجود`,
         });
     }
 
@@ -821,6 +862,7 @@ export const addMemberByUsername = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Cannot add exhibition owner as member",
+            messageAr: "لا يمكن إضافة مالك المعرض كعضو",
         });
     }
 
@@ -829,6 +871,7 @@ export const addMemberByUsername = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "User is already an admin of this exhibition",
+            messageAr: "المستخدم هو بالفعل مسؤول في هذا المعرض",
         });
     }
 
@@ -837,6 +880,7 @@ export const addMemberByUsername = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "User is already a member of this exhibition",
+            messageAr: "المستخدم هو بالفعل عضو في هذا المعرض",
         });
     }
 
@@ -847,6 +891,7 @@ export const addMemberByUsername = asyncHandler(async (req, res) => {
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Member added successfully",
+        messageAr: "تمت إضافة العضو بنجاح",
         data: {
             member: {
                 id: memberUser._id,
@@ -878,6 +923,7 @@ export const removeMember = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Invalid exhibition ID",
+            messageAr: "معرف المعرض غير صالح",
         });
     }
 
@@ -886,6 +932,7 @@ export const removeMember = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Username is required",
+            messageAr: "اسم المستخدم مطلوب",
         });
     }
 
@@ -895,6 +942,7 @@ export const removeMember = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Exhibition not found",
+            messageAr: "المعرض غير موجود",
         });
     }
 
@@ -903,6 +951,7 @@ export const removeMember = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Only exhibition owner or admins can remove members",
+            messageAr: "فقط مالك المعرض أو المسؤولون يمكنهم إزالة الأعضاء",
         });
     }
 
@@ -913,6 +962,7 @@ export const removeMember = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: `User with username '${username}' not found`,
+            messageAr: `المستخدم بالاسم '${username}' غير موجود`,
         });
     }
 
@@ -921,6 +971,7 @@ export const removeMember = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "User is not a member of this exhibition",
+            messageAr: "المستخدم ليس عضواً في هذا المعرض",
         });
     }
 
@@ -931,6 +982,7 @@ export const removeMember = asyncHandler(async (req, res) => {
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Member removed successfully",
+        messageAr: "تمت إزالة العضو بنجاح",
         data: {
             exhibition: {
                 id: exhibition._id,
@@ -956,6 +1008,7 @@ export const addAdmin = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Invalid exhibition ID",
+            messageAr: "معرف المعرض غير صالح",
         });
     }
 
@@ -964,6 +1017,7 @@ export const addAdmin = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Username is required",
+            messageAr: "اسم المستخدم مطلوب",
         });
     }
 
@@ -973,6 +1027,7 @@ export const addAdmin = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Exhibition not found",
+            messageAr: "المعرض غير موجود",
         });
     }
 
@@ -981,6 +1036,7 @@ export const addAdmin = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Only exhibition owner can add admins",
+            messageAr: "فقط مالك المعرض يمكنه إضافة مسؤولين",
         });
     }
 
@@ -993,6 +1049,7 @@ export const addAdmin = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: `User with username '${username}' not found`,
+            messageAr: `المستخدم بالاسم '${username}' غير موجود`,
         });
     }
 
@@ -1001,6 +1058,7 @@ export const addAdmin = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Exhibition owner is already an admin by default",
+            messageAr: "مالك المعرض هو مسؤول افتراضياً",
         });
     }
 
@@ -1009,6 +1067,7 @@ export const addAdmin = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "User is already an admin of this exhibition",
+            messageAr: "المستخدم هو بالفعل مسؤول في هذا المعرض",
         });
     }
 
@@ -1019,6 +1078,7 @@ export const addAdmin = asyncHandler(async (req, res) => {
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Admin added successfully",
+        messageAr: "تمت إضافة المسؤول بنجاح",
         data: {
             admin: {
                 id: adminUser._id,
@@ -1051,6 +1111,7 @@ export const removeAdmin = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Invalid exhibition ID",
+            messageAr: "معرف المعرض غير صالح",
         });
     }
 
@@ -1059,6 +1120,7 @@ export const removeAdmin = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Username is required",
+            messageAr: "اسم المستخدم مطلوب",
         });
     }
 
@@ -1068,6 +1130,7 @@ export const removeAdmin = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Exhibition not found",
+            messageAr: "المعرض غير موجود",
         });
     }
 
@@ -1076,6 +1139,7 @@ export const removeAdmin = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Only exhibition owner can remove admins",
+            messageAr: "فقط مالك المعرض يمكنه إزالة المسؤولين",
         });
     }
 
@@ -1086,6 +1150,7 @@ export const removeAdmin = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: `User with username '${username}' not found`,
+            messageAr: `المستخدم بالاسم '${username}' غير موجود`,
         });
     }
 
@@ -1094,6 +1159,7 @@ export const removeAdmin = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "User is not an admin of this exhibition",
+            messageAr: "المستخدم ليس مسؤولاً في هذا المعرض",
         });
     }
 
@@ -1104,6 +1170,7 @@ export const removeAdmin = asyncHandler(async (req, res) => {
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Admin removed successfully",
+        messageAr: "تمت إزالة المسؤول بنجاح",
         data: {
             exhibition: {
                 id: exhibition._id,
@@ -1128,6 +1195,7 @@ export const approveExhibition = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Only platform admins can approve exhibitions",
+            messageAr: "فقط مسؤولو المنصة يمكنهم الموافقة على المعارض",
         });
     }
 
@@ -1136,6 +1204,7 @@ export const approveExhibition = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Invalid exhibition ID",
+            messageAr: "معرف المعرض غير صالح",
         });
     }
 
@@ -1149,6 +1218,7 @@ export const approveExhibition = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Exhibition not found",
+            messageAr: "المعرض غير موجود",
         });
     }
 
@@ -1157,6 +1227,7 @@ export const approveExhibition = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Exhibition is already approved",
+            messageAr: "المعرض تمت الموافقة عليه بالفعل",
         });
     }
 
@@ -1167,6 +1238,7 @@ export const approveExhibition = asyncHandler(async (req, res) => {
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Exhibition approved successfully",
+        messageAr: "تمت الموافقة على المعرض بنجاح",
         data: {
             exhibition: {
                 id: exhibition._id,
@@ -1198,6 +1270,7 @@ export const rejectExhibition = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Only platform admins can reject exhibitions",
+            messageAr: "فقط مسؤولو المنصة يمكنهم رفض المعارض",
         });
     }
 
@@ -1206,6 +1279,7 @@ export const rejectExhibition = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Invalid exhibition ID",
+            messageAr: "معرف المعرض غير صالح",
         });
     }
 
@@ -1219,6 +1293,7 @@ export const rejectExhibition = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Exhibition not found",
+            messageAr: "المعرض غير موجود",
         });
     }
 
@@ -1227,6 +1302,7 @@ export const rejectExhibition = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Exhibition is already rejected",
+            messageAr: "المعرض تم رفضه بالفعل",
         });
     }
 
@@ -1237,6 +1313,7 @@ export const rejectExhibition = asyncHandler(async (req, res) => {
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Exhibition rejected successfully",
+        messageAr: "تم رفض المعرض بنجاح",
         data: {
             exhibition: {
                 id: exhibition._id,
@@ -1271,6 +1348,7 @@ export const getPendingExhibitions = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Only platform admins can view pending exhibitions",
+            messageAr: "فقط مسؤولو المنصة يمكنهم عرض المعارض المعلقة",
         });
     }
 
@@ -1425,6 +1503,7 @@ export const getExhibitionMembers = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Invalid exhibition ID",
+            messageAr: "معرف المعرض غير صالح",
         });
     }
 
@@ -1438,6 +1517,7 @@ export const getExhibitionMembers = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Exhibition not found",
+            messageAr: "المعرض غير موجود",
         });
     }
 
@@ -1450,6 +1530,7 @@ export const getExhibitionMembers = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "You don't have access to view members of this exhibition",
+            messageAr: "ليس لديك صلاحية لعرض أعضاء هذا المعرض",
         });
     }
 
@@ -1486,6 +1567,7 @@ export const getExhibitionAdmins = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Invalid exhibition ID",
+            messageAr: "معرف المعرض غير صالح",
         });
     }
 
@@ -1498,6 +1580,7 @@ export const getExhibitionAdmins = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Exhibition not found",
+            messageAr: "المعرض غير موجود",
         });
     }
 
@@ -1506,6 +1589,7 @@ export const getExhibitionAdmins = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "You don't have access to view admins of this exhibition",
+            messageAr: "ليس لديك صلاحية لعرض مسؤولي هذا المعرض",
         });
     }
 
@@ -1551,6 +1635,7 @@ export const addExhibitionImages = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Exhibition not found",
+            messageAr: "المعرض غير موجود",
         });
     }
 
@@ -1559,6 +1644,7 @@ export const addExhibitionImages = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Only exhibition owner or admins can add images",
+            messageAr: "فقط مالك المعرض أو المسؤولون يمكنهم إضافة الصور",
         });
     }
 
@@ -1567,6 +1653,7 @@ export const addExhibitionImages = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "No images uploaded",
+            messageAr: "لم يتم رفع أي صور",
         });
     }
 
@@ -1578,6 +1665,7 @@ export const addExhibitionImages = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: `Cannot exceed ${CONSTANTS.FILE_UPLOAD.MAX_IMAGES_PER_EXHIBITION} images per exhibition`,
+            messageAr: `لا يمكن تجاوز ${CONSTANTS.FILE_UPLOAD.MAX_IMAGES_PER_EXHIBITION} صورة لكل معرض`,
         });
     }
 
@@ -1591,6 +1679,7 @@ export const addExhibitionImages = asyncHandler(async (req, res) => {
         return res.status(CONSTANTS.HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
             success: false,
             message: "Failed to save images",
+            messageAr: "فشل حفظ الصور",
         });
     }
 
@@ -1601,6 +1690,7 @@ export const addExhibitionImages = asyncHandler(async (req, res) => {
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: `${imagePaths.length} image(s) added successfully`,
+        messageAr: `تمت إضافة ${imagePaths.length} صورة بنجاح`,
         data: {
             images: exhibition.Images,
             totalImages: exhibition.Images.length,

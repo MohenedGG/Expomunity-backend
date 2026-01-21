@@ -16,8 +16,11 @@ export const castVote = asyncHandler(async (req, res) => {
     // Check if exhibition exists and user has access
     const exhibition = await Exhibition.findById(exhibitionId);
     if (!exhibition) {
-        res.status(404);
-        throw new Error("Exhibition not found");
+        return res.status(404).json({
+            success: false,
+            message: "Exhibition not found",
+            messageAr: "المعرض غير موجود",
+        });
     }
 
     // Check if project exists and belongs to this exhibition
@@ -27,14 +30,20 @@ export const castVote = asyncHandler(async (req, res) => {
     });
 
     if (!project) {
-        res.status(404);
-        throw new Error("Project not found in this exhibition");
+        return res.status(404).json({
+            success: false,
+            message: "Project not found in this exhibition",
+            messageAr: "المشروع غير موجود في هذا المعرض",
+        });
     }
 
     // Only approved projects can receive votes
     if (project.Status !== CONSTANTS.PROJECT_STATUS.APPROVED) {
-        res.status(400);
-        throw new Error("Only approved projects can receive votes");
+        return res.status(400).json({
+            success: false,
+            message: "Only approved projects can receive votes",
+            messageAr: "يمكن فقط للمشاريع المعتمدة تلقي الأصوات",
+        });
     }
 
     // Check if user is a member of the private exhibition
@@ -44,8 +53,11 @@ export const castVote = asyncHandler(async (req, res) => {
         const isOwner = exhibition.Owner.toString() === userId.toString();
 
         if (!isMember && !isAdmin && !isOwner) {
-            res.status(403);
-            throw new Error("Only exhibition members can vote");
+            return res.status(403).json({
+                success: false,
+                message: "Only exhibition members can vote",
+                messageAr: "يمكن فقط لأعضاء المعرض التصويت",
+            });
         }
     }
 
@@ -56,10 +68,11 @@ export const castVote = asyncHandler(async (req, res) => {
     );
 
     if (existingVote) {
-        res.status(400);
-        throw new Error(
-            `You have already voted for another project in this exhibition`,
-        );
+        return res.status(400).json({
+            success: false,
+            message: `You have already voted for another project in this exhibition`,
+            messageAr: "لقد قمت بالفعل بالتصويت لمشروع آخر في هذا المعرض",
+        });
     }
 
     // Create vote
@@ -79,6 +92,7 @@ export const castVote = asyncHandler(async (req, res) => {
     res.status(201).json({
         success: true,
         message: "Vote cast successfully",
+        messageAr: "تم التصويت بنجاح",
         data: {
             vote: {
                 _id: vote._id,
@@ -101,8 +115,11 @@ export const removeVote = asyncHandler(async (req, res) => {
     // Check if exhibition exists
     const exhibition = await Exhibition.findById(exhibitionId);
     if (!exhibition) {
-        res.status(404);
-        throw new Error("Exhibition not found");
+        return res.status(404).json({
+            success: false,
+            message: "Exhibition not found",
+            messageAr: "المعرض غير موجود",
+        });
     }
 
     // Check if project exists and belongs to this exhibition
@@ -112,8 +129,11 @@ export const removeVote = asyncHandler(async (req, res) => {
     });
 
     if (!project) {
-        res.status(404);
-        throw new Error("Project not found in this exhibition");
+        return res.status(404).json({
+            success: false,
+            message: "Project not found in this exhibition",
+            messageAr: "المشروع غير موجود في هذا المعرض",
+        });
     }
 
     // Find user's vote
@@ -123,8 +143,11 @@ export const removeVote = asyncHandler(async (req, res) => {
     });
 
     if (!vote) {
-        res.status(404);
-        throw new Error("You have not voted for this project");
+        return res.status(404).json({
+            success: false,
+            message: "You have not voted for this project",
+            messageAr: "لم تقم بالتصويت لهذا المشروع",
+        });
     }
 
     // Remove vote
@@ -136,10 +159,11 @@ export const removeVote = asyncHandler(async (req, res) => {
     // Update project's vote count (denormalization for performance)
     project.VoteCount = voteCount;
     await project.save();
-    
+
     res.status(200).json({
         success: true,
         message: "Vote removed successfully",
+        messageAr: "تم إزالة التصويت بنجاح",
         data: {
             voteCount,
         },
@@ -158,8 +182,11 @@ export const getProjectVotes = asyncHandler(async (req, res) => {
     // Check if exhibition exists
     const exhibition = await Exhibition.findById(exhibitionId);
     if (!exhibition) {
-        res.status(404);
-        throw new Error("Exhibition not found");
+        return res.status(404).json({
+            success: false,
+            message: "Exhibition not found",
+            messageAr: "المعرض غير موجود",
+        });
     }
 
     // Check if project exists and belongs to this exhibition
@@ -169,20 +196,33 @@ export const getProjectVotes = asyncHandler(async (req, res) => {
     });
 
     if (!project) {
-        res.status(404);
-        throw new Error("Project not found in this exhibition");
+        return res.status(404).json({
+            success: false,
+            message: "Project not found in this exhibition",
+            messageAr: "المشروع غير موجود في هذا المعرض",
+        });
     }
 
     // Check access for private exhibitions
     if (exhibition.IsPrivate) {
         if (!userId) {
-            res.status(401);
-            throw new Error("Authentication required for private exhibitions");
+            return res.status(401).json({
+                success: false,
+                message: "Authentication required for private exhibitions",
+                messageAr: "مطلوب المصادقة للمعارض الخاصة",
+            });
         }
 
-        if (!exhibition.isMember(userId) && !exhibition.isAdmin(userId) && exhibition.Owner.toString() !== userId.toString()) {
-            res.status(403);
-            throw new Error("Access denied to this private exhibition");
+        if (
+            !exhibition.isMember(userId) &&
+            !exhibition.isAdmin(userId) &&
+            exhibition.Owner.toString() !== userId.toString()
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: "Access denied to this private exhibition",
+                messageAr: "تم رفض الوصول إلى هذا المعرض الخاص",
+            });
         }
     }
 
