@@ -1,0 +1,1485 @@
+{
+    "info": {
+        "_postman_id": "expomunity-api-2026",
+        "name": "Expomunity API Collection",
+        "description": "Complete API collection for Expomunity platform with 45 endpoints",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "auth": {
+        "type": "bearer",
+        "bearer": [
+            {
+                "key": "token",
+                "value": "{{accessToken}}",
+                "type": "string"
+            }
+        ]
+    },
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://localhost:5000/api",
+            "type": "string"
+        },
+        {
+            "key": "accessToken",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "refreshToken",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "userId",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "exhibitionId",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "projectId",
+            "value": "",
+            "type": "string"
+        }
+    ],
+    "item": [
+        {
+            "name": "Auth APIs",
+            "item": [
+                {
+                    "name": "1. Register",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 201) {",
+                                    "    const response = pm.response.json();",
+                                    "    pm.collectionVariables.set('userId', response.data.user._id);",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"FirstName\": \"Ahmed\",\n  \"LastName\": \"Ali\",\n  \"UserName\": \"ahmed_ali\",\n  \"Email\": \"ahmed@example.com\",\n  \"Password\": \"SecurePass123\",\n  \"PhoneNumber\": \"07501234567\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/register",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["auth", "register"]
+                        }
+                    }
+                },
+                {
+                    "name": "2. Login",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 200) {",
+                                    "    const response = pm.response.json();",
+                                    "    pm.collectionVariables.set('accessToken', response.data.accessToken);",
+                                    "    pm.collectionVariables.set('refreshToken', response.data.refreshToken);",
+                                    "    pm.collectionVariables.set('userId', response.data.user._id);",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Email\": \"ahmed@example.com\",\n  \"Password\": \"SecurePass123\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/login",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["auth", "login"]
+                        }
+                    }
+                },
+                {
+                    "name": "3. Email Confirmation",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Email\": \"ahmed@example.com\",\n  \"ConfirmationCode\": \"123456\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/email-confirmation",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["auth", "email-confirmation"]
+                        }
+                    }
+                },
+                {
+                    "name": "4. Change Password",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "x-password",
+                                "value": "SecurePass123",
+                                "type": "text"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"NewPassword\": \"NewSecurePass123\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/change-password",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["auth", "change-password"]
+                        }
+                    }
+                },
+                {
+                    "name": "5. Forgot Password",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Email\": \"ahmed@example.com\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/forgot-password",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["auth", "forgot-password"]
+                        }
+                    }
+                },
+                {
+                    "name": "6. Verify Reset Code",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Email\": \"ahmed@example.com\",\n  \"ResetCode\": \"123456\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/verify-reset-code",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["auth", "verify-reset-code"]
+                        }
+                    }
+                },
+                {
+                    "name": "7. Reset Password",
+                    "request": {
+                        "method": "PUT",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Email\": \"ahmed@example.com\",\n  \"ResetCode\": \"123456\",\n  \"NewPassword\": \"NewSecurePass456\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/reset-password",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["auth", "reset-password"]
+                        }
+                    }
+                },
+                {
+                    "name": "8. Refresh Token",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 200) {",
+                                    "    const response = pm.response.json();",
+                                    "    pm.collectionVariables.set('accessToken', response.data.accessToken);",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"RefreshToken\": \"{{refreshToken}}\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/refresh-token",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["auth", "refresh-token"]
+                        }
+                    }
+                },
+                {
+                    "name": "9. Check Token Expiry",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Token\": \"{{accessToken}}\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/has-token-expired",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["auth", "has-token-expired"]
+                        }
+                    }
+                },
+                {
+                    "name": "10. Get My Profile",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/getMe",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["auth", "getMe"]
+                        }
+                    }
+                },
+                {
+                    "name": "11. Update Profile",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "PUT",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"FirstName\": \"Ahmed\",\n  \"LastName\": \"Ali Updated\",\n  \"PhoneNumber\": \"07509876543\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/updateProfile",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["auth", "updateProfile"]
+                        }
+                    }
+                },
+                {
+                    "name": "12. Update Profile Picture",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "PUT",
+                        "header": [],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "profilePicture",
+                                    "type": "file",
+                                    "src": []
+                                }
+                            ]
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/updateProfilePicture",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["auth", "updateProfilePicture"]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Exhibition APIs",
+            "item": [
+                {
+                    "name": "1. Create Exhibition",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 201) {",
+                                    "    const response = pm.response.json();",
+                                    "    pm.collectionVariables.set('exhibitionId', response.data._id);",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "Name",
+                                    "value": "Tech Innovation Exhibition 2026",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "Description",
+                                    "value": "An exciting exhibition showcasing the latest innovations in technology and digital transformation",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "StartDate",
+                                    "value": "2026-03-01T09:00:00.000Z",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "EndDate",
+                                    "value": "2026-03-15T18:00:00.000Z",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "RegistrationStartDate",
+                                    "value": "2026-02-01T09:00:00.000Z",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "RegistrationEndDate",
+                                    "value": "2026-02-28T23:59:59.000Z",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "IsPrivate",
+                                    "value": "false",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "coverImage",
+                                    "type": "file",
+                                    "src": []
+                                }
+                            ]
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["exhibitions"]
+                        }
+                    }
+                },
+                {
+                    "name": "2. Get All Exhibitions",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions?page=1&limit=10&status=APPROVED&search=tech&sortBy=createdAt&order=desc",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["exhibitions"],
+                            "query": [
+                                {
+                                    "key": "page",
+                                    "value": "1"
+                                },
+                                {
+                                    "key": "limit",
+                                    "value": "10"
+                                },
+                                {
+                                    "key": "status",
+                                    "value": "APPROVED"
+                                },
+                                {
+                                    "key": "search",
+                                    "value": "tech"
+                                },
+                                {
+                                    "key": "sortBy",
+                                    "value": "createdAt"
+                                },
+                                {
+                                    "key": "order",
+                                    "value": "desc"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "3. Get Exhibition By ID",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["exhibitions", "{{exhibitionId}}"]
+                        }
+                    }
+                },
+                {
+                    "name": "4. Update Exhibition",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "PUT",
+                        "header": [],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "Name",
+                                    "value": "Tech Innovation Exhibition 2026 - Updated",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "Description",
+                                    "value": "Updated description for the exhibition",
+                                    "type": "text"
+                                }
+                            ]
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["exhibitions", "{{exhibitionId}}"]
+                        }
+                    }
+                },
+                {
+                    "name": "5. Delete Exhibition Image",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "DELETE",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"ImageUrl\": \"/assets/images/exhibitions/123/images/img-123.jpg\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/images",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "images"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "6. Delete Exhibition",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["exhibitions", "{{exhibitionId}}"]
+                        }
+                    }
+                },
+                {
+                    "name": "7. Check Exhibition Access",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"AccessCode\": \"SECRET123\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/check-access",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "check-access"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "8. Get My Exhibitions",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/my-exhibitions?page=1&limit=10",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["exhibitions", "my-exhibitions"],
+                            "query": [
+                                {
+                                    "key": "page",
+                                    "value": "1"
+                                },
+                                {
+                                    "key": "limit",
+                                    "value": "10"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "9. Add Member",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"UserName\": \"member_username\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/members",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "members"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "10. Get Members",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/members",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "members"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "11. Remove Member",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/members/member_username",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "members",
+                                "member_username"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "12. Add Admin",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"UserName\": \"admin_username\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/admins",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "admins"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "13. Get Admins",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/admins",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "admins"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "14. Remove Admin",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/admins/admin_username",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "admins",
+                                "admin_username"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "15. Get Pending Exhibitions (Platform Admin)",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/pending?page=1&limit=10",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["exhibitions", "pending"],
+                            "query": [
+                                {
+                                    "key": "page",
+                                    "value": "1"
+                                },
+                                {
+                                    "key": "limit",
+                                    "value": "10"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "16. Approve Exhibition (Platform Admin)",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "PUT",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/approve",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "approve"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "17. Reject Exhibition (Platform Admin)",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "PUT",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"RejectionReason\": \"Does not meet platform guidelines\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/reject",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "reject"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Project APIs",
+            "item": [
+                {
+                    "name": "1. Create Project",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 201) {",
+                                    "    const response = pm.response.json();",
+                                    "    pm.collectionVariables.set('projectId', response.data._id);",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "Title",
+                                    "value": "AI-Powered Smart Home System",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "Description",
+                                    "value": "An innovative smart home system powered by artificial intelligence that learns from user behavior and optimizes energy consumption",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "Category",
+                                    "value": "Artificial Intelligence",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "Tags",
+                                    "value": "[\"AI\", \"IoT\", \"Smart Home\", \"Energy\"]",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "ExternalLinks",
+                                    "value": "[{\"Title\": \"GitHub\", \"Url\": \"https://github.com/example/smart-home\"}, {\"Title\": \"Demo\", \"Url\": \"https://demo.smarthome.com\"}]",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "coverImage",
+                                    "type": "file",
+                                    "src": []
+                                }
+                            ]
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/projects",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "projects"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "2. Get Projects in Exhibition",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/projects?page=1&limit=10&category=AI&search=smart&sortBy=VoteCount&order=desc",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "projects"
+                            ],
+                            "query": [
+                                {
+                                    "key": "page",
+                                    "value": "1"
+                                },
+                                {
+                                    "key": "limit",
+                                    "value": "10"
+                                },
+                                {
+                                    "key": "category",
+                                    "value": "AI"
+                                },
+                                {
+                                    "key": "search",
+                                    "value": "smart"
+                                },
+                                {
+                                    "key": "sortBy",
+                                    "value": "VoteCount"
+                                },
+                                {
+                                    "key": "order",
+                                    "value": "desc"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "3. Get Project By ID",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/projects/{{projectId}}",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "projects",
+                                "{{projectId}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "4. Update Project",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "PUT",
+                        "header": [],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "Title",
+                                    "value": "AI-Powered Smart Home System v2.0",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "Description",
+                                    "value": "Updated description with new features",
+                                    "type": "text"
+                                }
+                            ]
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/projects/{{projectId}}",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "projects",
+                                "{{projectId}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "5. Delete Project",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/projects/{{projectId}}",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "projects",
+                                "{{projectId}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "6. Get My Projects",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/projects/my-projects?page=1&limit=10&status=APPROVED",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["projects", "my-projects"],
+                            "query": [
+                                {
+                                    "key": "page",
+                                    "value": "1"
+                                },
+                                {
+                                    "key": "limit",
+                                    "value": "10"
+                                },
+                                {
+                                    "key": "status",
+                                    "value": "APPROVED"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "7. Add Team Member",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"UserName\": \"team_member_username\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/projects/{{projectId}}/team",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "projects",
+                                "{{projectId}}",
+                                "team"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "8. Remove Team Member",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/projects/{{projectId}}/team/team_member_username",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "projects",
+                                "{{projectId}}",
+                                "team",
+                                "team_member_username"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "9. Approve Project (Exhibition Admin)",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "PUT",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/projects/{{projectId}}/approve",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "projects",
+                                "{{projectId}}",
+                                "approve"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "10. Reject Project (Exhibition Admin)",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "PUT",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"RejectionReason\": \"Project does not meet exhibition requirements\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/projects/{{projectId}}/reject",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "projects",
+                                "{{projectId}}",
+                                "reject"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Votes APIs",
+            "item": [
+                {
+                    "name": "1. Cast Vote",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/projects/{{projectId}}/votes/vote",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "projects",
+                                "{{projectId}}",
+                                "votes",
+                                "vote"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "2. Remove Vote",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/projects/{{projectId}}/votes/vote",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "projects",
+                                "{{projectId}}",
+                                "votes",
+                                "vote"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "3. Get Project Votes",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/projects/{{projectId}}/votes/votes",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "projects",
+                                "{{projectId}}",
+                                "votes",
+                                "votes"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Statistics APIs",
+            "item": [
+                {
+                    "name": "1. Get Exhibition Statistics",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/statistics",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "statistics"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "2. Get Project Statistics",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/exhibitions/{{exhibitionId}}/projects/{{projectId}}/statistics",
+                            "host": ["{{baseUrl}}"],
+                            "path": [
+                                "exhibitions",
+                                "{{exhibitionId}}",
+                                "projects",
+                                "{{projectId}}",
+                                "statistics"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "3. Get Platform Statistics (Admin)",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/statistics/platform",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["statistics", "platform"]
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

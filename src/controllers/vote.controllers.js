@@ -2,7 +2,7 @@ import asyncHandler from "express-async-handler";
 import Vote from "../models/Vote.js";
 import Project from "../models/Project.js";
 import Exhibition from "../models/Exhibition.js";
-import { CONSTANTS } from "../config/constants.js";
+import * as CONSTANTS from "../utils/constants.js";
 
 /**
  * @desc    Cast vote for a project
