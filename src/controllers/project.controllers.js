@@ -3,10 +3,7 @@ import Exhibition from "../models/Exhibition.js";
 import User from "../models/User.js";
 import * as CONSTANTS from "../utils/constants.js";
 import asyncHandler from "express-async-handler";
-import {
-    saveProjectCover,
-    saveProjectImages,
-} from "../utils/fileUpload.js";
+import { saveProjectCover, saveProjectImages } from "../utils/fileUpload.js";
 
 /**
  * @desc    Create new project in exhibition
@@ -62,6 +59,32 @@ export const createProject = asyncHandler(async (req, res) => {
         });
     }
 
+    // Parse JSON strings if needed
+    let parsedTags = Tags || [];
+    let parsedExternalLinks = ExternalLinks || [];
+
+    if (typeof Tags === "string") {
+        try {
+            parsedTags = JSON.parse(Tags);
+        } catch (error) {
+            return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                success: false,
+                message: "Invalid Tags format",
+            });
+        }
+    }
+
+    if (typeof ExternalLinks === "string") {
+        try {
+            parsedExternalLinks = JSON.parse(ExternalLinks);
+        } catch (error) {
+            return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                success: false,
+                message: "Invalid ExternalLinks format",
+            });
+        }
+    }
+
     // Create project document
     const project = await Project.create({
         Title,
@@ -69,8 +92,8 @@ export const createProject = asyncHandler(async (req, res) => {
         Exhibition: exhibitionId,
         Owner: userId,
         Category,
-        Tags: Tags || [],
-        ExternalLinks: ExternalLinks || [],
+        Tags: parsedTags,
+        ExternalLinks: parsedExternalLinks,
     });
 
     // Save uploaded images to project-specific folder
@@ -80,7 +103,7 @@ export const createProject = asyncHandler(async (req, res) => {
             const coverPath = await saveProjectCover(
                 req.files.coverImage[0],
                 exhibitionId,
-                project._id.toString()
+                project._id.toString(),
             );
             if (coverPath) {
                 project.CoverImage = coverPath;
@@ -92,7 +115,7 @@ export const createProject = asyncHandler(async (req, res) => {
             const imagePaths = await saveProjectImages(
                 req.files.images,
                 exhibitionId,
-                project._id.toString()
+                project._id.toString(),
             );
             if (imagePaths.length > 0) {
                 project.Images = imagePaths;
@@ -125,7 +148,6 @@ export const createProject = asyncHandler(async (req, res) => {
  * @access  Public
  */
 export const getProjects = asyncHandler(async (req, res) => {
-    const { exhibitionId } = req.params;
     const {
         page = 1,
         limit = CONSTANTS.PAGINATION.DEFAULT_LIMIT,
@@ -135,18 +157,8 @@ export const getProjects = asyncHandler(async (req, res) => {
         order = "desc",
     } = req.query;
 
-    // Check if exhibition exists
-    const exhibition = await Exhibition.findById(exhibitionId);
-    if (!exhibition) {
-        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
-            success: false,
-            message: "Exhibition not found",
-        });
-    }
-
     // Build query - only approved and active projects
     const query = {
-        Exhibition: exhibitionId,
         Status: CONSTANTS.PROJECT_STATUS.APPROVED,
         IsActive: true,
     };
@@ -285,7 +297,7 @@ export const updateProject = asyncHandler(async (req, res) => {
             const coverPath = await saveProjectCover(
                 req.files.coverImage[0],
                 project.Exhibition.toString(),
-                projectId
+                projectId,
             );
             if (coverPath) {
                 project.CoverImage = coverPath;
@@ -297,7 +309,7 @@ export const updateProject = asyncHandler(async (req, res) => {
             const imagePaths = await saveProjectImages(
                 req.files.images,
                 project.Exhibition.toString(),
-                projectId
+                projectId,
             );
             if (imagePaths.length > 0) {
                 // Add new images to existing ones (up to limit)

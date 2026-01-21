@@ -91,7 +91,7 @@ export const createExhibition = asyncHandler(async (req, res) => {
     }
 
     // Validate access code for private exhibitions
-    if (IsPrivate && !AccessCode) {
+    if (IsPrivate === "true" && !AccessCode) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Access code is required for private exhibitions",
@@ -106,8 +106,8 @@ export const createExhibition = asyncHandler(async (req, res) => {
         EndDate: endDate,
         RegistrationStartDate: regStartDate,
         RegistrationEndDate: regEndDate,
-        IsPrivate: Boolean(IsPrivate) || false,
-        AccessCode: Boolean(IsPrivate) ? AccessCode : null,
+        IsPrivate: IsPrivate === "true" || false,
+        AccessCode: IsPrivate === "true" ? AccessCode : null,
         Owner: userId,
         Status: CONSTANTS.EXHIBITION_STATUS.PENDING,
     });

@@ -97,6 +97,7 @@ export const registerUser = asyncHandler(async (req, res) => {
         Role: isFirstUser
             ? CONSTANTS.USER_ROLES.PLATFORM_OWNER
             : CONSTANTS.USER_ROLES.USER, // First user becomes owner
+        EmailConfirmed: isFirstUser, // First user auto-confirmed
     });
 
     // Generate confirmation code
@@ -615,7 +616,7 @@ export const getMe = asyncHandler(async (req, res) => {
  * @access  Private
  */
 export const updateProfile = asyncHandler(async (req, res) => {
-    const userId = req.user._id;
+    const userId = req.user.userId || req.user._id;
     const { FirstName, LastName, UserName, PhoneNumber } = req.body;
 
     // Find user without sensitive fields
@@ -662,7 +663,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
  * @access  Private
  */
 export const updateProfilePicture = asyncHandler(async (req, res) => {
-    const userId = req.user._id;
+    const userId = req.user.userId || req.user._id;
 
     // Check if file was uploaded
     if (!req.file) {

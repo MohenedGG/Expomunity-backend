@@ -50,7 +50,7 @@ export const protect = asyncHandler(async (req, res, next) => {
 
             // Fetch user from database (excluding sensitive fields)
             const user = await User.findById(decoded.userId).select(
-                "-Password -ConfirmCode -ResetCode"
+                "-Password -ConfirmCode -ResetCode",
             );
 
             if (!user) {
@@ -71,9 +71,11 @@ export const protect = asyncHandler(async (req, res, next) => {
             // Attach user to request object
             req.user = {
                 userId: user._id,
+                _id: user._id,
                 email: user.Email,
                 userName: user.UserName,
                 role: user.Role,
+                Role: user.Role,
                 firstName: user.FirstName,
                 lastName: user.LastName,
             };

@@ -72,6 +72,10 @@ export const castVote = asyncHandler(async (req, res) => {
     // Get updated vote count
     const voteCount = await Vote.getVoteCount(projectId);
 
+    // Update project's vote count (denormalization for performance)
+    project.VoteCount = voteCount;
+    await project.save();
+
     res.status(201).json({
         success: true,
         message: "Vote cast successfully",
@@ -129,6 +133,10 @@ export const removeVote = asyncHandler(async (req, res) => {
     // Get updated vote count
     const voteCount = await Vote.getVoteCount(projectId);
 
+    // Update project's vote count (denormalization for performance)
+    project.VoteCount = voteCount;
+    await project.save();
+    
     res.status(200).json({
         success: true,
         message: "Vote removed successfully",

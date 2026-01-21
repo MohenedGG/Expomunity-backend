@@ -223,31 +223,25 @@ projectSchema.methods.removeTeamMember = function (userId) {
 /**
  * Pre-save middleware to limit team members
  */
-projectSchema.pre("save", function (next) {
+projectSchema.pre("save", function () {
     // Limit team members
     if (this.TeamMembers.length > CONSTANTS.PROJECT_LIMITS.MAX_TEAM_MEMBERS) {
-        next(
-            new Error(
-                `Project cannot have more than ${CONSTANTS.PROJECT_LIMITS.MAX_TEAM_MEMBERS} team members`,
-            ),
+        throw new Error(
+            `Project cannot have more than ${CONSTANTS.PROJECT_LIMITS.MAX_TEAM_MEMBERS} team members`,
         );
     }
 
     // Limit tags
     if (this.Tags.length > CONSTANTS.PROJECT_LIMITS.MAX_TAGS) {
-        next(
-            new Error(
-                `Project cannot have more than ${CONSTANTS.PROJECT_LIMITS.MAX_TAGS} tags`,
-            ),
+        throw new Error(
+            `Project cannot have more than ${CONSTANTS.PROJECT_LIMITS.MAX_TAGS} tags`,
         );
     }
 
     // Limit images
     if (this.Images.length > CONSTANTS.PROJECT_LIMITS.MAX_IMAGES) {
-        next(
-            new Error(
-                `Project cannot have more than ${CONSTANTS.PROJECT_LIMITS.MAX_IMAGES} images`,
-            ),
+        throw new Error(
+            `Project cannot have more than ${CONSTANTS.PROJECT_LIMITS.MAX_IMAGES} images`,
         );
     }
 
@@ -255,14 +249,10 @@ projectSchema.pre("save", function (next) {
     if (
         this.ExternalLinks.length > CONSTANTS.PROJECT_LIMITS.MAX_EXTERNAL_LINKS
     ) {
-        next(
-            new Error(
-                `Project cannot have more than ${CONSTANTS.PROJECT_LIMITS.MAX_EXTERNAL_LINKS} external links`,
-            ),
+        throw new Error(
+            `Project cannot have more than ${CONSTANTS.PROJECT_LIMITS.MAX_EXTERNAL_LINKS} external links`,
         );
     }
-
-    next();
 });
 
 const Project = mongoose.model("Project", projectSchema);
