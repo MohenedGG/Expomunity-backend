@@ -21,24 +21,24 @@ import env from "../config/env.js";
  */
 export const createExhibition = asyncHandler(async (req, res) => {
     const {
-        Name,
-        Description,
-        StartDate,
-        EndDate,
-        RegistrationStartDate,
-        RegistrationEndDate,
-        IsPrivate,
-        AccessCode,
+        name,
+        description,
+        startDate,
+        endDate,
+        registrationStartDate,
+        registrationEndDate,
+        isPrivate,
+        accessCode,
     } = req.body;
 
     // Check required fields
     if (
-        !Name ||
-        !Description ||
-        !StartDate ||
-        !EndDate ||
-        !RegistrationStartDate ||
-        !RegistrationEndDate
+        !name ||
+        !description ||
+        !startDate ||
+        !endDate ||
+        !registrationStartDate ||
+        !registrationEndDate
     ) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
@@ -51,14 +51,14 @@ export const createExhibition = asyncHandler(async (req, res) => {
     const userId = req.user?.userId || req.user?._id;
 
     // Validate dates
-    const startDate = new Date(StartDate);
-    const endDate = new Date(EndDate);
-    const regStartDate = new Date(RegistrationStartDate);
-    const regEndDate = new Date(RegistrationEndDate);
+    const startDateParsed = new Date(startDate);
+    const endDateParsed = new Date(endDate);
+    const regStartDate = new Date(registrationStartDate);
+    const regEndDate = new Date(registrationEndDate);
     const now = new Date();
 
     // Check if exhibition start date is in the future
-    if (startDate < now) {
+    if (startDateParsed < now) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Exhibition start date cannot be in the past",
@@ -67,7 +67,7 @@ export const createExhibition = asyncHandler(async (req, res) => {
     }
 
     // Check if exhibition end date is after start date
-    if (endDate <= startDate) {
+    if (endDateParsed <= startDateParsed) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Exhibition end date must be after start date",
@@ -87,7 +87,7 @@ export const createExhibition = asyncHandler(async (req, res) => {
     }
 
     // Check if registration ends before or at exhibition start
-    if (regEndDate > startDate) {
+    if (regEndDate > startDateParsed) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message:
@@ -97,7 +97,7 @@ export const createExhibition = asyncHandler(async (req, res) => {
     }
 
     // Validate access code for private exhibitions
-    if (IsPrivate === "true" && !AccessCode) {
+    if (isPrivate === "true" && !accessCode) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Access code is required for private exhibitions",
@@ -107,16 +107,16 @@ export const createExhibition = asyncHandler(async (req, res) => {
 
     // Create new exhibition
     const exhibition = new Exhibition({
-        Name,
-        Description,
-        StartDate: startDate,
-        EndDate: endDate,
-        RegistrationStartDate: regStartDate,
-        RegistrationEndDate: regEndDate,
-        IsPrivate: IsPrivate === "true" || false,
-        AccessCode: IsPrivate === "true" ? AccessCode : null,
-        Owner: userId,
-        Status: CONSTANTS.EXHIBITION_STATUS.PENDING,
+        name,
+        description,
+        startDate: startDateParsed,
+        endDate: endDateParsed,
+        registrationStartDate: regStartDate,
+        registrationEndDate: regEndDate,
+        isPrivate: isPrivate === "true" || false,
+        accessCode: isPrivate === "true" ? accessCode : null,
+        owner: userId,
+        status: CONSTANTS.EXHIBITION_STATUS.PENDING,
     });
 
     await exhibition.save();
@@ -130,7 +130,7 @@ export const createExhibition = asyncHandler(async (req, res) => {
                 exhibition._id.toString(),
             );
             if (coverPath) {
-                exhibition.CoverImage = coverPath;
+                exhibition.coverImage = coverPath;
             }
         }
 
@@ -141,7 +141,7 @@ export const createExhibition = asyncHandler(async (req, res) => {
                 exhibition._id.toString(),
             );
             if (imagePaths.length > 0) {
-                exhibition.Images = imagePaths;
+                exhibition.images = imagePaths;
             }
         }
 
@@ -155,7 +155,7 @@ export const createExhibition = asyncHandler(async (req, res) => {
     }
 
     // Populate owner information
-    await exhibition.populate("Owner", "FirstName LastName UserName Email");
+    await exhibition.populate("owner", "firstName lastName userName email");
 
     return res.status(CONSTANTS.HTTP_STATUS.CREATED).json({
         success: true,
@@ -165,21 +165,21 @@ export const createExhibition = asyncHandler(async (req, res) => {
         data: {
             exhibition: {
                 id: exhibition._id,
-                name: exhibition.Name,
-                description: exhibition.Description,
-                coverImage: exhibition.CoverImage,
-                images: exhibition.Images,
-                startDate: exhibition.StartDate,
-                endDate: exhibition.EndDate,
-                registrationStartDate: exhibition.RegistrationStartDate,
-                registrationEndDate: exhibition.RegistrationEndDate,
-                isPrivate: exhibition.IsPrivate,
-                status: exhibition.Status,
+                name: exhibition.name,
+                description: exhibition.description,
+                coverImage: exhibition.coverImage,
+                images: exhibition.images,
+                startDate: exhibition.startDate,
+                endDate: exhibition.endDate,
+                registrationStartDate: exhibition.registrationStartDate,
+                registrationEndDate: exhibition.registrationEndDate,
+                isPrivate: exhibition.isPrivate,
+                status: exhibition.status,
                 owner: {
-                    id: exhibition.Owner._id,
-                    name: `${exhibition.Owner.FirstName} ${exhibition.Owner.LastName}`,
-                    userName: exhibition.Owner.UserName,
-                    email: exhibition.Owner.Email,
+                    id: exhibition.owner._id,
+                    name: `${exhibition.owner.firstName} ${exhibition.owner.lastName}`,
+                    userName: exhibition.owner.userName,
+                    email: exhibition.owner.email,
                 },
                 createdAt: exhibition.createdAt,
             },
@@ -194,7 +194,7 @@ export const createExhibition = asyncHandler(async (req, res) => {
  * @returns {Object} List of exhibitions with pagination info
  */
 export const getExhibitions = asyncHandler(async (req, res) => {
-    const {
+    let {
         page = CONSTANTS.PAGINATION.DEFAULT_PAGE,
         limit = CONSTANTS.PAGINATION.DEFAULT_LIMIT,
         search,
@@ -202,33 +202,34 @@ export const getExhibitions = asyncHandler(async (req, res) => {
     } = req.query;
 
     // Build query
-    const query = {};
+    let query = {};
 
     // Only show APPROVED and PUBLIC exhibitions
-    query.Status = CONSTANTS.EXHIBITION_STATUS.APPROVED;
-    query.IsPrivate = false;
+    query.status = CONSTANTS.EXHIBITION_STATUS.APPROVED;
+    query.isPrivate = false;
 
     // Filter by active status
     if (isActive !== undefined) {
-        query.IsActive = isActive === "true";
+        query.isActive = isActive === "true";
     }
 
     // Search by name or description
     if (search) {
         query.$or = [
-            { Name: { $regex: search, $options: "i" } },
-            { Description: { $regex: search, $options: "i" } },
+            { name: { $regex: search, $options: "i" } },
+            { description: { $regex: search, $options: "i" } },
         ];
     }
 
     // Calculate pagination
-    const pageNum = parseInt(page);
-    const limitNum = Math.min(parseInt(limit), CONSTANTS.PAGINATION.MAX_LIMIT);
-    const skip = (pageNum - 1) * limitNum;
+    page = parseInt(page);
+    limit = parseInt(limit);
+    const limitNum = Math.min(limit, CONSTANTS.PAGINATION.MAX_LIMIT);
+    const skip = (page - 1) * limitNum;
 
     // Get exhibitions with pagination
     const exhibitions = await Exhibition.find(query)
-        .populate("Owner", "FirstName LastName UserName")
+        .populate("owner", "firstName lastName userName")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limitNum);
@@ -241,32 +242,32 @@ export const getExhibitions = asyncHandler(async (req, res) => {
         data: {
             exhibitions: exhibitions.map((ex) => ({
                 id: ex._id,
-                name: ex.Name,
-                description: ex.Description,
-                coverImage: ex.CoverImage,
-                startDate: ex.StartDate,
-                endDate: ex.EndDate,
-                registrationStartDate: ex.RegistrationStartDate,
-                registrationEndDate: ex.RegistrationEndDate,
-                isPrivate: ex.IsPrivate,
-                status: ex.Status,
+                name: ex.name,
+                description: ex.description,
+                coverImage: ex.coverImage,
+                startDate: ex.startDate,
+                endDate: ex.endDate,
+                registrationStartDate: ex.registrationStartDate,
+                registrationEndDate: ex.registrationEndDate,
+                isPrivate: ex.isPrivate,
+                status: ex.status,
                 owner: {
-                    id: ex.Owner._id,
-                    name: `${ex.Owner.FirstName} ${ex.Owner.LastName}`,
-                    userName: ex.Owner.UserName,
+                    id: ex.owner._id,
+                    name: `${ex.owner.firstName} ${ex.owner.lastName}`,
+                    userName: ex.owner.userName,
                 },
-                viewCount: ex.ViewCount,
+                viewCount: ex.viewCount,
                 isExhibitionActive: ex.isExhibitionActive(),
                 isRegistrationOpen: ex.isRegistrationOpen(),
                 createdAt: ex.createdAt,
             })),
             pagination: {
-                currentPage: pageNum,
+                currentPage: page,
                 totalPages: Math.ceil(total / limitNum),
                 totalItems: total,
                 itemsPerPage: limitNum,
-                hasNextPage: pageNum < Math.ceil(total / limitNum),
-                hasPreviousPage: pageNum > 1,
+                hasNextPage: page < Math.ceil(total / limitNum),
+                hasPreviousPage: page > 1,
             },
         },
     });
@@ -283,8 +284,8 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
 
     // Find exhibition and populate owner
     const exhibition = await Exhibition.findById(id).populate(
-        "Owner",
-        "FirstName LastName UserName Email ProfilePicture",
+        "owner",
+        "firstName lastName userName email profilePicture",
     );
 
     if (!exhibition) {
@@ -296,7 +297,7 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
     }
 
     // Check if exhibition is approved
-    if (exhibition.Status !== CONSTANTS.EXHIBITION_STATUS.APPROVED) {
+    if (exhibition.status !== CONSTANTS.EXHIBITION_STATUS.APPROVED) {
         // Get user ID if authenticated
         if (req.headers.authorization) {
             const userId = jwt.verify(
@@ -316,9 +317,12 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
     }
 
     // Check if exhibition is private
-    if (exhibition.IsPrivate) {
+    if (exhibition.isPrivate) {
         // Get user ID if authenticated
-        const userId = req.user?.userId || req.user?._id;
+        const token = req.headers.authorization?.split(" ")[1];
+        const userId = token
+            ? jwt.verify(token, env.ACCESS_SECRET_KEY).userId
+            : null;
 
         // Check if user is owner, admin, or member
         if (
@@ -336,7 +340,7 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
     }
 
     // Increment view count
-    exhibition.ViewCount += 1;
+    exhibition.viewCount += 1;
     await exhibition.save();
 
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
@@ -344,25 +348,25 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
         data: {
             exhibition: {
                 id: exhibition._id,
-                name: exhibition.Name,
-                description: exhibition.Description,
-                coverImage: exhibition.CoverImage,
-                images: exhibition.Images,
-                startDate: exhibition.StartDate,
-                endDate: exhibition.EndDate,
-                registrationStartDate: exhibition.RegistrationStartDate,
-                registrationEndDate: exhibition.RegistrationEndDate,
-                isPrivate: exhibition.IsPrivate,
+                name: exhibition.name,
+                description: exhibition.description,
+                coverImage: exhibition.coverImage,
+                images: exhibition.images,
+                startDate: exhibition.startDate,
+                endDate: exhibition.endDate,
+                registrationStartDate: exhibition.registrationStartDate,
+                registrationEndDate: exhibition.registrationEndDate,
+                isPrivate: exhibition.isPrivate,
                 owner: {
-                    id: exhibition.Owner._id,
-                    name: `${exhibition.Owner.FirstName} ${exhibition.Owner.LastName}`,
-                    userName: exhibition.Owner.UserName,
-                    email: exhibition.Owner.Email,
-                    profilePicture: exhibition.Owner.ProfilePicture,
+                    id: exhibition.owner._id,
+                    name: `${exhibition.owner.firstName} ${exhibition.owner.lastName}`,
+                    userName: exhibition.owner.userName,
+                    email: exhibition.owner.email,
+                    profilePicture: exhibition.owner.profilePicture,
                 },
-                viewCount: exhibition.ViewCount,
-                memberCount: exhibition.Members.length,
-                adminCount: exhibition.Admins.length,
+                viewCount: exhibition.viewCount,
+                memberCount: exhibition.members.length,
+                adminCount: exhibition.admins.length,
                 isExhibitionActive: exhibition.isExhibitionActive(),
                 isRegistrationOpen: exhibition.isRegistrationOpen(),
                 createdAt: exhibition.createdAt,
@@ -381,14 +385,14 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
 export const updateExhibition = asyncHandler(async (req, res) => {
     const { id } = req.params;
     const {
-        Name,
-        Description,
-        StartDate,
-        EndDate,
-        RegistrationStartDate,
-        RegistrationEndDate,
-        IsPrivate,
-        AccessCode,
+        name,
+        description,
+        startDate,
+        endDate,
+        registrationStartDate,
+        registrationEndDate,
+        isPrivate,
+        accessCode,
     } = req.body;
 
     // Get authenticated user ID
@@ -416,20 +420,20 @@ export const updateExhibition = asyncHandler(async (req, res) => {
     }
 
     // Validate dates if provided
-    if (StartDate || EndDate || RegistrationStartDate || RegistrationEndDate) {
-        const startDate = StartDate
-            ? new Date(StartDate)
-            : exhibition.StartDate;
-        const endDate = EndDate ? new Date(EndDate) : exhibition.EndDate;
-        const regStartDate = RegistrationStartDate
-            ? new Date(RegistrationStartDate)
-            : exhibition.RegistrationStartDate;
-        const regEndDate = RegistrationEndDate
-            ? new Date(RegistrationEndDate)
-            : exhibition.RegistrationEndDate;
+    if (startDate || endDate || registrationStartDate || registrationEndDate) {
+        const startDateValue = startDate
+            ? new Date(startDate)
+            : exhibition.startDate;
+        const endDateValue = endDate ? new Date(endDate) : exhibition.endDate;
+        const regStartDate = registrationStartDate
+            ? new Date(registrationStartDate)
+            : exhibition.registrationStartDate;
+        const regEndDate = registrationEndDate
+            ? new Date(registrationEndDate)
+            : exhibition.registrationEndDate;
 
         // Validate exhibition dates
-        if (endDate <= startDate) {
+        if (endDateValue <= startDateValue) {
             return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                 success: false,
                 message: "Exhibition end date must be after start date",
@@ -449,7 +453,7 @@ export const updateExhibition = asyncHandler(async (req, res) => {
         }
 
         // Validate registration ends before exhibition starts
-        if (regEndDate > startDate) {
+        if (regEndDate > startDateValue) {
             return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                 success: false,
                 message:
@@ -459,29 +463,29 @@ export const updateExhibition = asyncHandler(async (req, res) => {
         }
 
         // Update dates
-        if (StartDate) exhibition.StartDate = startDate;
-        if (EndDate) exhibition.EndDate = endDate;
-        if (RegistrationStartDate)
-            exhibition.RegistrationStartDate = regStartDate;
-        if (RegistrationEndDate) exhibition.RegistrationEndDate = regEndDate;
+        if (startDate) exhibition.startDate = startDateValue;
+        if (endDate) exhibition.endDate = endDateValue;
+        if (registrationStartDate)
+            exhibition.registrationStartDate = regStartDate;
+        if (registrationEndDate) exhibition.registrationEndDate = regEndDate;
     }
 
     // Update basic fields
-    if (Name) exhibition.Name = Name;
-    if (Description) exhibition.Description = Description;
+    if (name) exhibition.name = name;
+    if (description) exhibition.description = description;
 
     // Update privacy settings
-    if (IsPrivate !== undefined) {
-        exhibition.IsPrivate = IsPrivate;
-        if (IsPrivate && !AccessCode && !exhibition.AccessCode) {
+    if (isPrivate !== undefined) {
+        exhibition.isPrivate = isPrivate;
+        if (isPrivate && !accessCode && !exhibition.accessCode) {
             return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                 success: false,
                 message: "Access code is required for private exhibitions",
                 messageAr: "رمز الوصول مطلوب للمعارض الخاصة",
             });
         }
-        if (AccessCode) exhibition.AccessCode = AccessCode;
-        if (!IsPrivate) exhibition.AccessCode = null;
+        if (accessCode) exhibition.accessCode = accessCode;
+        if (!isPrivate) exhibition.accessCode = null;
     }
 
     // Handle uploaded images
@@ -493,7 +497,7 @@ export const updateExhibition = asyncHandler(async (req, res) => {
                 exhibition._id.toString(),
             );
             if (coverPath) {
-                exhibition.CoverImage = coverPath;
+                exhibition.coverImage = coverPath;
             }
         }
 
@@ -505,7 +509,7 @@ export const updateExhibition = asyncHandler(async (req, res) => {
             );
             if (imagePaths.length > 0) {
                 // Add new images to existing ones
-                exhibition.Images = [...exhibition.Images, ...imagePaths];
+                exhibition.images = [...exhibition.images, ...imagePaths];
             }
         }
     }
@@ -514,8 +518,8 @@ export const updateExhibition = asyncHandler(async (req, res) => {
 
     // Populate owner information
     await exhibition.populate(
-        "Owner",
-        "FirstName LastName UserName ProfilePicture",
+        "owner",
+        "firstName lastName userName profilePicture",
     );
 
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
@@ -525,21 +529,21 @@ export const updateExhibition = asyncHandler(async (req, res) => {
         data: {
             exhibition: {
                 id: exhibition._id,
-                name: exhibition.Name,
-                description: exhibition.Description,
-                coverImage: exhibition.CoverImage,
-                images: exhibition.Images,
-                startDate: exhibition.StartDate,
-                endDate: exhibition.EndDate,
-                registrationStartDate: exhibition.RegistrationStartDate,
-                registrationEndDate: exhibition.RegistrationEndDate,
-                isPrivate: exhibition.IsPrivate,
-                status: exhibition.Status,
+                name: exhibition.name,
+                description: exhibition.description,
+                coverImage: exhibition.coverImage,
+                images: exhibition.images,
+                startDate: exhibition.startDate,
+                endDate: exhibition.endDate,
+                registrationStartDate: exhibition.registrationStartDate,
+                registrationEndDate: exhibition.registrationEndDate,
+                isPrivate: exhibition.isPrivate,
+                status: exhibition.status,
                 owner: {
-                    id: exhibition.Owner._id,
-                    name: `${exhibition.Owner.FirstName} ${exhibition.Owner.LastName}`,
-                    userName: exhibition.Owner.UserName,
-                    profilePicture: exhibition.Owner.ProfilePicture,
+                    id: exhibition.owner._id,
+                    name: `${exhibition.owner.firstName} ${exhibition.owner.lastName}`,
+                    userName: exhibition.owner.userName,
+                    profilePicture: exhibition.owner.profilePicture,
                 },
                 updatedAt: exhibition.updatedAt,
             },
@@ -554,7 +558,7 @@ export const updateExhibition = asyncHandler(async (req, res) => {
  */
 export const deleteExhibitionImage = asyncHandler(async (req, res) => {
     const { id, imageUrl } = req.params;
-    const userId = req.user._id;
+    const userId = req.user?._id || req.user?.userId;
 
     // Validate exhibition ID
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -588,7 +592,7 @@ export const deleteExhibitionImage = asyncHandler(async (req, res) => {
     const decodedImageUrl = decodeURIComponent(imageUrl);
 
     // Check if image exists in gallery
-    if (!exhibition.Images.includes(decodedImageUrl)) {
+    if (!exhibition.images.includes(decodedImageUrl)) {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Image not found in exhibition gallery",
@@ -597,7 +601,7 @@ export const deleteExhibitionImage = asyncHandler(async (req, res) => {
     }
 
     // Cannot delete if it's the last image and no cover image
-    if (exhibition.Images.length === 1 && !exhibition.CoverImage) {
+    if (exhibition.images.length === 1 && !exhibition.coverImage) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message:
@@ -611,7 +615,7 @@ export const deleteExhibitionImage = asyncHandler(async (req, res) => {
     await deleteFile(decodedImageUrl);
 
     // Remove image from array
-    exhibition.Images = exhibition.Images.filter(
+    exhibition.images = exhibition.images.filter(
         (img) => img !== decodedImageUrl,
     );
 
@@ -624,8 +628,8 @@ export const deleteExhibitionImage = asyncHandler(async (req, res) => {
         data: {
             exhibition: {
                 id: exhibition._id,
-                images: exhibition.Images,
-                totalImages: exhibition.Images.length,
+                images: exhibition.images,
+                totalImages: exhibition.images.length,
             },
         },
     });
@@ -672,14 +676,14 @@ export const deleteExhibition = asyncHandler(async (req, res) => {
     const imagesToDelete = [];
 
     if (
-        exhibition.CoverImage &&
-        exhibition.CoverImage !== CONSTANTS.DEFAULT_IMAGES.EXHIBITION_COVER
+        exhibition.coverImage &&
+        exhibition.coverImage !== CONSTANTS.DEFAULT_IMAGES.EXHIBITION_COVER
     ) {
-        imagesToDelete.push(exhibition.CoverImage);
+        imagesToDelete.push(exhibition.coverImage);
     }
 
-    if (exhibition.Images && exhibition.Images.length > 0) {
-        imagesToDelete.push(...exhibition.Images);
+    if (exhibition.images && exhibition.images.length > 0) {
+        imagesToDelete.push(...exhibition.images);
     }
 
     // Delete all physical files
@@ -697,7 +701,7 @@ export const deleteExhibition = asyncHandler(async (req, res) => {
         data: {
             deletedExhibition: {
                 id: exhibition._id,
-                name: exhibition.Name,
+                name: exhibition.name,
             },
         },
     });
@@ -723,9 +727,9 @@ export const checkExhibitionAccess = asyncHandler(async (req, res) => {
 
     // Find exhibition by access code
     const exhibition = await Exhibition.findOne({
-        AccessCode: accessCode,
-        IsPrivate: true,
-    }).populate("Owner", "FirstName LastName UserName ProfilePicture");
+        accessCode: accessCode,
+        isPrivate: true,
+    }).populate("owner", "firstName lastName userName profilePicture");
 
     if (!exhibition) {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
@@ -736,7 +740,7 @@ export const checkExhibitionAccess = asyncHandler(async (req, res) => {
     }
 
     // Check if exhibition is approved
-    if (exhibition.Status !== CONSTANTS.EXHIBITION_STATUS.APPROVED) {
+    if (exhibition.status !== CONSTANTS.EXHIBITION_STATUS.APPROVED) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "This exhibition is not available yet",
@@ -776,20 +780,20 @@ export const checkExhibitionAccess = asyncHandler(async (req, res) => {
         data: {
             exhibition: {
                 id: exhibition._id,
-                name: exhibition.Name,
-                description: exhibition.Description,
-                coverImage: exhibition.CoverImage,
-                startDate: exhibition.StartDate,
-                endDate: exhibition.EndDate,
+                name: exhibition.name,
+                description: exhibition.description,
+                coverImage: exhibition.coverImage,
+                startDate: exhibition.startDate,
+                endDate: exhibition.endDate,
                 owner: {
-                    id: exhibition.Owner._id,
-                    name: `${exhibition.Owner.FirstName} ${exhibition.Owner.LastName}`,
-                    userName: exhibition.Owner.UserName,
-                    profilePicture: exhibition.Owner.ProfilePicture,
+                    id: exhibition.owner._id,
+                    name: `${exhibition.owner.firstName} ${exhibition.owner.lastName}`,
+                    userName: exhibition.owner.userName,
+                    profilePicture: exhibition.owner.profilePicture,
                 },
                 userRole,
-                memberCount: exhibition.Members.length,
-                adminCount: exhibition.Admins.length,
+                memberCount: exhibition.members.length,
+                adminCount: exhibition.admins.length,
                 isExhibitionActive: exhibition.isExhibitionActive(),
                 isRegistrationOpen: exhibition.isRegistrationOpen(),
             },
@@ -804,8 +808,8 @@ export const checkExhibitionAccess = asyncHandler(async (req, res) => {
  */
 export const addMemberByUsername = asyncHandler(async (req, res) => {
     const { id } = req.params;
-    const { username } = req.body;
-    const userId = req.user._id;
+    const { userName } = req.body;
+    const userId = req.user?.userId || req.user?._id;
 
     // Validate exhibition ID
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -817,7 +821,7 @@ export const addMemberByUsername = asyncHandler(async (req, res) => {
     }
 
     // Validate username
-    if (!username) {
+    if (!userName) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Username is required",
@@ -845,15 +849,15 @@ export const addMemberByUsername = asyncHandler(async (req, res) => {
     }
 
     // Find user by username
-    const memberUser = await User.findOne({ UserName: username }).select(
-        "_id FirstName LastName UserName Email ProfilePicture",
+    const memberUser = await User.findOne({ userName: userName }).select(
+        "_id firstName lastName userName email profilePicture",
     );
 
     if (!memberUser) {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
-            message: `User with username '${username}' not found`,
-            messageAr: `المستخدم بالاسم '${username}' غير موجود`,
+            message: `User with username '${userName}' not found`,
+            messageAr: `المستخدم بالاسم '${userName}' غير موجود`,
         });
     }
 
@@ -895,15 +899,15 @@ export const addMemberByUsername = asyncHandler(async (req, res) => {
         data: {
             member: {
                 id: memberUser._id,
-                name: `${memberUser.FirstName} ${memberUser.LastName}`,
-                userName: memberUser.UserName,
-                email: memberUser.Email,
-                profilePicture: memberUser.ProfilePicture,
+                name: `${memberUser.firstName} ${memberUser.lastName}`,
+                userName: memberUser.userName,
+                email: memberUser.email,
+                profilePicture: memberUser.profilePicture,
             },
             exhibition: {
                 id: exhibition._id,
-                name: exhibition.Name,
-                memberCount: exhibition.Members.length,
+                name: exhibition.name,
+                memberCount: exhibition.members.length,
             },
         },
     });
@@ -915,8 +919,8 @@ export const addMemberByUsername = asyncHandler(async (req, res) => {
  * @access  Private (Owner or Admin)
  */
 export const removeMember = asyncHandler(async (req, res) => {
-    const { id, username } = req.params;
-    const userId = req.user._id;
+    const { id, userName } = req.params;
+    const userId = req.user?.userId || req.user?._id;
 
     // Validate exhibition ID
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -928,7 +932,7 @@ export const removeMember = asyncHandler(async (req, res) => {
     }
 
     // Validate username
-    if (!username) {
+    if (!userName) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Username is required",
@@ -956,13 +960,13 @@ export const removeMember = asyncHandler(async (req, res) => {
     }
 
     // Find user by username
-    const memberToRemove = await User.findOne({ UserName: username });
+    const memberToRemove = await User.findOne({ userName: userName });
 
     if (!memberToRemove) {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
-            message: `User with username '${username}' not found`,
-            messageAr: `المستخدم بالاسم '${username}' غير موجود`,
+            message: `User with username '${userName}' not found`,
+            messageAr: `المستخدم بالاسم '${userName}' غير موجود`,
         });
     }
 
@@ -986,8 +990,8 @@ export const removeMember = asyncHandler(async (req, res) => {
         data: {
             exhibition: {
                 id: exhibition._id,
-                name: exhibition.Name,
-                memberCount: exhibition.Members.length,
+                name: exhibition.name,
+                memberCount: exhibition.members.length,
             },
         },
     });
@@ -1000,7 +1004,7 @@ export const removeMember = asyncHandler(async (req, res) => {
  */
 export const addAdmin = asyncHandler(async (req, res) => {
     const { id } = req.params;
-    const { username } = req.body;
+    const { userName } = req.body;
     const userId = req.user._id;
 
     // Validate exhibition ID
@@ -1013,7 +1017,7 @@ export const addAdmin = asyncHandler(async (req, res) => {
     }
 
     // Validate username
-    if (!username) {
+    if (!userName) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Username is required",
@@ -1041,15 +1045,15 @@ export const addAdmin = asyncHandler(async (req, res) => {
     }
 
     // Find user by username
-    const adminUser = await User.findOne({ UserName: username }).select(
-        "_id FirstName LastName UserName Email ProfilePicture",
+    const adminUser = await User.findOne({ userName: userName }).select(
+        "_id firstName lastName userName email profilePicture",
     );
 
     if (!adminUser) {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
-            message: `User with username '${username}' not found`,
-            messageAr: `المستخدم بالاسم '${username}' غير موجود`,
+            message: `User with username '${userName}' not found`,
+            messageAr: `المستخدم بالاسم '${userName}' غير موجود`,
         });
     }
 
@@ -1082,16 +1086,16 @@ export const addAdmin = asyncHandler(async (req, res) => {
         data: {
             admin: {
                 id: adminUser._id,
-                name: `${adminUser.FirstName} ${adminUser.LastName}`,
-                userName: adminUser.UserName,
-                email: adminUser.Email,
-                profilePicture: adminUser.ProfilePicture,
+                name: `${adminUser.firstName} ${adminUser.lastName}`,
+                userName: adminUser.userName,
+                email: adminUser.email,
+                profilePicture: adminUser.profilePicture,
             },
             exhibition: {
                 id: exhibition._id,
-                name: exhibition.Name,
-                adminCount: exhibition.Admins.length,
-                memberCount: exhibition.Members.length,
+                name: exhibition.name,
+                adminCount: exhibition.admins.length,
+                memberCount: exhibition.members.length,
             },
         },
     });
@@ -1103,7 +1107,7 @@ export const addAdmin = asyncHandler(async (req, res) => {
  * @access  Private (Owner only)
  */
 export const removeAdmin = asyncHandler(async (req, res) => {
-    const { id, username } = req.params;
+    const { id, userName } = req.params;
     const userId = req.user._id;
 
     // Validate exhibition ID
@@ -1116,7 +1120,7 @@ export const removeAdmin = asyncHandler(async (req, res) => {
     }
 
     // Validate username
-    if (!username) {
+    if (!userName) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Username is required",
@@ -1144,13 +1148,13 @@ export const removeAdmin = asyncHandler(async (req, res) => {
     }
 
     // Find user by username
-    const adminToRemove = await User.findOne({ UserName: username });
+    const adminToRemove = await User.findOne({ userName: userName });
 
     if (!adminToRemove) {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
-            message: `User with username '${username}' not found`,
-            messageAr: `المستخدم بالاسم '${username}' غير موجود`,
+            message: `User with username '${userName}' not found`,
+            messageAr: `المستخدم بالاسم '${userName}' غير موجود`,
         });
     }
 
@@ -1174,8 +1178,8 @@ export const removeAdmin = asyncHandler(async (req, res) => {
         data: {
             exhibition: {
                 id: exhibition._id,
-                name: exhibition.Name,
-                adminCount: exhibition.Admins.length,
+                name: exhibition.name,
+                adminCount: exhibition.admins.length,
             },
         },
     });
@@ -1191,7 +1195,7 @@ export const approveExhibition = asyncHandler(async (req, res) => {
     const user = req.user;
 
     // Check if user is platform admin or owner
-    if (!isPlatformManager(user.Role)) {
+    if (!isPlatformManager(user.role)) {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Only platform admins can approve exhibitions",
@@ -1210,8 +1214,8 @@ export const approveExhibition = asyncHandler(async (req, res) => {
 
     // Find exhibition
     const exhibition = await Exhibition.findById(id).populate(
-        "Owner",
-        "FirstName LastName UserName Email",
+        "owner",
+        "firstName lastName userName email",
     );
 
     if (!exhibition) {
@@ -1223,7 +1227,7 @@ export const approveExhibition = asyncHandler(async (req, res) => {
     }
 
     // Check if already approved
-    if (exhibition.Status === CONSTANTS.EXHIBITION_STATUS.APPROVED) {
+    if (exhibition.status === CONSTANTS.EXHIBITION_STATUS.APPROVED) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Exhibition is already approved",
@@ -1232,7 +1236,7 @@ export const approveExhibition = asyncHandler(async (req, res) => {
     }
 
     // Approve exhibition
-    exhibition.Status = CONSTANTS.EXHIBITION_STATUS.APPROVED;
+    exhibition.status = CONSTANTS.EXHIBITION_STATUS.APPROVED;
     await exhibition.save();
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
@@ -1242,13 +1246,13 @@ export const approveExhibition = asyncHandler(async (req, res) => {
         data: {
             exhibition: {
                 id: exhibition._id,
-                name: exhibition.Name,
-                status: exhibition.Status,
+                name: exhibition.name,
+                status: exhibition.status,
                 owner: {
-                    id: exhibition.Owner._id,
-                    name: `${exhibition.Owner.FirstName} ${exhibition.Owner.LastName}`,
-                    userName: exhibition.Owner.UserName,
-                    email: exhibition.Owner.Email,
+                    id: exhibition.owner._id,
+                    name: `${exhibition.owner.firstName} ${exhibition.owner.lastName}`,
+                    userName: exhibition.owner.userName,
+                    email: exhibition.owner.email,
                 },
             },
         },
@@ -1266,7 +1270,7 @@ export const rejectExhibition = asyncHandler(async (req, res) => {
     const user = req.user;
 
     // Check if user is platform admin or owner
-    if (!isPlatformManager(user.Role)) {
+    if (!isPlatformManager(user.role)) {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Only platform admins can reject exhibitions",
@@ -1285,8 +1289,8 @@ export const rejectExhibition = asyncHandler(async (req, res) => {
 
     // Find exhibition
     const exhibition = await Exhibition.findById(id).populate(
-        "Owner",
-        "FirstName LastName UserName Email",
+        "owner",
+        "firstName lastName userName email",
     );
 
     if (!exhibition) {
@@ -1298,7 +1302,7 @@ export const rejectExhibition = asyncHandler(async (req, res) => {
     }
 
     // Check if already rejected
-    if (exhibition.Status === CONSTANTS.EXHIBITION_STATUS.REJECTED) {
+    if (exhibition.status === CONSTANTS.EXHIBITION_STATUS.REJECTED) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Exhibition is already rejected",
@@ -1307,7 +1311,7 @@ export const rejectExhibition = asyncHandler(async (req, res) => {
     }
 
     // Reject exhibition
-    exhibition.Status = CONSTANTS.EXHIBITION_STATUS.REJECTED;
+    exhibition.status = CONSTANTS.EXHIBITION_STATUS.REJECTED;
     await exhibition.save();
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
@@ -1317,14 +1321,14 @@ export const rejectExhibition = asyncHandler(async (req, res) => {
         data: {
             exhibition: {
                 id: exhibition._id,
-                name: exhibition.Name,
-                status: exhibition.Status,
+                name: exhibition.name,
+                status: exhibition.status,
                 rejectionReason: reason || "No reason provided",
                 owner: {
-                    id: exhibition.Owner._id,
-                    name: `${exhibition.Owner.FirstName} ${exhibition.Owner.LastName}`,
-                    userName: exhibition.Owner.UserName,
-                    email: exhibition.Owner.Email,
+                    id: exhibition.owner._id,
+                    name: `${exhibition.owner.firstName} ${exhibition.owner.lastName}`,
+                    userName: exhibition.owner.userName,
+                    email: exhibition.owner.email,
                 },
             },
         },
@@ -1344,7 +1348,7 @@ export const getPendingExhibitions = asyncHandler(async (req, res) => {
     } = req.query;
 
     // Check if user is platform admin or owner
-    if (!isPlatformManager(user.Role)) {
+    if (!isPlatformManager(user.role)) {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Only platform admins can view pending exhibitions",
@@ -1359,16 +1363,16 @@ export const getPendingExhibitions = asyncHandler(async (req, res) => {
 
     // Find pending exhibitions
     const exhibitions = await Exhibition.find({
-        Status: CONSTANTS.EXHIBITION_STATUS.PENDING,
+        status: CONSTANTS.EXHIBITION_STATUS.PENDING,
     })
-        .populate("Owner", "FirstName LastName UserName Email")
+        .populate("owner", "firstName lastName userName email")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limitNum);
 
     // Get total count
     const total = await Exhibition.countDocuments({
-        Status: CONSTANTS.EXHIBITION_STATUS.PENDING,
+        status: CONSTANTS.EXHIBITION_STATUS.PENDING,
     });
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
@@ -1376,17 +1380,17 @@ export const getPendingExhibitions = asyncHandler(async (req, res) => {
         data: {
             exhibitions: exhibitions.map((ex) => ({
                 id: ex._id,
-                name: ex.Name,
-                description: ex.Description,
-                coverImage: ex.CoverImage,
-                startDate: ex.StartDate,
-                endDate: ex.EndDate,
-                isPrivate: ex.IsPrivate,
+                name: ex.name,
+                description: ex.description,
+                coverImage: ex.coverImage,
+                startDate: ex.startDate,
+                endDate: ex.endDate,
+                isPrivate: ex.isPrivate,
                 owner: {
-                    id: ex.Owner._id,
-                    name: `${ex.Owner.FirstName} ${ex.Owner.LastName}`,
-                    userName: ex.Owner.UserName,
-                    email: ex.Owner.Email,
+                    id: ex.owner._id,
+                    name: `${ex.owner.firstName} ${ex.owner.lastName}`,
+                    userName: ex.owner.userName,
+                    email: ex.owner.email,
                 },
                 createdAt: ex.createdAt,
             })),
@@ -1417,17 +1421,17 @@ export const getUserExhibitions = asyncHandler(async (req, res) => {
 
     // Build query based on role filter
     let query = {
-        $or: [{ Owner: userId }, { Admins: userId }, { Members: userId }],
+        $or: [{ owner: userId }, { admins: userId }, { members: userId }],
     };
 
     // Filter by specific role if provided
     if (role) {
         if (role === "owner") {
-            query = { Owner: userId };
+            query = { owner: userId };
         } else if (role === "admin") {
-            query = { Admins: userId };
+            query = { admins: userId };
         } else if (role === "member") {
-            query = { Members: userId };
+            query = { members: userId };
         }
     }
 
@@ -1438,7 +1442,7 @@ export const getUserExhibitions = asyncHandler(async (req, res) => {
 
     // Find exhibitions
     const exhibitions = await Exhibition.find(query)
-        .populate("Owner", "FirstName LastName UserName")
+        .populate("owner", "firstName lastName userName")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limitNum);
@@ -1457,21 +1461,21 @@ export const getUserExhibitions = asyncHandler(async (req, res) => {
 
                 return {
                     id: ex._id,
-                    name: ex.Name,
-                    description: ex.Description,
-                    coverImage: ex.CoverImage,
-                    startDate: ex.StartDate,
-                    endDate: ex.EndDate,
-                    isPrivate: ex.IsPrivate,
-                    status: ex.Status,
+                    name: ex.name,
+                    description: ex.description,
+                    coverImage: ex.coverImage,
+                    startDate: ex.startDate,
+                    endDate: ex.endDate,
+                    isPrivate: ex.isPrivate,
+                    status: ex.status,
                     userRole,
                     owner: {
-                        id: ex.Owner._id,
-                        name: `${ex.Owner.FirstName} ${ex.Owner.LastName}`,
-                        userName: ex.Owner.UserName,
+                        id: ex.owner._id,
+                        name: `${ex.owner.firstName} ${ex.owner.lastName}`,
+                        userName: ex.owner.userName,
                     },
-                    memberCount: ex.Members.length,
-                    adminCount: ex.Admins.length,
+                    memberCount: ex.members.length,
+                    adminCount: ex.admins.length,
                     isExhibitionActive: ex.isExhibitionActive(),
                     isRegistrationOpen: ex.isRegistrationOpen(),
                     createdAt: ex.createdAt,
@@ -1539,16 +1543,16 @@ export const getExhibitionMembers = asyncHandler(async (req, res) => {
         data: {
             exhibition: {
                 id: exhibition._id,
-                name: exhibition.Name,
+                name: exhibition.name,
             },
-            members: exhibition.Members.map((member) => ({
+            members: exhibition.members.map((member) => ({
                 id: member._id,
-                name: `${member.FirstName} ${member.LastName}`,
-                userName: member.UserName,
-                email: member.Email,
-                profilePicture: member.ProfilePicture,
+                name: `${member.firstName} ${member.lastName}`,
+                userName: member.userName,
+                email: member.email,
+                profilePicture: member.profilePicture,
             })),
-            totalMembers: exhibition.Members.length,
+            totalMembers: exhibition.members.length,
         },
     });
 });
@@ -1598,23 +1602,23 @@ export const getExhibitionAdmins = asyncHandler(async (req, res) => {
         data: {
             exhibition: {
                 id: exhibition._id,
-                name: exhibition.Name,
+                name: exhibition.name,
             },
             owner: {
-                id: exhibition.Owner._id,
-                name: `${exhibition.Owner.FirstName} ${exhibition.Owner.LastName}`,
-                userName: exhibition.Owner.UserName,
-                email: exhibition.Owner.Email,
-                profilePicture: exhibition.Owner.ProfilePicture,
+                id: exhibition.owner._id,
+                name: `${exhibition.owner.firstName} ${exhibition.owner.lastName}`,
+                userName: exhibition.owner.userName,
+                email: exhibition.owner.email,
+                profilePicture: exhibition.owner.profilePicture,
             },
-            admins: exhibition.Admins.map((admin) => ({
+            admins: exhibition.admins.map((admin) => ({
                 id: admin._id,
-                name: `${admin.FirstName} ${admin.LastName}`,
-                userName: admin.UserName,
-                email: admin.Email,
-                profilePicture: admin.ProfilePicture,
+                name: `${admin.firstName} ${admin.lastName}`,
+                userName: admin.userName,
+                email: admin.email,
+                profilePicture: admin.profilePicture,
             })),
-            totalAdmins: exhibition.Admins.length,
+            totalAdmins: exhibition.admins.length,
         },
     });
 });
@@ -1659,7 +1663,7 @@ export const addExhibitionImages = asyncHandler(async (req, res) => {
 
     // Check max images limit
     if (
-        (exhibition.Images?.length || 0) + req.files.images.length >
+        (exhibition.images?.length || 0) + req.files.images.length >
         CONSTANTS.FILE_UPLOAD.MAX_IMAGES_PER_EXHIBITION
     ) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
@@ -1684,7 +1688,7 @@ export const addExhibitionImages = asyncHandler(async (req, res) => {
     }
 
     // Add images to exhibition
-    exhibition.Images = [...(exhibition.Images || []), ...imagePaths];
+    exhibition.images = [...(exhibition.images || []), ...imagePaths];
     await exhibition.save();
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
@@ -1692,8 +1696,8 @@ export const addExhibitionImages = asyncHandler(async (req, res) => {
         message: `${imagePaths.length} image(s) added successfully`,
         messageAr: `تمت إضافة ${imagePaths.length} صورة بنجاح`,
         data: {
-            images: exhibition.Images,
-            totalImages: exhibition.Images.length,
+            images: exhibition.images,
+            totalImages: exhibition.images.length,
         },
     });
 });

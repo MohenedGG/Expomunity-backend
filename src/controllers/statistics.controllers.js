@@ -26,7 +26,7 @@ export const getExhibitionStats = asyncHandler(async (req, res) => {
 
     // Check if user is owner or admin of the exhibition
     if (
-        exhibition.Owner.toString() !== userId.toString() &&
+        exhibition.owner.toString() !== userId.toString() &&
         !exhibition.isAdmin(userId)
     ) {
         return res.status(403).json({
@@ -38,41 +38,41 @@ export const getExhibitionStats = asyncHandler(async (req, res) => {
 
     // Get projects statistics
     const totalProjects = await Project.countDocuments({
-        Exhibition: exhibitionId,
+        exhibition: exhibitionId,
     });
 
     const approvedProjects = await Project.countDocuments({
-        Exhibition: exhibitionId,
-        Status: CONSTANTS.PROJECT_STATUS.APPROVED,
+        exhibition: exhibitionId,
+        status: CONSTANTS.PROJECT_STATUS.APPROVED,
     });
 
     const pendingProjects = await Project.countDocuments({
-        Exhibition: exhibitionId,
-        Status: CONSTANTS.PROJECT_STATUS.PENDING,
+        exhibition: exhibitionId,
+        status: CONSTANTS.PROJECT_STATUS.PENDING,
     });
 
     const rejectedProjects = await Project.countDocuments({
-        Exhibition: exhibitionId,
-        Status: CONSTANTS.PROJECT_STATUS.REJECTED,
+        exhibition: exhibitionId,
+        status: CONSTANTS.PROJECT_STATUS.REJECTED,
     });
 
     // Get total votes in exhibition
     const totalVotes = await Vote.countDocuments({
-        Exhibition: exhibitionId,
+        exhibition: exhibitionId,
     });
 
     // Get members count
-    const totalMembers = exhibition.Members.length;
-    const totalAdmins = exhibition.Admins.length;
+    const totalMembers = exhibition.members.length;
+    const totalAdmins = exhibition.admins.length;
 
     // Get top voted projects
     const topProjects = await Project.find({
-        Exhibition: exhibitionId,
-        Status: CONSTANTS.PROJECT_STATUS.APPROVED,
+        exhibition: exhibitionId,
+        status: CONSTANTS.PROJECT_STATUS.APPROVED,
     })
-        .select("Title CoverImage VoteCount ViewCount Owner")
-        .populate("Owner", "FirstName LastName UserName ProfilePicture")
-        .sort({ VoteCount: -1 })
+        .select("title coverImage voteCount viewCount owner")
+        .populate("owner", "firstName lastName userName profilePicture")
+        .sort({ voteCount: -1 })
         .limit(5);
 
     res.status(200).json({
@@ -80,7 +80,7 @@ export const getExhibitionStats = asyncHandler(async (req, res) => {
         data: {
             exhibition: {
                 id: exhibition._id,
-                name: exhibition.Name,
+                name: exhibition.name,
             },
             projects: {
                 total: totalProjects,
@@ -120,10 +120,10 @@ export const getProjectStats = asyncHandler(async (req, res) => {
     // Get project
     const project = await Project.findOne({
         _id: projectId,
-        Exhibition: exhibitionId,
+        exhibition: exhibitionId,
     })
-        .populate("Owner", "FirstName LastName UserName ProfilePicture")
-        .populate("TeamMembers", "FirstName LastName UserName ProfilePicture");
+        .populate("owner", "firstName lastName userName profilePicture")
+        .populate("teamMembers", "firstName lastName userName profilePicture");
 
     if (!project) {
         return res.status(404).json({
@@ -134,12 +134,12 @@ export const getProjectStats = asyncHandler(async (req, res) => {
     }
 
     // Check if user has access to view statistics
-    const isOwner = project.Owner._id.toString() === userId.toString();
-    const isTeamMember = project.TeamMembers.some(
+    const isOwner = project.owner._id.toString() === userId.toString();
+    const isTeamMember = project.teamMembers.some(
         (member) => member._id.toString() === userId.toString(),
     );
     const isExhibitionAdmin =
-        exhibition.Owner.toString() === userId.toString() ||
+        exhibition.owner.toString() === userId.toString() ||
         exhibition.isAdmin(userId);
 
     if (!isOwner && !isTeamMember && !isExhibitionAdmin) {
@@ -157,16 +157,16 @@ export const getProjectStats = asyncHandler(async (req, res) => {
 
     // Get project rank in exhibition (by votes)
     const higherRankedProjects = await Project.countDocuments({
-        Exhibition: exhibitionId,
-        Status: CONSTANTS.PROJECT_STATUS.APPROVED,
-        VoteCount: { $gt: project.VoteCount },
+        exhibition: exhibitionId,
+        status: CONSTANTS.PROJECT_STATUS.APPROVED,
+        voteCount: { $gt: project.voteCount },
     });
     const rank = higherRankedProjects + 1;
 
     // Get total approved projects in exhibition
     const totalApprovedProjects = await Project.countDocuments({
-        Exhibition: exhibitionId,
-        Status: CONSTANTS.PROJECT_STATUS.APPROVED,
+        exhibition: exhibitionId,
+        status: CONSTANTS.PROJECT_STATUS.APPROVED,
     });
 
     res.status(200).json({
@@ -174,14 +174,14 @@ export const getProjectStats = asyncHandler(async (req, res) => {
         data: {
             project: {
                 id: project._id,
-                title: project.Title,
-                status: project.Status,
-                owner: project.Owner,
-                teamMembers: project.TeamMembers,
+                title: project.title,
+                status: project.status,
+                owner: project.owner,
+                teamMembers: project.teamMembers,
             },
             stats: {
                 voteCount,
-                viewCount: project.ViewCount,
+                viewCount: project.viewCount,
                 rank,
                 totalApprovedProjects,
             },

@@ -9,7 +9,7 @@ import * as CONSTANTS from "../utils/constants.js";
 const userSchema = new mongoose.Schema(
     {
         // Basic user information
-        FirstName: {
+        firstName: {
             type: String,
             required: [true, "First name is required"],
             trim: true,
@@ -22,7 +22,7 @@ const userSchema = new mongoose.Schema(
                 `First name cannot exceed ${CONSTANTS.FIELD_LIMITS.FIRST_NAME.MAX} characters`,
             ],
         },
-        LastName: {
+        lastName: {
             type: String,
             required: [true, "Last name is required"],
             trim: true,
@@ -35,7 +35,7 @@ const userSchema = new mongoose.Schema(
                 `Last name cannot exceed ${CONSTANTS.FIELD_LIMITS.LAST_NAME.MAX} characters`,
             ],
         },
-        UserName: {
+        userName: {
             type: String,
             required: [true, "Username is required"],
             unique: true,
@@ -54,7 +54,7 @@ const userSchema = new mongoose.Schema(
                 "Username can only contain lowercase letters, numbers, and underscores",
             ],
         },
-        Email: {
+        email: {
             type: String,
             required: [true, "Email is required"],
             unique: true,
@@ -65,7 +65,7 @@ const userSchema = new mongoose.Schema(
                 "Please provide a valid email address",
             ],
         },
-        Password: {
+        password: {
             type: String,
             required: [true, "Password is required"],
             minlength: [
@@ -73,7 +73,7 @@ const userSchema = new mongoose.Schema(
                 `Password must be at least ${CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH} characters`,
             ],
         },
-        PhoneNumber: {
+        phoneNumber: {
             type: String,
             trim: true,
             default: null,
@@ -83,38 +83,38 @@ const userSchema = new mongoose.Schema(
                 "Please provide a valid phone number",
             ],
         },
-        ProfilePicture: {
+        profilePicture: {
             type: String,
             default: CONSTANTS.DEFAULT_IMAGES.USER_PROFILE,
             trim: true,
         },
 
         // Email confirmation fields
-        EmailConfirmed: {
+        emailConfirmed: {
             type: Boolean,
             default: false,
         },
-        ConfirmCode: {
+        confirmCode: {
             type: Number,
             default: null,
         },
-        ConfirmCodeExpires: {
+        confirmCodeExpires: {
             type: Date,
             default: null,
         },
 
         // Password reset fields
-        ResetCode: {
+        resetCode: {
             type: Number,
             default: null,
         },
-        ResetCodeExpires: {
+        resetCodeExpires: {
             type: Date,
             default: null,
         },
 
         // User role and status (Platform-level only)
-        Role: {
+        role: {
             type: String,
             enum: [
                 CONSTANTS.USER_ROLES.USER,
@@ -123,7 +123,7 @@ const userSchema = new mongoose.Schema(
             ],
             default: CONSTANTS.USER_ROLES.DEFAULT,
         },
-        IsActive: {
+        isActive: {
             type: Boolean,
             default: CONSTANTS.USER_STATUS.ACTIVE,
         },
@@ -133,9 +133,9 @@ const userSchema = new mongoose.Schema(
         toJSON: {
             // Customize JSON output
             transform: function (doc, ret) {
-                delete ret.Password; // Never expose password in JSON responses
-                delete ret.ConfirmCode;
-                delete ret.ResetCode;
+                delete ret.password; // Never expose password in JSON responses
+                delete ret.confirmCode;
+                delete ret.resetCode;
                 delete ret.__v;
                 return ret;
             },
@@ -149,13 +149,13 @@ const userSchema = new mongoose.Schema(
  */
 userSchema.pre("save", async function () {
     // Only hash password if it has been modified (or is new)
-    if (!this.isModified("Password")) {
+    if (!this.isModified("password")) {
         return;
     }
 
     // Generate salt and hash password
     const salt = await bcrypt.genSalt(CONSTANTS.PASSWORD_CONFIG.SALT_ROUNDS);
-    this.Password = await bcrypt.hash(this.Password, salt);
+    this.password = await bcrypt.hash(this.password, salt);
 });
 
 /**
@@ -164,7 +164,7 @@ userSchema.pre("save", async function () {
  * @returns {Promise<boolean>} - True if passwords match, false otherwise
  */
 userSchema.methods.comparePassword = async function (enteredPassword) {
-    return await bcrypt.compare(enteredPassword, this.Password);
+    return await bcrypt.compare(enteredPassword, this.password);
 };
 
 /**
@@ -173,8 +173,8 @@ userSchema.methods.comparePassword = async function (enteredPassword) {
  */
 userSchema.methods.generateConfirmCode = function () {
     const code = Math.floor(100000 + Math.random() * 900000);
-    this.ConfirmCode = code;
-    this.ConfirmCodeExpires = new Date(
+    this.confirmCode = code;
+    this.confirmCodeExpires = new Date(
         Date.now() + CONSTANTS.CODE_EXPIRY.CONFIRMATION_CODE
     );
     return code;
@@ -186,8 +186,8 @@ userSchema.methods.generateConfirmCode = function () {
  */
 userSchema.methods.generateResetCode = function () {
     const code = Math.floor(100000 + Math.random() * 900000);
-    this.ResetCode = code;
-    this.ResetCodeExpires = new Date(
+    this.resetCode = code;
+    this.resetCodeExpires = new Date(
         Date.now() + CONSTANTS.CODE_EXPIRY.RESET_CODE
     );
     return code;
@@ -197,8 +197,8 @@ userSchema.methods.generateResetCode = function () {
  * Instance method to clear password reset fields
  */
 userSchema.methods.clearResetFields = function () {
-    this.ResetCode = null;
-    this.ResetCodeExpires = null;
+    this.resetCode = null;
+    this.resetCodeExpires = null;
 };
 
 const User = mongoose.model("User", userSchema);

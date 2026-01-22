@@ -12,7 +12,7 @@ import { saveProjectCover, saveProjectImages } from "../utils/fileUpload.js";
  */
 export const createProject = asyncHandler(async (req, res) => {
     const { exhibitionId } = req.params;
-    const { Title, Description, Category, Tags, ExternalLinks } = req.body;
+    const { title, description, category, tags, externalLinks } = req.body;
     const userId = req.user._id;
 
     // Check if exhibition exists
@@ -26,7 +26,7 @@ export const createProject = asyncHandler(async (req, res) => {
     }
 
     // Check if exhibition is approved
-    if (exhibition.Status !== CONSTANTS.EXHIBITION_STATUS.APPROVED) {
+    if (exhibition.status !== CONSTANTS.EXHIBITION_STATUS.APPROVED) {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Cannot add projects to non-approved exhibition",
@@ -35,8 +35,8 @@ export const createProject = asyncHandler(async (req, res) => {
     }
 
     // Check if user is a member of the private exhibition
-    if (exhibition.IsPrivate) {
-        const members = exhibition.Members || [];
+    if (exhibition.isPrivate) {
+        const members = exhibition.members || [];
         const isMember = members.some(
             (member) => member.toString() === userId.toString(),
         );
@@ -53,8 +53,8 @@ export const createProject = asyncHandler(async (req, res) => {
     // Check if registration period is active
     const now = new Date();
     if (
-        now < new Date(exhibition.RegistrationStartDate) ||
-        now > new Date(exhibition.RegistrationEndDate)
+        now < new Date(exhibition.registrationStartDate) ||
+        now > new Date(exhibition.registrationEndDate)
     ) {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
@@ -64,12 +64,12 @@ export const createProject = asyncHandler(async (req, res) => {
     }
 
     // Parse JSON strings if needed
-    let parsedTags = Tags || [];
-    let parsedExternalLinks = ExternalLinks || [];
+    let parsedTags = tags || [];
+    let parsedExternalLinks = externalLinks || [];
 
-    if (typeof Tags === "string") {
+    if (typeof tags === "string") {
         try {
-            parsedTags = JSON.parse(Tags);
+            parsedTags = JSON.parse(tags);
         } catch (error) {
             return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                 success: false,
@@ -79,9 +79,9 @@ export const createProject = asyncHandler(async (req, res) => {
         }
     }
 
-    if (typeof ExternalLinks === "string") {
+    if (typeof externalLinks === "string") {
         try {
-            parsedExternalLinks = JSON.parse(ExternalLinks);
+            parsedExternalLinks = JSON.parse(externalLinks);
         } catch (error) {
             return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                 success: false,
@@ -93,13 +93,13 @@ export const createProject = asyncHandler(async (req, res) => {
 
     // Create project document
     const project = await Project.create({
-        Title,
-        Description,
-        Exhibition: exhibitionId,
-        Owner: userId,
-        Category,
-        Tags: parsedTags,
-        ExternalLinks: parsedExternalLinks,
+        title,
+        description,
+        exhibition: exhibitionId,
+        owner: userId,
+        category,
+        tags: parsedTags,
+        externalLinks: parsedExternalLinks,
     });
 
     // Save uploaded images to project-specific folder
@@ -112,7 +112,7 @@ export const createProject = asyncHandler(async (req, res) => {
                 project._id.toString(),
             );
             if (coverPath) {
-                project.CoverImage = coverPath;
+                project.coverImage = coverPath;
             }
         }
 
@@ -124,7 +124,7 @@ export const createProject = asyncHandler(async (req, res) => {
                 project._id.toString(),
             );
             if (imagePaths.length > 0) {
-                project.Images = imagePaths;
+                project.images = imagePaths;
             }
         }
 
@@ -138,7 +138,7 @@ export const createProject = asyncHandler(async (req, res) => {
     }
 
     // Populate owner details for response
-    await project.populate("Owner", "Username Email PhoneNumber");
+    await project.populate("owner", "userName email phoneNumber");
 
     // Return success response
     return res.status(CONSTANTS.HTTP_STATUS.CREATED).json({
@@ -166,13 +166,13 @@ export const getProjects = asyncHandler(async (req, res) => {
 
     // Build query - only approved and active projects
     const query = {
-        Status: CONSTANTS.PROJECT_STATUS.APPROVED,
-        IsActive: true,
+        status: CONSTANTS.PROJECT_STATUS.APPROVED,
+        isActive: true,
     };
 
     // Filter by category
     if (category) {
-        query.Category = category;
+        query.category = category;
     }
 
     // Search filter (text search on Title, Description, Category)
@@ -219,9 +219,9 @@ export const getProjectById = asyncHandler(async (req, res) => {
     const userId = req.user?._id;
 
     const project = await Project.findById(projectId)
-        .populate("Owner", "Username Email")
-        .populate("TeamMembers", "Username Email")
-        .populate("Exhibition", "Title Status");
+        .populate("owner", "userName email")
+        .populate("teamMembers", "userName email")
+        .populate("exhibition", "name status");
 
     if (!project) {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
@@ -232,12 +232,12 @@ export const getProjectById = asyncHandler(async (req, res) => {
     }
 
     // Check access permissions
-    const isApproved = project.Status === CONSTANTS.PROJECT_STATUS.APPROVED;
+    const isApproved = project.status === CONSTANTS.PROJECT_STATUS.APPROVED;
     const isOwner = userId && project.isOwner(userId);
     const isTeamMember = userId && project.isTeamMember(userId);
 
     // Get exhibition to check if user is admin
-    const exhibition = await Exhibition.findById(project.Exhibition);
+    const exhibition = await Exhibition.findById(project.exhibition);
     const isExhibitionAdmin =
         userId && (exhibition.isOwner(userId) || exhibition.isAdmin(userId));
 
@@ -255,7 +255,7 @@ export const getProjectById = asyncHandler(async (req, res) => {
 
     // Increment view count for approved projects
     if (isApproved) {
-        project.ViewCount += 1;
+        project.viewCount += 1;
         await project.save();
     }
 
@@ -273,7 +273,7 @@ export const getProjectById = asyncHandler(async (req, res) => {
 export const updateProject = asyncHandler(async (req, res) => {
     const { projectId } = req.params;
     const userId = req.user._id;
-    const { Title, Description, Category, Tags, ExternalLinks } = req.body;
+    const { title, description, category, tags, externalLinks } = req.body;
 
     const project = await Project.findById(projectId);
 
@@ -295,11 +295,11 @@ export const updateProject = asyncHandler(async (req, res) => {
     }
 
     // Update allowed fields
-    if (Title) project.Title = Title;
-    if (Description) project.Description = Description;
-    if (Category) project.Category = Category;
-    if (Tags) project.Tags = Tags;
-    if (ExternalLinks) project.ExternalLinks = ExternalLinks;
+    if (title) project.title = title;
+    if (description) project.description = description;
+    if (category) project.category = category;
+    if (tags) project.tags = tags;
+    if (externalLinks) project.externalLinks = externalLinks;
 
     // Handle uploaded images
     if (req.files) {
@@ -307,11 +307,11 @@ export const updateProject = asyncHandler(async (req, res) => {
         if (req.files.coverImage && req.files.coverImage[0]) {
             const coverPath = await saveProjectCover(
                 req.files.coverImage[0],
-                project.Exhibition.toString(),
+                project.exhibition.toString(),
                 projectId,
             );
             if (coverPath) {
-                project.CoverImage = coverPath;
+                project.coverImage = coverPath;
             }
         }
 
@@ -319,14 +319,14 @@ export const updateProject = asyncHandler(async (req, res) => {
         if (req.files.images && req.files.images.length > 0) {
             const imagePaths = await saveProjectImages(
                 req.files.images,
-                project.Exhibition.toString(),
+                project.exhibition.toString(),
                 projectId,
             );
             if (imagePaths.length > 0) {
                 // Add new images to existing ones (up to limit)
-                const totalImages = project.Images.length + imagePaths.length;
+                const totalImages = project.images.length + imagePaths.length;
                 if (totalImages <= CONSTANTS.PROJECT_LIMITS.MAX_IMAGES) {
-                    project.Images = [...project.Images, ...imagePaths];
+                    project.images = [...project.images, ...imagePaths];
                 } else {
                     return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                         success: false,
@@ -339,8 +339,8 @@ export const updateProject = asyncHandler(async (req, res) => {
     }
 
     await project.save();
-    await project.populate("Owner", "Username Email");
-    await project.populate("TeamMembers", "Username Email");
+    await project.populate("owner", "userName email");
+    await project.populate("teamMembers", "userName email");
 
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
@@ -436,11 +436,11 @@ export const approveProject = asyncHandler(async (req, res) => {
     }
 
     // Approve project
-    project.Status = CONSTANTS.PROJECT_STATUS.APPROVED;
-    project.RejectionReason = undefined;
+    project.status = CONSTANTS.PROJECT_STATUS.APPROVED;
+    project.rejectionReason = undefined;
     await project.save();
 
-    await project.populate("Owner", "Username Email");
+    await project.populate("owner", "userName email");
 
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
@@ -507,11 +507,11 @@ export const rejectProject = asyncHandler(async (req, res) => {
     }
 
     // Reject project
-    project.Status = CONSTANTS.PROJECT_STATUS.REJECTED;
-    project.RejectionReason = rejectionReason;
+    project.status = CONSTANTS.PROJECT_STATUS.REJECTED;
+    project.rejectionReason = rejectionReason;
     await project.save();
 
-    await project.populate("Owner", "Username Email");
+    await project.populate("owner", "userName email");
 
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
@@ -536,12 +536,12 @@ export const getMyProjects = asyncHandler(async (req, res) => {
 
     // Build query
     const query = {
-        $or: [{ Owner: userId }, { TeamMembers: userId }],
+        $or: [{ owner: userId }, { teamMembers: userId }],
     };
 
     // Filter by status if provided
     if (status) {
-        query.Status = status.toUpperCase();
+        query.status = status.toUpperCase();
     }
 
     // Calculate pagination
@@ -549,9 +549,9 @@ export const getMyProjects = asyncHandler(async (req, res) => {
 
     // Execute query
     const projects = await Project.find(query)
-        .populate("Owner", "Username Email")
-        .populate("TeamMembers", "Username Email")
-        .populate("Exhibition", "Title Status")
+        .populate("owner", "userName email")
+        .populate("teamMembers", "userName email")
+        .populate("exhibition", "name status")
         .sort({ createdAt: -1 })
         .limit(parseInt(limit))
         .skip(skip)
@@ -610,7 +610,7 @@ export const addTeamMember = asyncHandler(async (req, res) => {
     }
 
     // Find user by username
-    const userToAdd = await User.findOne({ UserName: username });
+    const userToAdd = await User.findOne({ userName: username });
 
     if (!userToAdd) {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
@@ -653,7 +653,7 @@ export const addTeamMember = asyncHandler(async (req, res) => {
     project.addTeamMember(userToAdd._id);
     await project.save();
 
-    await project.populate("TeamMembers", "Username Email");
+    await project.populate("teamMembers", "userName email");
 
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
@@ -701,7 +701,7 @@ export const removeTeamMember = asyncHandler(async (req, res) => {
     }
 
     // Find user by username
-    const userToRemove = await User.findOne({ UserName: username });
+    const userToRemove = await User.findOne({ userName: username });
 
     if (!userToRemove) {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
@@ -724,7 +724,7 @@ export const removeTeamMember = asyncHandler(async (req, res) => {
     project.removeTeamMember(userToRemove._id);
     await project.save();
 
-    await project.populate("TeamMembers", "UserName Email");
+    await project.populate("teamMembers", "userName email");
 
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
@@ -755,7 +755,7 @@ export const addProjectImages = asyncHandler(async (req, res) => {
     }
 
     // Check if project belongs to exhibition
-    if (project.Exhibition.toString() !== exhibitionId) {
+    if (project.exhibition.toString() !== exhibitionId) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Project does not belong to this exhibition",
@@ -783,7 +783,7 @@ export const addProjectImages = asyncHandler(async (req, res) => {
 
     // Check max images limit
     if (
-        (project.Images?.length || 0) + req.files.images.length >
+        (project.images?.length || 0) + req.files.images.length >
         CONSTANTS.FILE_UPLOAD.MAX_IMAGES_PER_PROJECT
     ) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
@@ -809,7 +809,7 @@ export const addProjectImages = asyncHandler(async (req, res) => {
     }
 
     // Add images to project
-    project.Images = [...(project.Images || []), ...imagePaths];
+    project.images = [...(project.images || []), ...imagePaths];
     await project.save();
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
@@ -817,8 +817,8 @@ export const addProjectImages = asyncHandler(async (req, res) => {
         message: `${imagePaths.length} image(s) added successfully`,
         messageAr: `تمت إضافة ${imagePaths.length} صورة بنجاح`,
         data: {
-            images: project.Images,
-            totalImages: project.Images.length,
+            images: project.images,
+            totalImages: project.images.length,
         },
     });
 });
@@ -865,19 +865,19 @@ export const getPendingProjects = asyncHandler(async (req, res) => {
 
     // Find pending projects
     const projects = await Project.find({
-        Exhibition: exhibitionId,
-        Status: CONSTANTS.PROJECT_STATUS.PENDING,
+        exhibition: exhibitionId,
+        status: CONSTANTS.PROJECT_STATUS.PENDING,
     })
-        .populate("Owner", "FirstName LastName UserName Email ProfilePicture")
-        .populate("TeamMembers", "FirstName LastName UserName Email")
+        .populate("owner", "firstName lastName userName email profilePicture")
+        .populate("teamMembers", "firstName lastName userName email")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limitNum);
 
     // Get total count
     const total = await Project.countDocuments({
-        Exhibition: exhibitionId,
-        Status: CONSTANTS.PROJECT_STATUS.PENDING,
+        exhibition: exhibitionId,
+        status: CONSTANTS.PROJECT_STATUS.PENDING,
     });
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
@@ -885,21 +885,21 @@ export const getPendingProjects = asyncHandler(async (req, res) => {
         data: {
             projects: projects.map((project) => ({
                 id: project._id,
-                title: project.Title,
-                description: project.Description,
-                category: project.Category,
-                coverImage: project.CoverImage,
-                tags: project.Tags,
+                title: project.title,
+                description: project.description,
+                category: project.category,
+                coverImage: project.coverImage,
+                tags: project.tags,
                 owner: {
-                    id: project.Owner._id,
-                    name: `${project.Owner.FirstName} ${project.Owner.LastName}`,
-                    userName: project.Owner.UserName,
-                    email: project.Owner.Email,
+                    id: project.owner._id,
+                    name: `${project.owner.firstName} ${project.owner.lastName}`,
+                    userName: project.owner.userName,
+                    email: project.owner.email,
                 },
-                teamMembers: project.TeamMembers.map((member) => ({
+                teamMembers: project.teamMembers.map((member) => ({
                     id: member._id,
-                    name: `${member.FirstName} ${member.LastName}`,
-                    userName: member.UserName,
+                    name: `${member.firstName} ${member.lastName}`,
+                    userName: member.userName,
                 })),
                 createdAt: project.createdAt,
             })),

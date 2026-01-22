@@ -90,7 +90,7 @@ EMAIL_PASS=your_password
 ### Token System
 
 - **Access Token:** Valid for 1 hour, sent in `Authorization: Bearer <token>`
-- **Refresh Token:** Valid for 36 hours, sent in `Refresh-Token` header
+- **Refresh Token:** Valid for 36 hours, sent in `Authorization: Bearer <token>`
 - **Reset Token:** Valid for 30 minutes (password reset only)
 
 ### User Roles
@@ -118,13 +118,13 @@ POST /api/auth/register
 Content-Type: application/json
 
 {
-  "FirstName": "John",
-  "LastName": "Doe",
-  "UserName": "johndoe",
-  "Email": "john@example.com",
-  "Password": "password123",
-  "ConfirmPassword": "password123",
-  "PhoneNumber": "+1234567890" // optional
+  "firstName": "John",
+  "lastName": "Doe",
+  "userName": "johndoe",
+  "email": "john@example.com",
+  "password": "password123",
+  "confirmPassword": "password123",
+  "phoneNumber": "+1234567890" // optional
 }
 ```
 
@@ -163,7 +163,7 @@ POST /api/auth/check-username
 Content-Type: application/json
 
 {
-  "UserName": "johndoe"
+  "userName": "johndoe"
 }
 ```
 
@@ -203,11 +203,11 @@ Content-Type: application/json
 
 ```http
 POST /api/auth/email-confirm
+Authorization: Bearer <confirmation_token>
 Content-Type: application/json
 
 {
-  "ConfirmationToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "ConfirmCode": "123456"
+  "confirmCode": "123456"
 }
 ````
 
@@ -222,8 +222,8 @@ Content-Type: application/json
 
 **Notes:**
 
-- `ConfirmationToken` is the JWT token received from registration or resend-confirmation
-- `ConfirmCode` is the 6-digit code sent to the email
+- `confirmationToken` is sent in the `Authorization` header as `Bearer <token>` (received from registration or resend-confirmation)
+- `confirmCode` is the 6-digit code sent to the email
 - Confirmation code expires after 15 minutes
 - No authentication required (public endpoint)
 
@@ -236,7 +236,7 @@ POST /api/auth/resend-confirmation
 Content-Type: application/json
 
 {
-  "Email": "john@example.com"
+  "email": "john@example.com"
 }
 ```
 
@@ -268,8 +268,8 @@ POST /api/auth/login
 Content-Type: application/json
 
 {
-  "Email": "john@example.com",
-  "Password": "password123"
+  "email": "john@example.com",
+  "password": "password123"
 }
 ```
 
@@ -335,10 +335,10 @@ Authorization: Bearer <access_token>
 Content-Type: application/json
 
 {
-  "FirstName": "John",
-  "LastName": "Smith",
-  "UserName": "johnsmith",
-  "PhoneNumber": "+1234567890"
+  "firstName": "John",
+  "lastName": "Smith",
+  "userName": "johnsmith",
+  "phoneNumber": "+1234567890"
 }
 ```
 
@@ -349,15 +349,15 @@ Content-Type: application/json
     "success": true,
     "message": "Profile updated successfully",
     "data": {
-        "FirstName": "John",
-        "LastName": "Smith",
-        "UserName": "johnsmith",
-        "Email": "john@example.com",
-        "PhoneNumber": "+1234567890",
-        "ProfilePicture": "/assets/images/profiles/default-user.png",
-        "Role": "user",
-        "EmailConfirmed": true,
-        "IsActive": true
+        "firstName": "John",
+        "lastName": "Smith",
+        "userName": "johnsmith",
+        "email": "john@example.com",
+        "phoneNumber": "+1234567890",
+        "profilePicture": "/assets/images/profiles/default-user.png",
+        "role": "user",
+        "isEmailConfirmed": true,
+        "isActive": true
     }
 }
 ```
@@ -405,8 +405,8 @@ Authorization: Bearer <access_token>
 Content-Type: application/json
 
 {
-  "OldPassword": "password123",
-  "NewPassword": "newpassword123"
+  "oldPassword": "password123",
+  "newPassword": "newpassword123"
 }
 ```
 
@@ -428,7 +428,7 @@ POST /api/auth/forgot-password
 Content-Type: application/json
 
 {
-  "Email": "john@example.com"
+  "email": "john@example.com"
 }
 ```
 
@@ -450,11 +450,11 @@ Content-Type: application/json
 
 ```http
 POST /api/auth/verify-reset-code
+Authorization: Bearer <reset_token>
 Content-Type: application/json
 
 {
-  "Token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "ResetCode": "123456"
+  "resetCode": "123456"
 }
 ```
 
@@ -476,12 +476,12 @@ Content-Type: application/json
 
 ```http
 PUT /api/auth/reset-password
+Authorization: Bearer <reset_token>
 Content-Type: application/json
 
 {
-  "Token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "NewPassword": "newpassword123",
-  "ConfirmNewPassword": "newpassword123"
+  "newPassword": "newpassword123",
+  "confirmNewPassword": "newpassword123"
 }
 ```
 
@@ -521,7 +521,7 @@ Authorization: Bearer <access_token>
 
 ```http
 POST /api/auth/refresh-token
-Refresh-Token: <refresh_token>
+Authorization: Bearer <refresh_token>
 ```
 
 **Response (200):**
@@ -535,6 +535,8 @@ Refresh-Token: <refresh_token>
     }
 }
 ```
+
+**Note:** Send the refresh token in the `Authorization` header with `Bearer` prefix, same as access token.
 
 ---
 
@@ -655,14 +657,14 @@ Authorization: Bearer <access_token>
 Content-Type: multipart/form-data
 
 {
-  "Name": "Tech Exhibition 2026",
-  "Description": "Latest technology innovations",
-  "StartDate": "2026-02-01",
-  "EndDate": "2026-02-28",
-  "RegistrationStartDate": "2026-01-15",
-  "RegistrationEndDate": "2026-01-31",
-  "IsPrivate": false,
-  "AccessCode": "TECH2026",  // Required if IsPrivate is true
+  "name": "Tech Exhibition 2026",
+  "description": "Latest technology innovations",
+  "startDate": "2026-02-01",
+  "endDate": "2026-02-28",
+  "registrationStartDate": "2026-01-15",
+  "registrationEndDate": "2026-01-31",
+  "isPrivate": false,
+  "accessCode": "TECH2026",  // Required if isPrivate is true
   "coverImage": <file>,      // Optional, single image (max 5MB)
   "images": [<file1>, <file2>]  // Optional, multiple images (max 10)
 }
@@ -712,14 +714,14 @@ Content-Type: multipart/form-data
 
 // All fields are optional
 {
-  "Name": "Updated Exhibition Name",
-  "Description": "Updated description",
-  "StartDate": "2026-03-01",
-  "EndDate": "2026-03-31",
-  "RegistrationStartDate": "2026-02-15",
-  "RegistrationEndDate": "2026-02-28",
-  "IsPrivate": true,
-  "AccessCode": "UPDATED2026",
+  "name": "Updated Exhibition Name",
+  "description": "Updated description",
+  "startDate": "2026-03-01",
+  "endDate": "2026-03-31",
+  "registrationStartDate": "2026-02-15",
+  "registrationEndDate": "2026-02-28",
+  "isPrivate": true,
+  "accessCode": "UPDATED2026",
   "coverImage": <file>,      // New cover image
   "images": [<file1>, <file2>]  // Additional images (appended)
 }
@@ -922,7 +924,7 @@ Authorization: Bearer <access_token>
 Content-Type: application/json
 
 {
-  "username": "janedoe"
+  "userName": "janedoe"
 }
 ```
 
@@ -955,8 +957,8 @@ Content-Type: application/json
 
 #### 10. Remove Member
 
-```httpusername
-DELETE /api/exhibitions/:id/members/:memberId
+```http
+DELETE /api/exhibitions/:id/members/:userName
 Authorization: Bearer <access_token>
 ```
 
@@ -1025,7 +1027,7 @@ Authorization: Bearer <access_token>
 Content-Type: application/json
 
 {
-  "username": "bobsmith"
+  "userName": "bobsmith"
 }
 ```
 
@@ -1061,8 +1063,8 @@ Content-Type: application/json
 
 #### 13. Remove Admin
 
-```httpusername
-DELETE /api/exhibitions/:id/admins/:adminId
+```http
+DELETE /api/exhibitions/:id/admins/:userName
 Authorization: Bearer <access_token>
 ```
 
@@ -1303,7 +1305,7 @@ Projects are submissions within exhibitions. Each project belongs to an exhibiti
 #### 1. Get All Approved Projects in Exhibition
 
 ```http
-GET /api/exhibitions/:exhibitionId/projects?page=1&limit=10&category=Tech&search=AI&sortBy=VoteCount&order=desc
+GET /api/exhibitions/:exhibitionId/projects?page=1&limit=10&category=Tech&search=AI&sortBy=voteCount&order=desc
 ```
 
 **Query Parameters:**
@@ -1311,8 +1313,8 @@ GET /api/exhibitions/:exhibitionId/projects?page=1&limit=10&category=Tech&search
 - `page` (default: 1)
 - `limit` (default: 10, max: 100)
 - `category` - Filter by category
-- `search` - Full-text search on Title, Description, Category
-- `sortBy` - Sort field: `createdAt`, `VoteCount`, `ViewCount` (default: createdAt)
+- `search` - Full-text search on title, description, category
+- `sortBy` - Sort field: `createdAt`, `voteCount`, `viewCount` (default: createdAt)
 - `order` - Sort order: `asc`, `desc` (default: desc)
 
 **Response (200):**
@@ -1323,37 +1325,37 @@ GET /api/exhibitions/:exhibitionId/projects?page=1&limit=10&category=Tech&search
     "data": [
         {
             "_id": "507f1f77bcf86cd799439020",
-            "Title": "AI-Powered Smart Home",
-            "Description": "An intelligent home automation system using machine learning",
-            "CoverImage": "/assets/images/projects/507f11/507f20/cover/cover-abc123.jpg",
-            "Images": [
+            "title": "AI-Powered Smart Home",
+            "description": "An intelligent home automation system using machine learning",
+            "coverImage": "/assets/images/projects/507f11/507f20/cover/cover-abc123.jpg",
+            "images": [
                 "/assets/images/projects/507f11/507f20/images/img-123-abc.jpg"
             ],
-            "Exhibition": "507f1f77bcf86cd799439011",
-            "Owner": {
+            "exhibition": "507f1f77bcf86cd799439011",
+            "owner": {
                 "_id": "507f1f77bcf86cd799439012",
-                "Username": "janedoe",
-                "Email": "jane@example.com"
+                "userName": "janedoe",
+                "email": "jane@example.com"
             },
-            "TeamMembers": [
+            "teamMembers": [
                 {
                     "_id": "507f1f77bcf86cd799439013",
-                    "Username": "bobsmith",
-                    "Email": "bob@example.com"
+                    "userName": "bobsmith",
+                    "email": "bob@example.com"
                 }
             ],
-            "Status": "APPROVED",
-            "Category": "Tech",
-            "Tags": ["AI", "IoT", "Smart Home"],
-            "ViewCount": 150,
-            "VoteCount": 45,
-            "ExternalLinks": [
+            "status": "APPROVED",
+            "category": "Tech",
+            "tags": ["AI", "IoT", "Smart Home"],
+            "viewCount": 150,
+            "voteCount": 45,
+            "externalLinks": [
                 {
-                    "Title": "Project Website",
-                    "Url": "https://smarthome-ai.com"
+                    "title": "Project Website",
+                    "url": "https://smarthome-ai.com"
                 }
             ],
-            "IsActive": true,
+            "isActive": true,
             "createdAt": "2026-01-15T10:00:00.000Z",
             "updatedAt": "2026-01-18T10:00:00.000Z"
         }
@@ -1387,43 +1389,43 @@ GET /api/exhibitions/:exhibitionId/projects/:projectId
     "success": true,
     "data": {
         "_id": "507f1f77bcf86cd799439020",
-        "Title": "AI-Powered Smart Home",
-        "Description": "An intelligent home automation system using machine learning...",
-        "CoverImage": "/assets/images/projects/507f11/507f20/cover/cover-abc123.jpg",
-        "Images": [
+        "title": "AI-Powered Smart Home",
+        "description": "An intelligent home automation system using machine learning...",
+        "coverImage": "/assets/images/projects/507f11/507f20/cover/cover-abc123.jpg",
+        "images": [
             "/assets/images/projects/507f11/507f20/images/img-123-abc.jpg",
             "/assets/images/projects/507f11/507f20/images/img-456-def.jpg"
         ],
-        "Exhibition": {
+        "exhibition": {
             "_id": "507f1f77bcf86cd799439011",
-            "Title": "Tech Exhibition 2026",
-            "Status": "APPROVED"
+            "name": "Tech Exhibition 2026",
+            "status": "APPROVED"
         },
-        "Owner": {
+        "owner": {
             "_id": "507f1f77bcf86cd799439012",
-            "Username": "janedoe",
-            "Email": "jane@example.com"
+            "userName": "janedoe",
+            "email": "jane@example.com"
         },
-        "TeamMembers": [
+        "teamMembers": [
             {
                 "_id": "507f1f77bcf86cd799439013",
-                "Username": "bobsmith",
-                "Email": "bob@example.com"
+                "userName": "bobsmith",
+                "email": "bob@example.com"
             }
         ],
-        "Status": "APPROVED",
-        "Category": "Tech",
-        "Tags": ["AI", "IoT", "Smart Home"],
-        "ViewCount": 151,
-        "VoteCount": 45,
-        "ExternalLinks": [
+        "status": "APPROVED",
+        "category": "Tech",
+        "tags": ["AI", "IoT", "Smart Home"],
+        "viewCount": 151,
+        "voteCount": 45,
+        "externalLinks": [
             {
-                "Title": "Project Website",
-                "Url": "https://smarthome-ai.com",
+                "title": "Project Website",
+                "url": "https://smarthome-ai.com",
                 "_id": "507f1f77bcf86cd799439021"
             }
         ],
-        "IsActive": true,
+        "isActive": true,
         "createdAt": "2026-01-15T10:00:00.000Z",
         "updatedAt": "2026-01-18T10:00:00.000Z"
     }
@@ -1444,14 +1446,14 @@ Authorization: Bearer <access_token>
 Content-Type: multipart/form-data
 
 {
-  "Title": "AI-Powered Smart Home",
-  "Description": "An intelligent home automation system...",
-  "Category": "Tech",
-  "Tags": ["AI", "IoT", "Smart Home"],  // Optional, max 5
-  "ExternalLinks": [                     // Optional, max 10
+  "title": "AI-Powered Smart Home",
+  "description": "An intelligent home automation system...",
+  "category": "Tech",
+  "tags": ["AI", "IoT", "Smart Home"],  // Optional, max 5
+  "externalLinks": [                     // Optional, max 10
     {
-      "Title": "Project Website",
-      "Url": "https://smarthome-ai.com"
+      "title": "Project Website",
+      "url": "https://smarthome-ai.com"
     }
   ],
   "coverImage": <file>,                 // Optional, single image (max 5MB)
@@ -1477,33 +1479,33 @@ Content-Type: multipart/form-data
     "message": "Project created successfully - pending approval",
     "data": {
         "_id": "507f1f77bcf86cd799439020",
-        "Title": "AI-Powered Smart Home",
-        "Description": "An intelligent home automation system...",
-        "CoverImage": "/assets/images/projects/507f11/507f20/cover/cover-abc123.jpg",
-        "Images": [
+        "title": "AI-Powered Smart Home",
+        "description": "An intelligent home automation system...",
+        "coverImage": "/assets/images/projects/507f11/507f20/cover/cover-abc123.jpg",
+        "images": [
             "/assets/images/projects/507f11/507f20/images/img-123-abc.jpg"
         ],
-        "Exhibition": "507f1f77bcf86cd799439011",
-        "Owner": {
+        "exhibition": "507f1f77bcf86cd799439011",
+        "owner": {
             "_id": "507f1f77bcf86cd799439012",
-            "Username": "janedoe",
-            "Email": "jane@example.com",
-            "PhoneNumber": "+1234567890"
+            "userName": "janedoe",
+            "email": "jane@example.com",
+            "phoneNumber": "+1234567890"
         },
-        "TeamMembers": [],
-        "Status": "PENDING",
-        "Category": "Tech",
-        "Tags": ["AI", "IoT", "Smart Home"],
-        "ViewCount": 0,
-        "VoteCount": 0,
-        "ExternalLinks": [
+        "teamMembers": [],
+        "status": "PENDING",
+        "category": "Tech",
+        "tags": ["AI", "IoT", "Smart Home"],
+        "viewCount": 0,
+        "voteCount": 0,
+        "externalLinks": [
             {
-                "Title": "Project Website",
-                "Url": "https://smarthome-ai.com",
+                "title": "Project Website",
+                "url": "https://smarthome-ai.com",
                 "_id": "507f1f77bcf86cd799439021"
             }
         ],
-        "IsActive": true,
+        "isActive": true,
         "createdAt": "2026-01-18T10:00:00.000Z",
         "updatedAt": "2026-01-18T10:00:00.000Z"
     }
@@ -1521,14 +1523,14 @@ Content-Type: multipart/form-data
 
 // All fields are optional
 {
-  "Title": "Updated Title",
-  "Description": "Updated description...",
-  "Category": "Technology",
-  "Tags": ["AI", "ML"],
-  "ExternalLinks": [
+  "title": "Updated Title",
+  "description": "Updated description...",
+  "category": "Technology",
+  "tags": ["AI", "ML"],
+  "externalLinks": [
     {
-      "Title": "GitHub",
-      "Url": "https://github.com/..."
+      "title": "GitHub",
+      "url": "https://github.com/..."
     }
   ],
   "coverImage": <file>,                 // New cover image
@@ -1546,7 +1548,7 @@ Content-Type: multipart/form-data
     "message": "Project updated successfully",
     "data": {
         "_id": "507f1f77bcf86cd799439020",
-        "Title": "Updated Title",
+        "title": "Updated Title",
         // ... rest of project data
         "updatedAt": "2026-01-18T11:00:00.000Z"
     }
@@ -1600,34 +1602,34 @@ Authorization: Bearer <access_token>
     "data": [
         {
             "_id": "507f1f77bcf86cd799439020",
-            "Title": "AI-Powered Smart Home",
-            "Description": "An intelligent home automation system...",
-            "CoverImage": "/assets/images/projects/507f11/507f20/cover/cover-abc123.jpg",
-            "Images": [],
-            "Exhibition": {
+            "title": "AI-Powered Smart Home",
+            "description": "An intelligent home automation system...",
+            "coverImage": "/assets/images/projects/507f11/507f20/cover/cover-abc123.jpg",
+            "images": [],
+            "exhibition": {
                 "_id": "507f1f77bcf86cd799439011",
-                "Title": "Tech Exhibition 2026",
-                "Status": "APPROVED"
+                "name": "Tech Exhibition 2026",
+                "status": "APPROVED"
             },
-            "Owner": {
+            "owner": {
                 "_id": "507f1f77bcf86cd799439012",
-                "Username": "janedoe",
-                "Email": "jane@example.com"
+                "userName": "janedoe",
+                "email": "jane@example.com"
             },
-            "TeamMembers": [
+            "teamMembers": [
                 {
                     "_id": "507f1f77bcf86cd799439099",
-                    "Username": "currentuser",
-                    "Email": "current@example.com"
+                    "userName": "currentuser",
+                    "email": "current@example.com"
                 }
             ],
-            "Status": "APPROVED",
-            "Category": "Tech",
-            "Tags": ["AI"],
-            "ViewCount": 150,
-            "VoteCount": 45,
-            "ExternalLinks": [],
-            "IsActive": true,
+            "status": "APPROVED",
+            "category": "Tech",
+            "tags": ["AI"],
+            "viewCount": 150,
+            "voteCount": 45,
+            "externalLinks": [],
+            "isActive": true,
             "createdAt": "2026-01-15T10:00:00.000Z",
             "updatedAt": "2026-01-18T10:00:00.000Z"
         }
@@ -1653,7 +1655,7 @@ Authorization: Bearer <access_token>
 Content-Type: application/json
 
 {
-  "username": "bobsmith"
+  "userName": "bobsmith"
 }
 ```
 
@@ -1674,12 +1676,12 @@ Content-Type: application/json
     "message": "Team member added successfully",
     "data": {
         "_id": "507f1f77bcf86cd799439020",
-        "Title": "AI-Powered Smart Home",
-        "TeamMembers": [
+        "title": "AI-Powered Smart Home",
+        "teamMembers": [
             {
                 "_id": "507f1f77bcf86cd799439013",
-                "Username": "bobsmith",
-                "Email": "bob@example.com"
+                "userName": "bobsmith",
+                "email": "bob@example.com"
             }
         ]
         // ... rest of project data
@@ -1692,7 +1694,7 @@ Content-Type: application/json
 #### 8. Remove Team Member
 
 ```http
-DELETE /api/exhibitions/:exhibitionId/projects/:projectId/team/:username
+DELETE /api/exhibitions/:exhibitionId/projects/:projectId/team/:userName
 Authorization: Bearer <access_token>
 ```
 
@@ -1706,8 +1708,8 @@ Authorization: Bearer <access_token>
     "message": "Team member removed successfully",
     "data": {
         "_id": "507f1f77bcf86cd799439020",
-        "Title": "AI-Powered Smart Home",
-        "TeamMembers": []
+        "title": "AI-Powered Smart Home",
+        "teamMembers": []
         // ... rest of project data
     }
 }
@@ -1739,13 +1741,13 @@ Authorization: Bearer <access_token>
     "message": "Project approved successfully",
     "data": {
         "_id": "507f1f77bcf86cd799439020",
-        "Title": "AI-Powered Smart Home",
-        "Status": "APPROVED",
-        "RejectionReason": null,
-        "Owner": {
+        "title": "AI-Powered Smart Home",
+        "status": "APPROVED",
+        "rejectionReason": null,
+        "owner": {
             "_id": "507f1f77bcf86cd799439012",
-            "Username": "janedoe",
-            "Email": "jane@example.com"
+            "userName": "janedoe",
+            "email": "jane@example.com"
         }
         // ... rest of project data
     }
@@ -1776,13 +1778,13 @@ Content-Type: application/json
     "message": "Project rejected",
     "data": {
         "_id": "507f1f77bcf86cd799439020",
-        "Title": "AI-Powered Smart Home",
-        "Status": "REJECTED",
-        "RejectionReason": "Project does not meet exhibition guidelines",
-        "Owner": {
+        "title": "AI-Powered Smart Home",
+        "status": "REJECTED",
+        "rejectionReason": "Project does not meet exhibition guidelines",
+        "owner": {
             "_id": "507f1f77bcf86cd799439012",
-            "Username": "janedoe",
-            "Email": "jane@example.com"
+            "userName": "janedoe",
+            "email": "jane@example.com"
         }
         // ... rest of project data
     }
@@ -1817,43 +1819,43 @@ Authorization: Bearer <access_token>
         "projects": [
             {
                 "_id": "507f1f77bcf86cd799439020",
-                "Title": "AI-Powered Smart Home",
-                "Description": "An intelligent home automation system using machine learning",
-                "CoverImage": "/assets/images/projects/507f11/507f20/cover/cover-abc123.jpg",
-                "Images": [
+                "title": "AI-Powered Smart Home",
+                "description": "An intelligent home automation system using machine learning",
+                "coverImage": "/assets/images/projects/507f11/507f20/cover/cover-abc123.jpg",
+                "images": [
                     "/assets/images/projects/507f11/507f20/images/img-123-abc.jpg"
                 ],
-                "Exhibition": "507f1f77bcf86cd799439011",
-                "Owner": {
+                "exhibition": "507f1f77bcf86cd799439011",
+                "owner": {
                     "_id": "507f1f77bcf86cd799439012",
-                    "Username": "janedoe",
-                    "FirstName": "Jane",
-                    "LastName": "Doe",
-                    "Email": "jane@example.com",
-                    "ProfilePicture": "/assets/images/profiles/janedoe.jpg"
+                    "userName": "janedoe",
+                    "firstName": "Jane",
+                    "lastName": "Doe",
+                    "email": "jane@example.com",
+                    "profilePicture": "/assets/images/profiles/janedoe.jpg"
                 },
-                "TeamMembers": [
+                "teamMembers": [
                     {
                         "_id": "507f1f77bcf86cd799439013",
-                        "Username": "bobsmith",
-                        "FirstName": "Bob",
-                        "LastName": "Smith",
-                        "Email": "bob@example.com",
-                        "ProfilePicture": "/assets/images/profiles/bobsmith.jpg"
+                        "userName": "bobsmith",
+                        "firstName": "Bob",
+                        "lastName": "Smith",
+                        "email": "bob@example.com",
+                        "profilePicture": "/assets/images/profiles/bobsmith.jpg"
                     }
                 ],
-                "Status": "PENDING",
-                "Category": "Tech",
-                "Tags": ["AI", "IoT", "Smart Home"],
-                "ViewCount": 0,
-                "VoteCount": 0,
-                "ExternalLinks": [
+                "status": "PENDING",
+                "category": "Tech",
+                "tags": ["AI", "IoT", "Smart Home"],
+                "viewCount": 0,
+                "voteCount": 0,
+                "externalLinks": [
                     {
-                        "Title": "Project Website",
-                        "Url": "https://smarthome-ai.com"
+                        "title": "Project Website",
+                        "url": "https://smarthome-ai.com"
                     }
                 ],
-                "IsActive": true,
+                "isActive": true,
                 "createdAt": "2026-01-15T10:00:00.000Z",
                 "updatedAt": "2026-01-18T10:00:00.000Z"
             }
@@ -1985,7 +1987,7 @@ Authorization: Bearer <access_token>
     "data": {
         "vote": {
             "_id": "507f1f77bcf86cd799439030",
-            "VotedAt": "2026-01-20T12:00:00.000Z"
+            "votedAt": "2026-01-20T12:00:00.000Z"
         },
         "voteCount": 43
     }
@@ -2080,20 +2082,20 @@ Authorization: Bearer <access_token>
 
 ```javascript
 {
-  FirstName: String,           // required, 2-50 chars
-  LastName: String,            // required, 2-50 chars
-  UserName: String,            // required, unique, 3-30 chars, alphanumeric + underscore
-  Email: String,               // required, unique, valid email
-  Password: String,            // required, hashed, min 8 chars
-  PhoneNumber: String,         // optional, 10-15 digits
-  Role: String,                // user | platform_admin | platform_owner
-  ProfilePicture: String,      // default: /assets/images/default-user.png
-  IsEmailConfirmed: Boolean,   // default: false
-  ConfirmationCode: String,    // 6-digit code
-  ConfirmationCodeExpires: Date,
-  ResetCode: String,
-  ResetCodeExpires: Date,
-  IsActive: Boolean,           // default: true
+  firstName: String,           // required, 2-50 chars
+  lastName: String,            // required, 2-50 chars
+  userName: String,            // required, unique, 3-30 chars, alphanumeric + underscore
+  email: String,               // required, unique, valid email
+  password: String,            // required, hashed, min 8 chars
+  phoneNumber: String,         // optional, 10-15 digits
+  role: String,                // user | platform_admin | platform_owner
+  profilePicture: String,      // default: /assets/images/default-user.png
+  isEmailConfirmed: Boolean,   // default: false
+  confirmationCode: String,    // 6-digit code
+  confirmationCodeExpires: Date,
+  resetCode: String,
+  resetCodeExpires: Date,
+  isActive: Boolean,           // default: true
   createdAt: Date,
   updatedAt: Date
 }
@@ -2105,22 +2107,22 @@ Authorization: Bearer <access_token>
 
 ```javascript
 {
-  Name: String,                      // required, 5-100 chars
-  Description: String,               // required, 20-2000 chars
-  CoverImage: String,                // default: /assets/images/default-exhibition.png
-  Images: [String],                  // max 10 images
-  StartDate: Date,                   // required, must be in future
-  EndDate: Date,                     // required, after StartDate
-  RegistrationStartDate: Date,       // required
-  RegistrationEndDate: Date,         // required, must end before/at exhibition start
-  IsPrivate: Boolean,                // default: false
-  AccessCode: String,                // required if IsPrivate is true, 6-20 chars
-  Owner: ObjectId,                   // ref: User
-  Admins: [ObjectId],                // ref: User
-  Members: [ObjectId],               // ref: User
-  Status: String,                    // PENDING | APPROVED | REJECTED | ARCHIVED
-  ViewCount: Number,                 // default: 0
-  IsActive: Boolean,                 // default: true
+  name: String,                      // required, 5-100 chars
+  description: String,               // required, 20-2000 chars
+  coverImage: String,                // default: /assets/images/default-exhibition.png
+  images: [String],                  // max 10 images
+  startDate: Date,                   // required, must be in future
+  endDate: Date,                     // required, after startDate
+  registrationStartDate: Date,       // required
+  registrationEndDate: Date,         // required, must end before/at exhibition start
+  isPrivate: Boolean,                // default: false
+  accessCode: String,                // required if isPrivate is true, 6-20 chars
+  owner: ObjectId,                   // ref: User
+  admins: [ObjectId],                // ref: User
+  members: [ObjectId],               // ref: User
+  status: String,                    // PENDING | APPROVED | REJECTED | ARCHIVED
+  viewCount: Number,                 // default: 0
+  isActive: Boolean,                 // default: true
   createdAt: Date,
   updatedAt: Date
 }
@@ -2145,24 +2147,24 @@ Authorization: Bearer <access_token>
 
 ```javascript
 {
-  Title: String,                   // required, 5-150 chars
-  Description: String,             // required, 20-5000 chars
-  CoverImage: String,              // default: /assets/images/default-project.png
-  Images: [String],                // max 15 images
-  Exhibition: ObjectId,            // required, ref: Exhibition
-  Owner: ObjectId,                 // required, ref: User
-  TeamMembers: [ObjectId],         // ref: User, max 10
-  Status: String,                  // PENDING | APPROVED | REJECTED
-  Category: String,                // max 50 chars
-  Tags: [String],                  // max 5 tags, each max 50 chars
-  ViewCount: Number,               // default: 0
-  VoteCount: Number,               // default: 0
-  ExternalLinks: [{               // max 10 links
-    Title: String,                 // max 50 chars
-    Url: String,                   // max 500 chars, valid URL
+  title: String,                   // required, 5-150 chars
+  description: String,             // required, 20-5000 chars
+  coverImage: String,              // default: /assets/images/default-project.png
+  images: [String],                // max 15 images
+  exhibition: ObjectId,            // required, ref: Exhibition
+  owner: ObjectId,                 // required, ref: User
+  teamMembers: [ObjectId],         // ref: User, max 10
+  status: String,                  // PENDING | APPROVED | REJECTED
+  category: String,                // max 50 chars
+  tags: [String],                  // max 5 tags, each max 50 chars
+  viewCount: Number,               // default: 0
+  voteCount: Number,               // default: 0
+  externalLinks: [{               // max 10 links
+    title: String,                 // max 50 chars
+    url: String,                   // max 500 chars, valid URL
   }],
-  RejectionReason: String,         // max 500 chars
-  IsActive: Boolean,               // default: true
+  rejectionReason: String,         // max 500 chars
+  isActive: Boolean,               // default: true
   createdAt: Date,
   updatedAt: Date
 }
@@ -2197,10 +2199,10 @@ Authorization: Bearer <access_token>
 
 ```javascript
 {
-  User: ObjectId,                  // required, ref: User
-  Project: ObjectId,               // required, ref: Project
-  Exhibition: ObjectId,            // required, ref: Exhibition
-  VotedAt: Date,                   // default: Date.now
+  user: ObjectId,                  // required, ref: User
+  project: ObjectId,               // required, ref: Project
+  exhibition: ObjectId,            // required, ref: Exhibition
+  votedAt: Date,                   // default: Date.now
   createdAt: Date,
   updatedAt: Date
 }
@@ -2278,22 +2280,22 @@ POST /api/exhibitions
 Content-Type: multipart/form-data
 
 FormData:
-  - Name: "Tech Exhibition"
-  - Description: "..."
+  - name: "Tech Exhibition"
+  - description: "..."
   - coverImage: <file>
-  -
+  - images: [<file1>, <file2>]
 
 ```http
 POST /api/exhibitions/:exhibitionId/projects
 Content-Type: multipart/form-data
 
 FormData:
-  - Title: "AI Project"
-  - Description: "..."
-  - Category: "Tech"
+  - title: "AI Project"
+  - description: "..."
+  - category: "Tech"
   - coverImage: <file>
   - images: [<file1>, <file2>, <file3>]
-``` images: [<file1>, <file2>]
+```
 ````
 
 ---
@@ -2306,18 +2308,10 @@ FormData:
 4. **Input Sanitization:** All inputs sanitized
 5. **Validation:** express-validator on all inputs
 6. **CORS:** Configured for production
-7. **Helmet:** Security header
+7. **Helmet:** Security headers
 
-### Project Fields
+---
 
-- **Title:** 5-150 characters
-- **Description:** 20-5000 characters
-- **Category:** Max 50 characters
-- **Tags:** Max 5 tags, each max 50 characters
-- **External Links:** Max 10 links
-    - Title: Max 50 characters
-    - URL: Max 500 characters, valid URL format
-- **Team Members:** Max 10 members
 - **Images:** Max 15, 5MB eachs
 
 ---
@@ -2326,23 +2320,23 @@ FormData:
 
 ### Exhibition Fields
 
-- **Name:** 5-100 characters
-- **Description:** 20-2000 characters
-- **AccessCode:** 6-20 characters (if private)
+- **name:** 5-100 characters
+- **description:** 20-2000 characters
+- **accessCode:** 6-20 characters (if private)
 - **Dates:** ISO 8601 format
 - **Images:** Max 10, 5MB each
 
 ### Project Fields
 
-- **Title:** 5-150 characters
-- **Description:** 20-5000 characters
-- **Category:** Max 50 characters
-- **Tags:** Max 5 tags, each max 50 characters
-- **External Links:** Max 10 links
-    - Title: Max 50 characters
-    - URL: Max 500 characters, valid URL format
-- **Team Members:** Max 10 members
-- **Images:** Max 15, 5MB each
+- **title:** 5-150 characters
+- **description:** 20-5000 characters
+- **category:** Max 50 characters
+- **tags:** Max 5 tags, each max 50 characters
+- **externalLinks:** Max 10 links
+    - title: Max 50 characters
+    - url: Max 500 characters, valid URL format
+- **teamMembers:** Max 10 members
+- **images:** Max 15, 5MB each
 
 ---
 
@@ -2368,13 +2362,149 @@ FormData:
 
 ---
 
-**Last Updated:** January 21, 2026  
+**Last Updated:** January 22, 2026  
 **API Version:** 1.0.0  
 **Backend Progress:** 100%
 
 ---
 
 ## 📝 Recent Updates & Changes
+
+### **IMPORTANT: Breaking Changes - Field Naming Convention**
+
+**All API fields have been updated from PascalCase to camelCase for consistency and JavaScript best practices.**
+
+**Changed Fields Examples:**
+
+- `FirstName` → `firstName`
+- `LastName` → `lastName`
+- `UserName` → `userName`
+- `Email` → `email`
+- `Password` → `password`
+- `PhoneNumber` → `phoneNumber`
+- `ProfilePicture` → `profilePicture`
+- `IsActive` → `isActive`
+- Exhibition fields: `Name` → `name`, `Description` → `description`, etc.
+- Project fields: `Title` → `title`, `Description` → `description`, etc.
+- Vote fields: `VotedAt` → `votedAt`
+
+**This applies to:**
+
+- ✅ All request body fields
+- ✅ All response JSON fields
+- ✅ All query parameters
+- ✅ All route parameters (userName instead of username)
+- ✅ All database model fields
+
+**Frontend Impact:**
+
+- Update all API request payloads to use camelCase
+- Update all response data parsing to use camelCase
+- Update all form field names to match new convention
+
+---
+
+### **IMPORTANT: Token Handling Changes**
+
+**All Token Authentication Methods Updated to use Authorization Header:**
+
+#### 1. Refresh Token
+
+**OLD (Not Working):**
+
+```http
+POST /api/auth/refresh-token
+Refresh-Token: <refresh_token>
+```
+
+**NEW (Current Implementation):**
+
+```http
+POST /api/auth/refresh-token
+Authorization: Bearer <refresh_token>
+```
+
+#### 2. Email Confirmation Token
+
+**OLD (Not Working):**
+
+```http
+POST /api/auth/email-confirm
+Content-Type: application/json
+{
+  "confirmationToken": "eyJ...",
+  "confirmCode": "123456"
+}
+```
+
+**NEW (Current Implementation):**
+
+```http
+POST /api/auth/email-confirm
+Authorization: Bearer <confirmation_token>
+Content-Type: application/json
+{
+  "confirmCode": "123456"
+}
+```
+
+#### 3. Password Reset Token (Verify & Reset)
+
+**OLD (Not Working):**
+
+```http
+POST /api/auth/verify-reset-code
+Content-Type: application/json
+{
+  "token": "eyJ...",
+  "resetCode": "123456"
+}
+
+PUT /api/auth/reset-password
+Content-Type: application/json
+{
+  "token": "eyJ...",
+  "newPassword": "...",
+  "confirmNewPassword": "..."
+}
+```
+
+**NEW (Current Implementation):**
+
+```http
+POST /api/auth/verify-reset-code
+Authorization: Bearer <reset_token>
+Content-Type: application/json
+{
+  "resetCode": "123456"
+}
+
+PUT /api/auth/reset-password
+Authorization: Bearer <reset_token>
+Content-Type: application/json
+{
+  "newPassword": "...",
+  "confirmNewPassword": "..."
+}
+```
+
+**Why the changes:**
+
+- **Unified authentication** - all tokens (access, refresh, confirmation, reset) use the same `Authorization: Bearer <token>` header format
+- **Better compatibility** with standard HTTP clients and frameworks
+- **Easier to implement** in frontend applications - one header for all token types
+- **More secure** and follows OAuth 2.0 and industry best practices
+- **Cleaner API design** - separates authentication (header) from data (body)
+
+**Frontend Impact:**
+
+- ✅ Access Token: `Authorization: Bearer <access_token>`
+- ✅ Refresh Token: `Authorization: Bearer <refresh_token>`
+- ✅ Confirmation Token: `Authorization: Bearer <confirmation_token>`
+- ✅ Reset Token: `Authorization: Bearer <reset_token>`
+- All tokens now use the same header format for consistency
+
+---
 
 ### New Features (Latest)
 

@@ -9,7 +9,7 @@ import * as CONSTANTS from "../utils/constants.js";
 const exhibitionSchema = new mongoose.Schema(
     {
         // Exhibition basic information
-        Name: {
+        name: {
             type: String,
             required: [true, "Exhibition name is required"],
             trim: true,
@@ -22,7 +22,7 @@ const exhibitionSchema = new mongoose.Schema(
                 `Exhibition name cannot exceed ${CONSTANTS.EXHIBITION_FIELD_LIMITS.NAME.MAX} characters`,
             ],
         },
-        Description: {
+        description: {
             type: String,
             required: [true, "Description is required"],
             trim: true,
@@ -37,12 +37,12 @@ const exhibitionSchema = new mongoose.Schema(
         },
 
         // Exhibition images
-        CoverImage: {
+        coverImage: {
             type: String,
             default: CONSTANTS.DEFAULT_IMAGES.EXHIBITION_COVER,
             trim: true,
         },
-        Images: [
+        images: [
             {
                 type: String,
                 trim: true,
@@ -50,52 +50,52 @@ const exhibitionSchema = new mongoose.Schema(
         ],
 
         // Exhibition dates
-        StartDate: {
+        startDate: {
             type: Date,
             required: [true, "Exhibition start date is required"],
         },
-        EndDate: {
+        endDate: {
             type: Date,
             required: [true, "Exhibition end date is required"],
         },
 
         // Project registration dates
-        RegistrationStartDate: {
+        registrationStartDate: {
             type: Date,
             required: [true, "Registration start date is required"],
         },
-        RegistrationEndDate: {
+        registrationEndDate: {
             type: Date,
             required: [true, "Registration end date is required"],
         },
 
         // Privacy settings
-        IsPrivate: {
+        isPrivate: {
             type: Boolean,
             default: false,
         },
-        AccessCode: {
+        accessCode: {
             type: String,
             default: null,
             trim: true,
         },
 
         // Exhibition status
-        Status: {
+        status: {
             type: String,
             enum: Object.values(CONSTANTS.EXHIBITION_STATUS),
             default: CONSTANTS.EXHIBITION_STATUS.PENDING,
         },
 
         // Owner reference
-        Owner: {
+        owner: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
             required: [true, "Exhibition owner is required"],
         },
 
         // Exhibition admins (can manage exhibition with owner)
-        Admins: [
+        admins: [
             {
                 type: mongoose.Schema.Types.ObjectId,
                 ref: "User",
@@ -104,7 +104,7 @@ const exhibitionSchema = new mongoose.Schema(
         ],
 
         // Members who joined private exhibitions
-        Members: [
+        members: [
             {
                 type: mongoose.Schema.Types.ObjectId,
                 ref: "User",
@@ -113,11 +113,11 @@ const exhibitionSchema = new mongoose.Schema(
         ],
 
         // Exhibition metadata
-        ViewCount: {
+        viewCount: {
             type: Number,
             default: 0,
         },
-        IsActive: {
+        isActive: {
             type: Boolean,
             default: CONSTANTS.USER_STATUS.ACTIVE,
         },
@@ -127,7 +127,7 @@ const exhibitionSchema = new mongoose.Schema(
         toJSON: {
             // Customize JSON output
             transform: function (doc, ret) {
-                delete ret.AccessCode; // Don't expose access code in responses
+                delete ret.accessCode; // Don't expose access code in responses
                 delete ret.__v; // Remove version key
                 return ret;
             },
@@ -136,12 +136,12 @@ const exhibitionSchema = new mongoose.Schema(
 );
 
 // Indexes for better query performance
-exhibitionSchema.index({ Owner: 1 });
-exhibitionSchema.index({ Admins: 1 });
-exhibitionSchema.index({ Status: 1 });
-exhibitionSchema.index({ StartDate: 1, EndDate: 1 });
-exhibitionSchema.index({ RegistrationStartDate: 1, RegistrationEndDate: 1 });
-exhibitionSchema.index({ IsPrivate: 1, Status: 1 });
+exhibitionSchema.index({ owner: 1 });
+exhibitionSchema.index({ admins: 1 });
+exhibitionSchema.index({ status: 1 });
+exhibitionSchema.index({ startDate: 1, endDate: 1 });
+exhibitionSchema.index({ registrationStartDate: 1, registrationEndDate: 1 });
+exhibitionSchema.index({ isPrivate: 1, status: 1 });
 
 /**
  * Instance method to check if exhibition is currently active
@@ -149,7 +149,7 @@ exhibitionSchema.index({ IsPrivate: 1, Status: 1 });
  */
 exhibitionSchema.methods.isExhibitionActive = function () {
     const now = new Date();
-    return this.StartDate <= now && this.EndDate >= now && this.IsActive;
+    return this.startDate <= now && this.endDate >= now && this.isActive;
 };
 
 /**
@@ -159,9 +159,9 @@ exhibitionSchema.methods.isExhibitionActive = function () {
 exhibitionSchema.methods.isRegistrationOpen = function () {
     const now = new Date();
     return (
-        this.RegistrationStartDate <= now &&
-        this.RegistrationEndDate >= now &&
-        this.Status === CONSTANTS.EXHIBITION_STATUS.APPROVED
+        this.registrationStartDate <= now &&
+        this.registrationEndDate >= now &&
+        this.status === CONSTANTS.EXHIBITION_STATUS.APPROVED
     );
 };
 
@@ -171,7 +171,7 @@ exhibitionSchema.methods.isRegistrationOpen = function () {
  * @returns {boolean} - True if user is owner
  */
 exhibitionSchema.methods.isOwner = function (userId) {
-    return this.Owner.toString() === userId.toString();
+    return this.owner.toString() === userId.toString();
 };
 
 /**
@@ -180,7 +180,7 @@ exhibitionSchema.methods.isOwner = function (userId) {
  * @returns {boolean} - True if user is admin
  */
 exhibitionSchema.methods.isAdmin = function (userId) {
-    return this.Admins.some(
+    return this.admins.some(
         (adminId) => adminId.toString() === userId.toString(),
     );
 };
@@ -200,7 +200,7 @@ exhibitionSchema.methods.canManage = function (userId) {
  */
 exhibitionSchema.methods.addAdmin = function (userId) {
     if (!this.isAdmin(userId) && !this.isOwner(userId)) {
-        this.Admins.push(userId);
+        this.admins.push(userId);
     }
 };
 
@@ -209,7 +209,7 @@ exhibitionSchema.methods.addAdmin = function (userId) {
  * @param {string} userId - User ID to remove from admins
  */
 exhibitionSchema.methods.removeAdmin = function (userId) {
-    this.Admins = this.Admins.filter(
+    this.admins = this.admins.filter(
         (adminId) => adminId.toString() !== userId.toString(),
     );
 };
@@ -220,7 +220,7 @@ exhibitionSchema.methods.removeAdmin = function (userId) {
  * @returns {boolean} - True if user is member
  */
 exhibitionSchema.methods.isMember = function (userId) {
-    return this.Members.some(
+    return this.members.some(
         (memberId) => memberId.toString() === userId.toString(),
     );
 };
@@ -231,7 +231,7 @@ exhibitionSchema.methods.isMember = function (userId) {
  */
 exhibitionSchema.methods.addMember = function (userId) {
     if (!this.isMember(userId)) {
-        this.Members.push(userId);
+        this.members.push(userId);
     }
 };
 
@@ -239,7 +239,7 @@ exhibitionSchema.methods.addMember = function (userId) {
  * @param {string} userId - User ID to remove
  */
 exhibitionSchema.methods.removeMember = function (userId) {
-    this.Members = this.Members.filter(
+    this.members = this.members.filter(
         (memberId) => memberId.toString() !== userId.toString(),
     );
 };
@@ -248,7 +248,7 @@ exhibitionSchema.methods.removeMember = function (userId) {
  * @returns {boolean} - True if exhibition is public
  */
 exhibitionSchema.methods.isPublic = function () {
-    return !this.IsPrivate;
+    return !this.isPrivate;
 };
 
 /**
@@ -257,40 +257,40 @@ exhibitionSchema.methods.isPublic = function () {
  */
 exhibitionSchema.pre("save", async function () {
     // Validate exhibition end date is after start date
-    if (this.EndDate <= this.StartDate) {
+    if (this.endDate <= this.startDate) {
         throw new Error("Exhibition end date must be after start date");
     }
 
     // Validate registration end date is after start date
-    if (this.RegistrationEndDate <= this.RegistrationStartDate) {
+    if (this.registrationEndDate <= this.registrationStartDate) {
         throw new Error(
             "Registration end date must be after registration start date",
         );
     }
 
     // Validate registration period ends before or at exhibition start
-    if (this.RegistrationEndDate > this.StartDate) {
+    if (this.registrationEndDate > this.startDate) {
         throw new Error(
             "Registration period must end before or when exhibition starts",
         );
     }
 
     // Validate registration ends before exhibition end date
-    if (this.RegistrationEndDate > this.EndDate) {
+    if (this.registrationEndDate > this.endDate) {
         throw new Error(
             "Registration end date must be before exhibition end date",
         );
     }
 
     // Validate access code for private exhibitions
-    if (this.IsPrivate && !this.AccessCode) {
+    if (this.isPrivate && !this.accessCode) {
         throw new Error("Access code is required for private exhibitions");
     }
 
     // Hash access code if present and private
-    if (this.IsPrivate && this.AccessCode && this.isModified("AccessCode")) {
+    if (this.isPrivate && this.accessCode && this.isModified("accessCode")) {
         const salt = await bcrypt.genSalt(10);
-        this.AccessCode = await bcrypt.hash(this.AccessCode, salt);
+        this.accessCode = await bcrypt.hash(this.accessCode, salt);
     }
 });
 

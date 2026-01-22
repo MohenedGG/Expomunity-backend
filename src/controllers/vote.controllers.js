@@ -38,7 +38,7 @@ export const castVote = asyncHandler(async (req, res) => {
     }
 
     // Only approved projects can receive votes
-    if (project.Status !== CONSTANTS.PROJECT_STATUS.APPROVED) {
+    if (project.status !== CONSTANTS.PROJECT_STATUS.APPROVED) {
         return res.status(400).json({
             success: false,
             message: "Only approved projects can receive votes",
@@ -47,10 +47,10 @@ export const castVote = asyncHandler(async (req, res) => {
     }
 
     // Check if user is a member of the private exhibition
-    if (exhibition.IsPrivate) {
+    if (exhibition.isPrivate) {
         const isMember = exhibition.isMember(userId);
         const isAdmin = exhibition.isAdmin(userId);
-        const isOwner = exhibition.Owner.toString() === userId.toString();
+        const isOwner = exhibition.owner.toString() === userId.toString();
 
         if (!isMember && !isAdmin && !isOwner) {
             return res.status(403).json({
@@ -77,9 +77,9 @@ export const castVote = asyncHandler(async (req, res) => {
 
     // Create vote
     const vote = await Vote.create({
-        User: userId,
-        Project: projectId,
-        Exhibition: exhibitionId,
+        user: userId,
+        project: projectId,
+        exhibition: exhibitionId,
     });
 
     // Get updated vote count
@@ -96,7 +96,7 @@ export const castVote = asyncHandler(async (req, res) => {
         data: {
             vote: {
                 _id: vote._id,
-                VotedAt: vote.VotedAt,
+                votedAt: vote.votedAt,
             },
             voteCount,
         },
@@ -125,7 +125,7 @@ export const removeVote = asyncHandler(async (req, res) => {
     // Check if project exists and belongs to this exhibition
     const project = await Project.findOne({
         _id: projectId,
-        Exhibition: exhibitionId,
+        exhibition: exhibitionId,
     });
 
     if (!project) {
@@ -138,8 +138,8 @@ export const removeVote = asyncHandler(async (req, res) => {
 
     // Find user's vote
     const vote = await Vote.findOne({
-        Project: projectId,
-        User: userId,
+        project: projectId,
+        user: userId,
     });
 
     if (!vote) {
@@ -157,7 +157,7 @@ export const removeVote = asyncHandler(async (req, res) => {
     const voteCount = await Vote.getVoteCount(projectId);
 
     // Update project's vote count (denormalization for performance)
-    project.VoteCount = voteCount;
+    project.voteCount = voteCount;
     await project.save();
 
     res.status(200).json({
@@ -204,7 +204,7 @@ export const getProjectVotes = asyncHandler(async (req, res) => {
     }
 
     // Check access for private exhibitions
-    if (exhibition.IsPrivate) {
+    if (exhibition.isPrivate) {
         if (!userId) {
             return res.status(401).json({
                 success: false,
@@ -216,7 +216,7 @@ export const getProjectVotes = asyncHandler(async (req, res) => {
         if (
             !exhibition.isMember(userId) &&
             !exhibition.isAdmin(userId) &&
-            exhibition.Owner.toString() !== userId.toString()
+            exhibition.owner.toString() !== userId.toString()
         ) {
             return res.status(403).json({
                 success: false,

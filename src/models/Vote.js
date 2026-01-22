@@ -2,22 +2,22 @@ import mongoose from "mongoose";
 
 const voteSchema = new mongoose.Schema(
     {
-        User: {
+        user: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
             required: [true, "User is required"],
         },
-        Project: {
+        project: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Project",
             required: [true, "Project is required"],
         },
-        Exhibition: {
+        exhibition: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Exhibition",
             required: [true, "Exhibition is required"],
         },
-        VotedAt: {
+        votedAt: {
             type: Date,
             default: Date.now,
         },
@@ -28,29 +28,29 @@ const voteSchema = new mongoose.Schema(
 );
 
 // Compound index to ensure one vote per user per exhibition
-voteSchema.index({ Exhibition: 1, User: 1 }, { unique: true });
+voteSchema.index({ exhibition: 1, user: 1 }, { unique: true });
 
 // Index for counting votes per project
-voteSchema.index({ Project: 1 });
+voteSchema.index({ project: 1 });
 
 // Index for user's votes
-voteSchema.index({ User: 1 });
+voteSchema.index({ user: 1 });
 
 // Static method to get vote count for a project
 voteSchema.statics.getVoteCount = async function (projectId) {
-    const count = await this.countDocuments({ Project: projectId });
+    const count = await this.countDocuments({ project: projectId });
     return count;
 };
 
 // Static method to check if user voted in an exhibition
 voteSchema.statics.hasUserVotedInExhibition = async function (exhibitionId, userId) {
-    const vote = await this.findOne({ Exhibition: exhibitionId, User: userId });
+    const vote = await this.findOne({ exhibition: exhibitionId, user: userId });
     return vote;
 };
 
 // Static method to check if user voted for a specific project
 voteSchema.statics.hasUserVoted = async function (projectId, userId) {
-    const vote = await this.findOne({ Project: projectId, User: userId });
+    const vote = await this.findOne({ project: projectId, user: userId });
     return !!vote;
 };
 

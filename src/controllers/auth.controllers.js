@@ -25,23 +25,23 @@ import * as CONSTANTS from "../utils/constants.js";
  */
 export const registerUser = asyncHandler(async (req, res) => {
     const {
-        FirstName,
-        LastName,
-        UserName,
-        Email,
-        Password,
-        ConfirmPassword,
-        PhoneNumber,
+        firstName,
+        lastName,
+        userName,
+        email,
+        password,
+        confirmPassword,
+        phoneNumber,
     } = req.body;
 
     // Validate required fields
     if (
-        !FirstName ||
-        !LastName ||
-        !UserName ||
-        !Email ||
-        !Password ||
-        !ConfirmPassword
+        !firstName ||
+        !lastName ||
+        !userName ||
+        !email ||
+        !password ||
+        !confirmPassword
     ) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
@@ -51,7 +51,7 @@ export const registerUser = asyncHandler(async (req, res) => {
     }
 
     // Validate password match
-    if (Password !== ConfirmPassword) {
+    if (password !== confirmPassword) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Passwords do not match",
@@ -60,7 +60,7 @@ export const registerUser = asyncHandler(async (req, res) => {
     }
 
     // Validate password strength
-    if (Password.length < CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH) {
+    if (password.length < CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: `Password must be at least ${CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH} characters long`,
@@ -70,7 +70,7 @@ export const registerUser = asyncHandler(async (req, res) => {
 
     // Check if user already exists by email
     const userExistsByEmail = await User.findOne({
-        Email: Email.toLowerCase(),
+        email: email.toLowerCase(),
     });
     if (userExistsByEmail) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
@@ -82,7 +82,7 @@ export const registerUser = asyncHandler(async (req, res) => {
 
     // Check if username is taken
     const userExistsByUsername = await User.findOne({
-        UserName: UserName.toLowerCase(),
+        userName: userName.toLowerCase(),
     });
     if (userExistsByUsername) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
@@ -98,16 +98,16 @@ export const registerUser = asyncHandler(async (req, res) => {
 
     // Create new user instance
     const newUser = new User({
-        FirstName,
-        LastName,
-        UserName: UserName.toLowerCase(),
-        Email: Email.toLowerCase(),
-        Password,
-        PhoneNumber,
-        Role: isFirstUser
+        firstName,
+        lastName,
+        userName: userName.toLowerCase(),
+        email: email.toLowerCase(),
+        password,
+        phoneNumber,
+        role: isFirstUser
             ? CONSTANTS.USER_ROLES.PLATFORM_OWNER
             : CONSTANTS.USER_ROLES.USER, // First user becomes owner
-        EmailConfirmed: isFirstUser, // First user auto-confirmed
+        emailConfirmed: isFirstUser, // First user auto-confirmed
     });
 
     // Generate confirmation code (numeric)
@@ -119,14 +119,14 @@ export const registerUser = asyncHandler(async (req, res) => {
     // Generate email confirmation token (JWT for user identification)
     const emailConfirmationToken = generateEmailConfirmationToken(
         newUser._id.toString(),
-        newUser.Email,
+        newUser.email,
     );
 
     // Send confirmation email with code
     try {
         await sendConfirmationEmail(
-            newUser.Email,
-            newUser.FirstName,
+            newUser.email,
+            newUser.firstName,
             confirmCode,
         );
     } catch (emailError) {
@@ -142,10 +142,10 @@ export const registerUser = asyncHandler(async (req, res) => {
             "تم إنشاء الحساب بنجاح. يرجى التحقق من بريدك الإلكتروني للحصول على رمز التأكيد.",
         data: {
             userId: newUser._id,
-            email: newUser.Email,
-            firstName: newUser.FirstName,
-            lastName: newUser.LastName,
-            userName: newUser.UserName,
+            email: newUser.email,
+            firstName: newUser.firstName,
+            lastName: newUser.lastName,
+            userName: newUser.userName,
             emailConfirmationToken, // JWT token for email confirmation
         },
     });
@@ -158,10 +158,10 @@ export const registerUser = asyncHandler(async (req, res) => {
  * @returns {Object} Username availability status
  */
 export const checkUsernameAvailability = asyncHandler(async (req, res) => {
-    const { UserName } = req.body;
+    const { userName } = req.body;
 
     // Validate username
-    if (!UserName) {
+    if (!userName) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Username is required",
@@ -171,7 +171,7 @@ export const checkUsernameAvailability = asyncHandler(async (req, res) => {
 
     // Check if username contains only lowercase letters and numbers
     const usernameRegex = /^[a-z0-9_]+$/;
-    if (!usernameRegex.test(UserName)) {
+    if (!usernameRegex.test(userName)) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message:
@@ -183,7 +183,7 @@ export const checkUsernameAvailability = asyncHandler(async (req, res) => {
 
     // Check if username is taken
     const existingUser = await User.findOne({
-        UserName: UserName.toLowerCase(),
+        userName: userName.toLowerCase(),
     });
 
     if (existingUser) {
@@ -214,10 +214,15 @@ export const checkUsernameAvailability = asyncHandler(async (req, res) => {
  * @returns {Object} Success message
  */
 export const confirmEmail = asyncHandler(async (req, res) => {
-    const { ConfirmationToken, ConfirmCode } = req.body;
+    // Get confirmation token from Authorization header
+    const confirmationToken = req.headers.authorization?.split(" ")[1];
+
+    // Get confirmation code from request body and parse to integer
+    let { confirmCode } = req.body;
+    confirmCode = parseInt(confirmCode, 10);
 
     // Validate confirmation token
-    if (!ConfirmationToken) {
+    if (!confirmationToken) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Confirmation token is required",
@@ -226,7 +231,7 @@ export const confirmEmail = asyncHandler(async (req, res) => {
     }
 
     // Validate confirmation code
-    if (!ConfirmCode) {
+    if (!confirmCode) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Confirmation code is required",
@@ -238,7 +243,7 @@ export const confirmEmail = asyncHandler(async (req, res) => {
     let decoded;
     try {
         decoded = verifyToken(
-            ConfirmationToken,
+            confirmationToken,
             CONSTANTS.TOKEN_TYPES.EMAIL_CONFIRMATION,
         );
     } catch (error) {
@@ -262,7 +267,7 @@ export const confirmEmail = asyncHandler(async (req, res) => {
     }
 
     // Verify email matches
-    if (user.Email !== decoded.email) {
+    if (user.email !== decoded.email) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Token email does not match user email",
@@ -271,7 +276,7 @@ export const confirmEmail = asyncHandler(async (req, res) => {
     }
 
     // Check if already confirmed
-    if (user.EmailConfirmed) {
+    if (user.emailConfirmed) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Email is already confirmed",
@@ -280,7 +285,7 @@ export const confirmEmail = asyncHandler(async (req, res) => {
     }
 
     // Validate confirmation code
-    if (user.ConfirmCode !== ConfirmCode) {
+    if (user.confirmCode !== confirmCode) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Invalid confirmation code",
@@ -289,7 +294,7 @@ export const confirmEmail = asyncHandler(async (req, res) => {
     }
 
     // Check if code has expired
-    if (user.ConfirmCodeExpires < new Date()) {
+    if (user.confirmCodeExpires < new Date()) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Confirmation code has expired. Please request a new one.",
@@ -298,9 +303,9 @@ export const confirmEmail = asyncHandler(async (req, res) => {
     }
 
     // Update user status
-    user.EmailConfirmed = true;
-    user.ConfirmCode = null;
-    user.ConfirmCodeExpires = null;
+    user.emailConfirmed = true;
+    user.confirmCode = null;
+    user.confirmCodeExpires = null;
     await user.save();
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
@@ -317,10 +322,10 @@ export const confirmEmail = asyncHandler(async (req, res) => {
  * @returns {Object} New confirmation token
  */
 export const resendConfirmationCode = asyncHandler(async (req, res) => {
-    const { Email } = req.body;
+    const { email } = req.body;
 
     // Validate email
-    if (!Email) {
+    if (!email) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Email is required",
@@ -329,7 +334,7 @@ export const resendConfirmationCode = asyncHandler(async (req, res) => {
     }
 
     // Find user by email
-    const user = await User.findOne({ Email: Email.toLowerCase() });
+    const user = await User.findOne({ email: email.toLowerCase() });
 
     if (!user) {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
@@ -340,7 +345,7 @@ export const resendConfirmationCode = asyncHandler(async (req, res) => {
     }
 
     // Check if already confirmed
-    if (user.EmailConfirmed) {
+    if (user.emailConfirmed) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Email is already confirmed",
@@ -355,12 +360,12 @@ export const resendConfirmationCode = asyncHandler(async (req, res) => {
     // Generate new email confirmation token
     const emailConfirmationToken = generateEmailConfirmationToken(
         user._id.toString(),
-        user.Email,
+        user.email,
     );
 
     // Send new confirmation email
     try {
-        await sendConfirmationEmail(user.Email, user.FirstName, confirmCode);
+        await sendConfirmationEmail(user.email, user.firstName, confirmCode);
     } catch (emailError) {
         console.error("Email sending failed:", emailError);
         return res.status(CONSTANTS.HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
@@ -389,10 +394,10 @@ export const resendConfirmationCode = asyncHandler(async (req, res) => {
  * @returns {Object} Access token, refresh token, and user info
  */
 export const login = asyncHandler(async (req, res) => {
-    const { Email, Password } = req.body;
+    const { email, password } = req.body;
 
     // Validate required fields
-    if (!Email || !Password) {
+    if (!email || !password) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Email and password are required",
@@ -401,7 +406,7 @@ export const login = asyncHandler(async (req, res) => {
     }
 
     // Find user by email
-    const user = await User.findOne({ Email: Email.toLowerCase() });
+    const user = await User.findOne({ email: email.toLowerCase() });
 
     if (!user) {
         return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
@@ -412,7 +417,7 @@ export const login = asyncHandler(async (req, res) => {
     }
 
     // Check if email is confirmed
-    if (!user.EmailConfirmed) {
+    if (!user.emailConfirmed) {
         return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
             success: false,
             message: "Please confirm your email before logging in",
@@ -421,7 +426,7 @@ export const login = asyncHandler(async (req, res) => {
     }
 
     // Check if user is active
-    if (!user.IsActive) {
+    if (!user.isActive) {
         return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
             success: false,
             message: "Account is deactivated. Please contact support.",
@@ -430,7 +435,7 @@ export const login = asyncHandler(async (req, res) => {
     }
 
     // Verify password
-    const isPasswordMatch = await user.comparePassword(Password);
+    const isPasswordMatch = await user.comparePassword(password);
 
     if (!isPasswordMatch) {
         return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
@@ -447,9 +452,9 @@ export const login = asyncHandler(async (req, res) => {
     // Prepare user data for token
     const userData = {
         userId: user._id,
-        email: user.Email,
-        userName: user.UserName,
-        role: user.Role,
+        email: user.email,
+        userName: user.userName,
+        role: user.role,
     };
 
     // Generate tokens
@@ -463,8 +468,8 @@ export const login = asyncHandler(async (req, res) => {
         data: {
             user: {
                 id: user._id,
-                userName: user.UserName,
-                role: user.Role,
+                userName: user.userName,
+                role: user.role,
             },
             tokens: {
                 accessToken,
@@ -481,10 +486,10 @@ export const login = asyncHandler(async (req, res) => {
  * @returns {Object} Success message
  */
 export const changePassword = asyncHandler(async (req, res) => {
-    const { OldPassword, NewPassword } = req.body;
+    const { oldPassword, newPassword } = req.body;
 
     // Validate required fields
-    if (!OldPassword || !NewPassword) {
+    if (!oldPassword || !newPassword) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Old password and new password are required",
@@ -493,7 +498,7 @@ export const changePassword = asyncHandler(async (req, res) => {
     }
 
     // Validate new password strength
-    if (NewPassword.length < CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH) {
+    if (newPassword.length < CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: `New password must be at least ${CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH} characters long`,
@@ -516,7 +521,7 @@ export const changePassword = asyncHandler(async (req, res) => {
     }
 
     // Verify old password
-    const isOldPasswordCorrect = await user.comparePassword(OldPassword);
+    const isOldPasswordCorrect = await user.comparePassword(oldPassword);
 
     if (!isOldPasswordCorrect) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
@@ -527,7 +532,7 @@ export const changePassword = asyncHandler(async (req, res) => {
     }
 
     // Check if new password is same as old password
-    if (OldPassword === NewPassword) {
+    if (oldPassword === newPassword) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "New password must be different from old password",
@@ -537,7 +542,7 @@ export const changePassword = asyncHandler(async (req, res) => {
     }
 
     // Update password
-    user.Password = NewPassword;
+    user.password = newPassword;
     await user.save();
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
@@ -554,10 +559,10 @@ export const changePassword = asyncHandler(async (req, res) => {
  * @returns {Object} Token to be used in next steps
  */
 export const forgotPassword = asyncHandler(async (req, res) => {
-    const { Email } = req.body;
+    const { email } = req.body;
 
     // Validate email
-    if (!Email) {
+    if (!email) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Email is required",
@@ -566,7 +571,7 @@ export const forgotPassword = asyncHandler(async (req, res) => {
     }
 
     // Find user by email
-    const user = await User.findOne({ Email: Email.toLowerCase() });
+    const user = await User.findOne({ email: email.toLowerCase() });
 
     if (!user) {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
@@ -589,7 +594,7 @@ export const forgotPassword = asyncHandler(async (req, res) => {
 
     // Send password reset email
     try {
-        await sendPasswordResetEmail(user.Email, user.FirstName, resetCode);
+        await sendPasswordResetEmail(user.email, user.firstName, resetCode);
     } catch (emailError) {
         console.error("Email sending failed:", emailError);
         // Clear reset fields if email fails
@@ -619,9 +624,10 @@ export const forgotPassword = asyncHandler(async (req, res) => {
  * @returns {Object} Reset token for final password reset step
  */
 export const verifyResetCode = asyncHandler(async (req, res) => {
-    const token = req.headers.authorization.split(" ")[1];
+    const token = req.headers.authorization?.split(" ")[1];
 
-    const { resetCode } = req.body;
+    let { resetCode } = req.body;
+    resetCode = parseInt(resetCode, 10);
 
     // Validate required fields
     if (!token || !resetCode) {
@@ -648,7 +654,7 @@ export const verifyResetCode = asyncHandler(async (req, res) => {
     }
 
     // Verify reset code
-    if (user.ResetCode !== resetCode) {
+    if (user.resetCode !== resetCode) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Invalid reset code",
@@ -657,7 +663,7 @@ export const verifyResetCode = asyncHandler(async (req, res) => {
     }
 
     // Check if code has expired
-    if (user.ResetCodeExpires < new Date()) {
+    if (user.resetCodeExpires < new Date()) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Reset code has expired",
@@ -691,7 +697,7 @@ export const verifyResetCode = asyncHandler(async (req, res) => {
  * @returns {Object} Success message
  */
 export const resetPassword = asyncHandler(async (req, res) => {
-    const restToken = req.headers.restToken.split(" ")[1];
+    const restToken = req.headers.authorization?.split(" ")[1];
 
     const { newPassword, confirmNewPassword } = req.body;
 
@@ -759,7 +765,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
     }
 
     // Update password
-    user.Password = newPassword;
+    user.password = newPassword;
 
     // Clear all reset fields
     user.clearResetFields();
@@ -787,7 +793,7 @@ export const getMe = asyncHandler(async (req, res) => {
 
     // Find user by ID
     const user = await User.findById(userId).select(
-        "-Password -ConfirmCode -ResetCode -ResetToken",
+        "-password -confirmCode -resetCode -resetToken",
     );
 
     if (!user) {
@@ -803,14 +809,14 @@ export const getMe = asyncHandler(async (req, res) => {
         data: {
             user: {
                 id: user._id,
-                firstName: user.FirstName,
-                lastName: user.LastName,
-                userName: user.UserName,
-                email: user.Email,
-                phoneNumber: user.PhoneNumber,
-                role: user.Role,
-                emailConfirmed: user.EmailConfirmed,
-                isActive: user.IsActive,
+                firstName: user.firstName,
+                lastName: user.lastName,
+                userName: user.userName,
+                email: user.email,
+                phoneNumber: user.phoneNumber,
+                role: user.role,
+                emailConfirmed: user.emailConfirmed,
+                isActive: user.isActive,
                 createdAt: user.createdAt,
                 updatedAt: user.updatedAt,
             },
@@ -825,11 +831,11 @@ export const getMe = asyncHandler(async (req, res) => {
  */
 export const updateProfile = asyncHandler(async (req, res) => {
     const userId = req.user.userId || req.user._id;
-    const { FirstName, LastName, UserName, PhoneNumber } = req.body;
+    const { firstName, lastName, userName, phoneNumber } = req.body;
 
     // Find user without sensitive fields
     const user = await User.findById(userId).select(
-        "-Password -ConfirmCode -ConfirmCodeExpires -ResetCode -ResetCodeExpires",
+        "-password -confirmCode -confirmCodeExpires -resetCode -resetCodeExpires",
     );
 
     if (!user) {
@@ -841,8 +847,8 @@ export const updateProfile = asyncHandler(async (req, res) => {
     }
 
     // Check if username is being changed and if it's already taken
-    if (UserName && UserName !== user.UserName) {
-        const existingUser = await User.findOne({ UserName });
+    if (userName && userName !== user.userName) {
+        const existingUser = await User.findOne({ userName });
         if (existingUser) {
             return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                 success: false,
@@ -851,7 +857,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
             });
         }
 
-        if (UserName.toLowerCase() !== UserName) {
+        if (userName.toLowerCase() !== userName) {
             return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                 success: false,
                 message: "Username must be in lowercase",
@@ -861,12 +867,12 @@ export const updateProfile = asyncHandler(async (req, res) => {
 
         // Rename profile picture file if user has a custom profile picture
         if (
-            user.ProfilePicture &&
-            user.ProfilePicture !== CONSTANTS.DEFAULT_IMAGES.USER_PROFILE
+            user.profilePicture &&
+            user.profilePicture !== CONSTANTS.DEFAULT_IMAGES.USER_PROFILE
         ) {
-            const oldFileName = path.basename(user.ProfilePicture);
+            const oldFileName = path.basename(user.profilePicture);
             const fileExtension = path.extname(oldFileName);
-            const newFileName = `${UserName}${fileExtension}`;
+            const newFileName = `${userName}${fileExtension}`;
 
             const oldPath = path.join(
                 process.cwd(),
@@ -888,20 +894,20 @@ export const updateProfile = asyncHandler(async (req, res) => {
 
             try {
                 await fs.rename(oldPath, newPath);
-                user.ProfilePicture = `/assets/images/profiles/${newFileName}`;
+                user.profilePicture = `/assets/images/profiles/${newFileName}`;
             } catch (error) {
                 console.error("Error renaming profile picture:", error);
                 // Continue even if rename fails
             }
         }
 
-        user.UserName = UserName;
+        user.userName = userName;
     }
 
     // Update allowed fields
-    if (FirstName) user.FirstName = FirstName;
-    if (LastName) user.LastName = LastName;
-    if (PhoneNumber !== undefined) user.PhoneNumber = PhoneNumber;
+    if (firstName) user.firstName = firstName;
+    if (lastName) user.lastName = lastName;
+    if (phoneNumber !== undefined) user.phoneNumber = phoneNumber;
 
     await user.save();
 
@@ -943,8 +949,8 @@ export const updateProfilePicture = asyncHandler(async (req, res) => {
 
     // Delete old profile picture if it's not the default image
     if (
-        user.ProfilePicture &&
-        user.ProfilePicture !== CONSTANTS.DEFAULT_IMAGES.USER_PROFILE
+        user.profilePicture &&
+        user.profilePicture !== CONSTANTS.DEFAULT_IMAGES.USER_PROFILE
     ) {
         const oldImagePath = path.join(
             process.cwd(),
@@ -952,7 +958,7 @@ export const updateProfilePicture = asyncHandler(async (req, res) => {
             "assets",
             "images",
             "profiles",
-            path.basename(user.ProfilePicture),
+            path.basename(user.profilePicture),
         );
 
         try {
@@ -963,7 +969,7 @@ export const updateProfilePicture = asyncHandler(async (req, res) => {
     }
 
     // Update profile picture path
-    user.ProfilePicture = `/assets/images/profiles/${req.file.filename}`;
+    user.profilePicture = `/assets/images/profiles/${req.file.filename}`;
     await user.save();
 
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
@@ -971,7 +977,7 @@ export const updateProfilePicture = asyncHandler(async (req, res) => {
         message: "Profile picture updated successfully",
         messageAr: "تم تحديث صورة الملف الشخصي بنجاح",
         data: {
-            profilePicture: user.ProfilePicture,
+            profilePicture: user.profilePicture,
         },
     });
 });
@@ -1053,10 +1059,10 @@ export const hasTokenExpired = asyncHandler(async (req, res) => {
  * @returns {Object} New access token
  */
 export const refreshAccessToken = asyncHandler(async (req, res) => {
-    const { RefreshToken } = req.body;
+    const refreshToken = req.headers.authorization?.split(" ")[1];
 
     // Validate refresh token presence
-    if (!RefreshToken) {
+    if (!refreshToken) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Refresh token is required",
@@ -1066,7 +1072,7 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
 
     try {
         // Verify refresh token
-        const decoded = jwt.verify(RefreshToken, env.REFRESH_SECRET_KEY);
+        const decoded = jwt.verify(refreshToken, env.REFRESH_SECRET_KEY);
 
         // Check if token type is correct
         if (decoded.type !== CONSTANTS.TOKEN_TYPES.REFRESH) {
@@ -1088,7 +1094,7 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
             });
         }
 
-        if (!user.IsActive) {
+        if (!user.isActive) {
             return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
                 success: false,
                 message: "Account is deactivated",
@@ -1113,9 +1119,9 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
         // Prepare user data for new token
         const userData = {
             userId: user._id,
-            email: user.Email,
-            userName: user.UserName,
-            role: user.Role,
+            email: user.email,
+            userName: user.userName,
+            role: user.role,
         };
 
         // Generate new access token

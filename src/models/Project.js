@@ -8,7 +8,7 @@ import * as CONSTANTS from "../utils/constants.js";
 const projectSchema = new mongoose.Schema(
     {
         // Project basic information
-        Title: {
+        title: {
             type: String,
             required: [true, "Project title is required"],
             trim: true,
@@ -21,7 +21,7 @@ const projectSchema = new mongoose.Schema(
                 "Project title cannot exceed 150 characters",
             ],
         },
-        Description: {
+        description: {
             type: String,
             required: [true, "Project description is required"],
             trim: true,
@@ -36,12 +36,12 @@ const projectSchema = new mongoose.Schema(
         },
 
         // Project images
-        CoverImage: {
+        coverImage: {
             type: String,
             default: CONSTANTS.DEFAULT_IMAGES.PROJECT_COVER,
             trim: true,
         },
-        Images: [
+        images: [
             {
                 type: String,
                 trim: true,
@@ -49,7 +49,7 @@ const projectSchema = new mongoose.Schema(
         ],
 
         // Exhibition reference
-        Exhibition: {
+        exhibition: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Exhibition",
             required: [true, "Project must belong to an exhibition"],
@@ -57,13 +57,13 @@ const projectSchema = new mongoose.Schema(
         },
 
         // Owner and team
-        Owner: {
+        owner: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
             required: [true, "Project must have an owner"],
             index: true,
         },
-        TeamMembers: [
+        teamMembers: [
             {
                 type: mongoose.Schema.Types.ObjectId,
                 ref: "User",
@@ -71,7 +71,7 @@ const projectSchema = new mongoose.Schema(
         ],
 
         // Project status
-        Status: {
+        status: {
             type: String,
             enum: {
                 values: [
@@ -86,7 +86,7 @@ const projectSchema = new mongoose.Schema(
         },
 
         // Optional categorization
-        Category: {
+        category: {
             type: String,
             trim: true,
             maxlength: [
@@ -94,7 +94,7 @@ const projectSchema = new mongoose.Schema(
                 "Category cannot exceed 50 characters",
             ],
         },
-        Tags: [
+        tags: [
             {
                 type: String,
                 trim: true,
@@ -106,19 +106,19 @@ const projectSchema = new mongoose.Schema(
         ],
 
         // Engagement metrics
-        ViewCount: {
+        viewCount: {
             type: Number,
             default: 0,
             min: [0, "View count cannot be negative"],
         },
-        VoteCount: {
+        voteCount: {
             type: Number,
             default: 0,
             min: [0, "Vote count cannot be negative"],
         },
 
         // Project links (optional)
-        ExternalLinks: [
+        externalLinks: [
             {
                 title: {
                     type: String,
@@ -140,7 +140,7 @@ const projectSchema = new mongoose.Schema(
         ],
 
         // Rejection reason (if rejected)
-        RejectionReason: {
+        rejectionReason: {
             type: String,
             trim: true,
             maxlength: [
@@ -150,7 +150,7 @@ const projectSchema = new mongoose.Schema(
         },
 
         // Active status
-        IsActive: {
+        isActive: {
             type: Boolean,
             default: true,
         },
@@ -163,13 +163,13 @@ const projectSchema = new mongoose.Schema(
 );
 
 // Indexes for better query performance
-projectSchema.index({ Exhibition: 1, Status: 1 }); // Get projects by exhibition and status
-projectSchema.index({ Owner: 1, Status: 1 }); // Get user's projects
-projectSchema.index({ Status: 1, createdAt: -1 }); // Get projects sorted by date
-projectSchema.index({ Exhibition: 1, VoteCount: -1 }); // Get top voted projects in exhibition
+projectSchema.index({ exhibition: 1, status: 1 }); // Get projects by exhibition and status
+projectSchema.index({ owner: 1, status: 1 }); // Get user's projects
+projectSchema.index({ status: 1, createdAt: -1 }); // Get projects sorted by date
+projectSchema.index({ exhibition: 1, voteCount: -1 }); // Get top voted projects in exhibition
 
 // Compound text index for search
-projectSchema.index({ Title: "text", Description: "text", Category: "text" });
+projectSchema.index({ title: "text", description: "text", category: "text" });
 
 /**
  * Check if a user is the project owner
@@ -177,7 +177,7 @@ projectSchema.index({ Title: "text", Description: "text", Category: "text" });
  * @returns {boolean} - True if user is owner
  */
 projectSchema.methods.isOwner = function (userId) {
-    return this.Owner.toString() === userId.toString();
+    return this.owner.toString() === userId.toString();
 };
 
 /**
@@ -186,7 +186,7 @@ projectSchema.methods.isOwner = function (userId) {
  * @returns {boolean} - True if user is team member
  */
 projectSchema.methods.isTeamMember = function (userId) {
-    return this.TeamMembers.some(
+    return this.teamMembers.some(
         (member) => member.toString() === userId.toString(),
     );
 };
@@ -206,7 +206,7 @@ projectSchema.methods.canEdit = function (userId) {
  */
 projectSchema.methods.addTeamMember = function (userId) {
     if (!this.isTeamMember(userId) && !this.isOwner(userId)) {
-        this.TeamMembers.push(userId);
+        this.teamMembers.push(userId);
     }
 };
 
@@ -215,7 +215,7 @@ projectSchema.methods.addTeamMember = function (userId) {
  * @param {ObjectId} userId - User ID to remove
  */
 projectSchema.methods.removeTeamMember = function (userId) {
-    this.TeamMembers = this.TeamMembers.filter(
+    this.teamMembers = this.teamMembers.filter(
         (member) => member.toString() !== userId.toString(),
     );
 };
@@ -225,21 +225,21 @@ projectSchema.methods.removeTeamMember = function (userId) {
  */
 projectSchema.pre("save", function () {
     // Limit team members
-    if (this.TeamMembers.length > CONSTANTS.PROJECT_LIMITS.MAX_TEAM_MEMBERS) {
+    if (this.teamMembers.length > CONSTANTS.PROJECT_LIMITS.MAX_TEAM_MEMBERS) {
         throw new Error(
             `Project cannot have more than ${CONSTANTS.PROJECT_LIMITS.MAX_TEAM_MEMBERS} team members`,
         );
     }
 
     // Limit tags
-    if (this.Tags.length > CONSTANTS.PROJECT_LIMITS.MAX_TAGS) {
+    if (this.tags.length > CONSTANTS.PROJECT_LIMITS.MAX_TAGS) {
         throw new Error(
             `Project cannot have more than ${CONSTANTS.PROJECT_LIMITS.MAX_TAGS} tags`,
         );
     }
 
     // Limit images
-    if (this.Images.length > CONSTANTS.PROJECT_LIMITS.MAX_IMAGES) {
+    if (this.images.length > CONSTANTS.PROJECT_LIMITS.MAX_IMAGES) {
         throw new Error(
             `Project cannot have more than ${CONSTANTS.PROJECT_LIMITS.MAX_IMAGES} images`,
         );
@@ -247,7 +247,7 @@ projectSchema.pre("save", function () {
 
     // Limit external links
     if (
-        this.ExternalLinks.length > CONSTANTS.PROJECT_LIMITS.MAX_EXTERNAL_LINKS
+        this.externalLinks.length > CONSTANTS.PROJECT_LIMITS.MAX_EXTERNAL_LINKS
     ) {
         throw new Error(
             `Project cannot have more than ${CONSTANTS.PROJECT_LIMITS.MAX_EXTERNAL_LINKS} external links`,
