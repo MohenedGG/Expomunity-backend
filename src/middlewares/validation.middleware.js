@@ -28,7 +28,7 @@ export const handleValidationErrors = (req, res, next) => {
  * Validation rules for user registration
  */
 export const validateRegister = [
-    body("FirstName")
+    body("firstName")
         .trim()
         .notEmpty()
         .withMessage("First name is required")
@@ -37,12 +37,12 @@ export const validateRegister = [
             max: CONSTANTS.FIELD_LIMITS.FIRST_NAME.MAX,
         })
         .withMessage(
-            `First name must be between ${CONSTANTS.FIELD_LIMITS.FIRST_NAME.MIN} and ${CONSTANTS.FIELD_LIMITS.FIRST_NAME.MAX} characters`
+            `First name must be between ${CONSTANTS.FIELD_LIMITS.FIRST_NAME.MIN} and ${CONSTANTS.FIELD_LIMITS.FIRST_NAME.MAX} characters`,
         )
         .matches(CONSTANTS.VALIDATION_PATTERNS.NAME)
         .withMessage("First name can only contain letters and spaces"),
 
-    body("LastName")
+    body("lastName")
         .trim()
         .notEmpty()
         .withMessage("Last name is required")
@@ -51,12 +51,12 @@ export const validateRegister = [
             max: CONSTANTS.FIELD_LIMITS.LAST_NAME.MAX,
         })
         .withMessage(
-            `Last name must be between ${CONSTANTS.FIELD_LIMITS.LAST_NAME.MIN} and ${CONSTANTS.FIELD_LIMITS.LAST_NAME.MAX} characters`
+            `Last name must be between ${CONSTANTS.FIELD_LIMITS.LAST_NAME.MIN} and ${CONSTANTS.FIELD_LIMITS.LAST_NAME.MAX} characters`,
         )
         .matches(CONSTANTS.VALIDATION_PATTERNS.NAME)
         .withMessage("Last name can only contain letters and spaces"),
 
-    body("UserName")
+    body("userName")
         .trim()
         .notEmpty()
         .withMessage("Username is required")
@@ -65,16 +65,16 @@ export const validateRegister = [
             max: CONSTANTS.FIELD_LIMITS.USERNAME.MAX,
         })
         .withMessage(
-            `Username must be between ${CONSTANTS.FIELD_LIMITS.USERNAME.MIN} and ${CONSTANTS.FIELD_LIMITS.USERNAME.MAX} characters`
+            `Username must be between ${CONSTANTS.FIELD_LIMITS.USERNAME.MIN} and ${CONSTANTS.FIELD_LIMITS.USERNAME.MAX} characters`,
         )
         .isLowercase()
         .withMessage("Username must be lowercase")
         .matches(CONSTANTS.VALIDATION_PATTERNS.USERNAME)
         .withMessage(
-            "Username can only contain lowercase letters, numbers, and underscores"
+            "Username can only contain lowercase letters, numbers, and underscores",
         ),
 
-    body("Email")
+    body("email")
         .trim()
         .notEmpty()
         .withMessage("Email is required")
@@ -82,25 +82,25 @@ export const validateRegister = [
         .withMessage("Please provide a valid email address")
         .normalizeEmail(),
 
-    body("Password")
+    body("password")
         .notEmpty()
         .withMessage("Password is required")
         .isLength({ min: CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH })
         .withMessage(
-            `Password must be at least ${CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH} characters long`
+            `Password must be at least ${CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH} characters long`,
         ),
 
-    body("ConfirmPassword")
+    body("confirmPassword")
         .notEmpty()
         .withMessage("Confirm password is required")
         .custom((value, { req }) => {
-            if (value !== req.body.Password) {
+            if (value !== req.body.password) {
                 throw new Error("Passwords do not match");
             }
             return true;
         }),
 
-    body("PhoneNumber")
+    body("phoneNumber")
         .optional()
         .trim()
         .matches(CONSTANTS.VALIDATION_PATTERNS.PHONE)
@@ -113,7 +113,7 @@ export const validateRegister = [
  * Validation rules for login
  */
 export const validateLogin = [
-    body("Email")
+    body("email")
         .trim()
         .notEmpty()
         .withMessage("Email is required")
@@ -121,7 +121,7 @@ export const validateLogin = [
         .withMessage("Please provide a valid email address")
         .normalizeEmail(),
 
-    body("Password").notEmpty().withMessage("Password is required"),
+    body("password").notEmpty().withMessage("Password is required"),
 
     handleValidationErrors,
 ];
@@ -130,13 +130,13 @@ export const validateLogin = [
  * Validation rules for email confirmation
  */
 export const validateEmailConfirm = [
-    body("ConfirmationToken")
+    body("confirmationToken")
         .trim()
         .notEmpty()
         .withMessage("Confirmation token is required")
         .isJWT()
         .withMessage("Invalid confirmation token format"),
-    body("ConfirmCode")
+    body("confirmCode")
         .trim()
         .notEmpty()
         .withMessage("Confirmation code is required")
@@ -145,7 +145,7 @@ export const validateEmailConfirm = [
             max: CONSTANTS.CODE_LENGTH.CONFIRMATION,
         })
         .withMessage(
-            `Confirmation code must be ${CONSTANTS.CODE_LENGTH.CONFIRMATION} digits`
+            `Confirmation code must be ${CONSTANTS.CODE_LENGTH.CONFIRMATION} digits`,
         )
         .isNumeric()
         .withMessage("Confirmation code must contain only numbers"),
@@ -157,19 +157,19 @@ export const validateEmailConfirm = [
  * Validation rules for password change
  */
 export const validateChangePassword = [
-    body("OldPassword").notEmpty().withMessage("Old password is required"),
+    body("oldPassword").notEmpty().withMessage("Old password is required"),
 
-    body("NewPassword")
+    body("newPassword")
         .notEmpty()
         .withMessage("New password is required")
         .isLength({ min: CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH })
         .withMessage(
-            `New password must be at least ${CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH} characters long`
+            `New password must be at least ${CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH} characters long`,
         )
         .custom((value, { req }) => {
-            if (value === req.body.OldPassword) {
+            if (value === req.body.oldPassword) {
                 throw new Error(
-                    "New password must be different from old password"
+                    "New password must be different from old password",
                 );
             }
             return true;
@@ -182,7 +182,7 @@ export const validateChangePassword = [
  * Validation rules for forgot password
  */
 export const validateForgotPassword = [
-    body("Email")
+    body("email")
         .trim()
         .notEmpty()
         .withMessage("Email is required")
@@ -197,7 +197,7 @@ export const validateForgotPassword = [
  * Validation rules for verify reset code
  */
 export const validateVerifyResetCode = [
-    body("ResetCode")
+    body("resetCode")
         .trim()
         .notEmpty()
         .withMessage("Reset code is required")
@@ -216,20 +216,20 @@ export const validateVerifyResetCode = [
  * Validation rules for reset password
  */
 export const validateResetPassword = [
-    body("Token").trim().notEmpty().withMessage("Token is required"),
+    body("token").trim().notEmpty().withMessage("Token is required"),
 
-    body("NewPassword")
+    body("newPassword")
         .notEmpty()
         .withMessage("New password is required")
         .isLength({ min: CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH })
         .withMessage(
-            `Password must be at least ${CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH} characters long`
+            `Password must be at least ${CONSTANTS.PASSWORD_CONFIG.MIN_LENGTH} characters long`,
         ),
 
-    body("ConfirmNewPassword")
+    body("confirmNewPassword")
         .optional()
         .custom((value, { req }) => {
-            if (value && value !== req.body.NewPassword) {
+            if (value && value !== req.body.newPassword) {
                 throw new Error("Passwords do not match");
             }
             return true;
@@ -242,12 +242,12 @@ export const validateResetPassword = [
  * Custom validator for strong password
  * Checks for uppercase, lowercase, number, and special character
  */
-export const strongPassword = body("Password")
+export const strongPassword = body("password")
     .matches(
-        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]/
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]/,
     )
     .withMessage(
-        "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character"
+        "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character",
     );
 
 /**
@@ -255,11 +255,11 @@ export const strongPassword = body("Password")
  * @param {Array} allowedDomains - Array of allowed email domains
  */
 export const validateEmailDomain = (allowedDomains = []) => {
-    return body("Email").custom((value) => {
+    return body("email").custom((value) => {
         const domain = value.split("@")[1];
         if (allowedDomains.length > 0 && !allowedDomains.includes(domain)) {
             throw new Error(
-                `Email domain must be one of: ${allowedDomains.join(", ")}`
+                `Email domain must be one of: ${allowedDomains.join(", ")}`,
             );
         }
         return true;

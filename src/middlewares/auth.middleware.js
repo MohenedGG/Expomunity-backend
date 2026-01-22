@@ -53,7 +53,7 @@ export const protect = asyncHandler(async (req, res, next) => {
 
             // Fetch user from database (excluding sensitive fields)
             const user = await User.findById(decoded.userId).select(
-                "-Password -ConfirmCode -ResetCode",
+                "-password -confirmCode -resetCode",
             );
 
             if (!user) {
@@ -65,7 +65,7 @@ export const protect = asyncHandler(async (req, res, next) => {
             }
 
             // Check if user is active
-            if (!user.IsActive) {
+            if (!user.isActive) {
                 return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
                     success: false,
                     message: "Account is deactivated",
@@ -77,12 +77,11 @@ export const protect = asyncHandler(async (req, res, next) => {
             req.user = {
                 userId: user._id,
                 _id: user._id,
-                email: user.Email,
-                userName: user.UserName,
-                role: user.Role,
-                Role: user.Role,
-                firstName: user.FirstName,
-                lastName: user.LastName,
+                email: user.email,
+                userName: user.userName,
+                role: user.role,
+                firstName: user.firstName,
+                lastName: user.lastName,
             };
 
             next();
@@ -153,7 +152,7 @@ export const emailConfirmedOnly = asyncHandler(async (req, res, next) => {
         });
     }
 
-    if (user.EmailConfirmed) {
+    if (user.emailConfirmed) {
         next();
     } else {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({

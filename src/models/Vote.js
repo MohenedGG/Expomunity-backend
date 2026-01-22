@@ -43,7 +43,10 @@ voteSchema.statics.getVoteCount = async function (projectId) {
 };
 
 // Static method to check if user voted in an exhibition
-voteSchema.statics.hasUserVotedInExhibition = async function (exhibitionId, userId) {
+voteSchema.statics.hasUserVotedInExhibition = async function (
+    exhibitionId,
+    userId,
+) {
     const vote = await this.findOne({ exhibition: exhibitionId, user: userId });
     return vote;
 };

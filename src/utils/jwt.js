@@ -20,7 +20,7 @@ export const generateAccessToken = (user, ip, userAgent) => {
         env.ACCESS_SECRET_KEY,
         {
             expiresIn: CONSTANTS.TOKEN_EXPIRY.ACCESS_TOKEN,
-        }
+        },
     );
 };
 
@@ -42,7 +42,7 @@ export const generateRefreshToken = (user, ip, userAgent) => {
         env.REFRESH_SECRET_KEY,
         {
             expiresIn: CONSTANTS.TOKEN_EXPIRY.REFRESH_TOKEN,
-        }
+        },
     );
 };
 
@@ -62,7 +62,7 @@ export const generateEmailConfirmationToken = (userId, email) => {
         env.ACCESS_SECRET_KEY,
         {
             expiresIn: "24h", // Token expires in 24 hours
-        }
+        },
     );
 };
 

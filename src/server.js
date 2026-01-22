@@ -41,6 +41,7 @@ connectDB();
 const allowedOrigins = [
     env.FRONTEND_URL,
     "http://localhost:5173",
+    "http://localhost:4173",
     "http://localhost:3000",
 ].filter(Boolean);
 
@@ -59,7 +60,7 @@ app.use(
         methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         credentials: true,
         allowedHeaders: ["Content-Type", "Authorization", "x-password"],
-    })
+    }),
 );
 
 // Apply global rate limiting middleware

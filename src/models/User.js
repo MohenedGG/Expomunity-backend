@@ -140,7 +140,7 @@ const userSchema = new mongoose.Schema(
                 return ret;
             },
         },
-    }
+    },
 );
 
 /**
@@ -175,7 +175,7 @@ userSchema.methods.generateConfirmCode = function () {
     const code = Math.floor(100000 + Math.random() * 900000);
     this.confirmCode = code;
     this.confirmCodeExpires = new Date(
-        Date.now() + CONSTANTS.CODE_EXPIRY.CONFIRMATION_CODE
+        Date.now() + CONSTANTS.CODE_EXPIRY.CONFIRMATION_CODE,
     );
     return code;
 };
@@ -188,7 +188,7 @@ userSchema.methods.generateResetCode = function () {
     const code = Math.floor(100000 + Math.random() * 900000);
     this.resetCode = code;
     this.resetCodeExpires = new Date(
-        Date.now() + CONSTANTS.CODE_EXPIRY.RESET_CODE
+        Date.now() + CONSTANTS.CODE_EXPIRY.RESET_CODE,
     );
     return code;
 };

@@ -6,7 +6,7 @@ import * as CONSTANTS from "../utils/constants.js";
  * Validation rules for creating exhibition
  */
 export const validateCreateExhibition = [
-    body("Name")
+    body("name")
         .trim()
         .notEmpty()
         .withMessage("Exhibition name is required")
@@ -15,10 +15,10 @@ export const validateCreateExhibition = [
             max: CONSTANTS.EXHIBITION_FIELD_LIMITS.NAME.MAX,
         })
         .withMessage(
-            `Exhibition name must be between ${CONSTANTS.EXHIBITION_FIELD_LIMITS.NAME.MIN} and ${CONSTANTS.EXHIBITION_FIELD_LIMITS.NAME.MAX} characters`
+            `Exhibition name must be between ${CONSTANTS.EXHIBITION_FIELD_LIMITS.NAME.MIN} and ${CONSTANTS.EXHIBITION_FIELD_LIMITS.NAME.MAX} characters`,
         ),
 
-    body("Description")
+    body("description")
         .trim()
         .notEmpty()
         .withMessage("Description is required")
@@ -27,39 +27,39 @@ export const validateCreateExhibition = [
             max: CONSTANTS.EXHIBITION_FIELD_LIMITS.DESCRIPTION.MAX,
         })
         .withMessage(
-            `Description must be between ${CONSTANTS.EXHIBITION_FIELD_LIMITS.DESCRIPTION.MIN} and ${CONSTANTS.EXHIBITION_FIELD_LIMITS.DESCRIPTION.MAX} characters`
+            `Description must be between ${CONSTANTS.EXHIBITION_FIELD_LIMITS.DESCRIPTION.MIN} and ${CONSTANTS.EXHIBITION_FIELD_LIMITS.DESCRIPTION.MAX} characters`,
         ),
 
-    body("StartDate")
+    body("startDate")
         .notEmpty()
         .withMessage("Exhibition start date is required")
         .isISO8601()
         .withMessage("Exhibition start date must be a valid date"),
 
-    body("EndDate")
+    body("endDate")
         .notEmpty()
         .withMessage("Exhibition end date is required")
         .isISO8601()
         .withMessage("Exhibition end date must be a valid date"),
 
-    body("RegistrationStartDate")
+    body("registrationStartDate")
         .notEmpty()
         .withMessage("Registration start date is required")
         .isISO8601()
         .withMessage("Registration start date must be a valid date"),
 
-    body("RegistrationEndDate")
+    body("registrationEndDate")
         .notEmpty()
         .withMessage("Registration end date is required")
         .isISO8601()
         .withMessage("Registration end date must be a valid date"),
 
-    body("IsPrivate")
+    body("isPrivate")
         .optional()
         .isBoolean()
-        .withMessage("IsPrivate must be a boolean"),
+        .withMessage("isPrivate must be a boolean"),
 
-    body("AccessCode")
+    body("accessCode")
         .optional()
         .trim()
         .isLength({
@@ -67,7 +67,7 @@ export const validateCreateExhibition = [
             max: CONSTANTS.EXHIBITION_FIELD_LIMITS.ACCESS_CODE.MAX,
         })
         .withMessage(
-            `Access code must be between ${CONSTANTS.EXHIBITION_FIELD_LIMITS.ACCESS_CODE.MIN} and ${CONSTANTS.EXHIBITION_FIELD_LIMITS.ACCESS_CODE.MAX} characters`
+            `Access code must be between ${CONSTANTS.EXHIBITION_FIELD_LIMITS.ACCESS_CODE.MIN} and ${CONSTANTS.EXHIBITION_FIELD_LIMITS.ACCESS_CODE.MAX} characters`,
         ),
 
     handleValidationErrors,
@@ -77,7 +77,7 @@ export const validateCreateExhibition = [
  * Validation rules for updating exhibition
  */
 export const validateUpdateExhibition = [
-    body("Name")
+    body("name")
         .optional()
         .trim()
         .notEmpty()
@@ -87,10 +87,10 @@ export const validateUpdateExhibition = [
             max: CONSTANTS.EXHIBITION_FIELD_LIMITS.NAME.MAX,
         })
         .withMessage(
-            `Exhibition name must be between ${CONSTANTS.EXHIBITION_FIELD_LIMITS.NAME.MIN} and ${CONSTANTS.EXHIBITION_FIELD_LIMITS.NAME.MAX} characters`
+            `Exhibition name must be between ${CONSTANTS.EXHIBITION_FIELD_LIMITS.NAME.MIN} and ${CONSTANTS.EXHIBITION_FIELD_LIMITS.NAME.MAX} characters`,
         ),
 
-    body("Description")
+    body("description")
         .optional()
         .trim()
         .notEmpty()
@@ -100,35 +100,35 @@ export const validateUpdateExhibition = [
             max: CONSTANTS.EXHIBITION_FIELD_LIMITS.DESCRIPTION.MAX,
         })
         .withMessage(
-            `Description must be between ${CONSTANTS.EXHIBITION_FIELD_LIMITS.DESCRIPTION.MIN} and ${CONSTANTS.EXHIBITION_FIELD_LIMITS.DESCRIPTION.MAX} characters`
+            `Description must be between ${CONSTANTS.EXHIBITION_FIELD_LIMITS.DESCRIPTION.MIN} and ${CONSTANTS.EXHIBITION_FIELD_LIMITS.DESCRIPTION.MAX} characters`,
         ),
 
-    body("StartDate")
+    body("startDate")
         .optional()
         .isISO8601()
         .withMessage("Exhibition start date must be a valid date"),
 
-    body("EndDate")
+    body("endDate")
         .optional()
         .isISO8601()
         .withMessage("Exhibition end date must be a valid date"),
 
-    body("RegistrationStartDate")
+    body("registrationStartDate")
         .optional()
         .isISO8601()
         .withMessage("Registration start date must be a valid date"),
 
-    body("RegistrationEndDate")
+    body("registrationEndDate")
         .optional()
         .isISO8601()
         .withMessage("Registration end date must be a valid date"),
 
-    body("IsPrivate")
+    body("isPrivate")
         .optional()
         .isBoolean()
-        .withMessage("IsPrivate must be a boolean"),
+        .withMessage("isPrivate must be a boolean"),
 
-    body("AccessCode")
+    body("accessCode")
         .optional()
         .trim()
         .isLength({
@@ -136,7 +136,7 @@ export const validateUpdateExhibition = [
             max: CONSTANTS.EXHIBITION_FIELD_LIMITS.ACCESS_CODE.MAX,
         })
         .withMessage(
-            `Access code must be between ${CONSTANTS.EXHIBITION_FIELD_LIMITS.ACCESS_CODE.MIN} and ${CONSTANTS.EXHIBITION_FIELD_LIMITS.ACCESS_CODE.MAX} characters`
+            `Access code must be between ${CONSTANTS.EXHIBITION_FIELD_LIMITS.ACCESS_CODE.MIN} and ${CONSTANTS.EXHIBITION_FIELD_LIMITS.ACCESS_CODE.MAX} characters`,
         ),
 
     handleValidationErrors,

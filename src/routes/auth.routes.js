@@ -168,7 +168,7 @@ router.patch(
     reqLimits({ max: 10 }),
     protect,
     uploadMiddleware,
-    updateProfilePicture
+    updateProfilePicture,
 );
 
 // Export the router

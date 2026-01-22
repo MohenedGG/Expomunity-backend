@@ -21,7 +21,7 @@ const profileStorage = multer.diskStorage({
     },
     filename: (req, file, cb) => {
         // Use username as filename
-        const userName = req.user?.userName || req.user?.UserName;
+        const userName = req.user?.userName;
         const fileExtension = path.extname(file.originalname);
         const filename = `${userName}${fileExtension}`;
         cb(null, filename);

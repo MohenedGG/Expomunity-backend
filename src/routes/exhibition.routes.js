@@ -111,7 +111,7 @@ router.post(
     reqLimits({ max: 10 }),
     uploadExhibitionMedia,
     handleUploadError,
-    addExhibitionImages
+    addExhibitionImages,
 );
 
 /**

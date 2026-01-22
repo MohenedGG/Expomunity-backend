@@ -75,7 +75,7 @@ router.post(
     protect,
     uploadProjectMedia,
     handleUploadError,
-    addProjectImages
+    addProjectImages,
 );
 
 /**
