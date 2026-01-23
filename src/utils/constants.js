@@ -105,7 +105,7 @@ export const PAGINATION = {
 };
 // Default images
 export const DEFAULT_IMAGES = {
-    USER_PROFILE: "/assets/images/default-user.png",
+    USER_PROFILE: "/assets/images/default-user.avif",
     EXHIBITION_COVER: "/assets/images/default-exhibition.png",
     PROJECT_COVER: "/assets/images/default-project.png",
 };
