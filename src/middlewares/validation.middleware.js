@@ -130,12 +130,6 @@ export const validateLogin = [
  * Validation rules for email confirmation
  */
 export const validateEmailConfirm = [
-    body("confirmationToken")
-        .trim()
-        .notEmpty()
-        .withMessage("Confirmation token is required")
-        .isJWT()
-        .withMessage("Invalid confirmation token format"),
     body("confirmCode")
         .trim()
         .notEmpty()
@@ -216,8 +210,6 @@ export const validateVerifyResetCode = [
  * Validation rules for reset password
  */
 export const validateResetPassword = [
-    body("token").trim().notEmpty().withMessage("Token is required"),
-
     body("newPassword")
         .notEmpty()
         .withMessage("New password is required")

@@ -38,6 +38,7 @@
         "nodemailer": "^6.9.8",
         "qrcode": "^1.5.4",
         "rate-limiter-flexible": "^9.0.1",
+        "redis": "^5.10.0",
         "xss": "^1.0.15"
     },
     "devDependencies": {

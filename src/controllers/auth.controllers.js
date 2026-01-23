@@ -110,29 +110,40 @@ export const registerUser = asyncHandler(async (req, res) => {
         emailConfirmed: isFirstUser, // First user auto-confirmed
     });
 
-    // Generate confirmation code (numeric)
-    const confirmCode = newUser.generateConfirmCode();
+    // --uncomment the following lines to enable email confirmation functionality--
+    // // Generate confirmation code (numeric)
+    // const confirmCode = newUser.generateConfirmCode();
 
-    // Save user to database
-    await newUser.save();
+    // // Save user to database
+    // await newUser.save();
 
-    // Generate email confirmation token (JWT for user identification)
+    // // Generate email confirmation token (JWT for user identification)
+    // const emailConfirmationToken = generateEmailConfirmationToken(
+    //     newUser._id.toString(),
+    //     newUser.email,
+    // );
+
+    // // Send confirmation email with code
+    // try {
+    //     await sendConfirmationEmail(
+    //         newUser.email,
+    //         newUser.firstName,
+    //         confirmCode,
+    //     );
+    // } catch (emailError) {
+    //     console.error("Email sending failed:", emailError);
+    //     // User is created but email failed - consider this scenario
+    // }
+
+    // Delete the following lines to disable email confirmation functionality
+    newUser.confirmCode = 111111; // Dummy code for testing
+    newUser.confirmCodeExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
     const emailConfirmationToken = generateEmailConfirmationToken(
+        // Dummy token for testing
         newUser._id.toString(),
         newUser.email,
     );
-
-    // Send confirmation email with code
-    try {
-        await sendConfirmationEmail(
-            newUser.email,
-            newUser.firstName,
-            confirmCode,
-        );
-    } catch (emailError) {
-        console.error("Email sending failed:", emailError);
-        // User is created but email failed - consider this scenario
-    }
+    await newUser.save(); // Save user after setting dummy code
 
     res.status(CONSTANTS.HTTP_STATUS.CREATED).json({
         success: true,
@@ -353,27 +364,38 @@ export const resendConfirmationCode = asyncHandler(async (req, res) => {
         });
     }
 
-    // Generate new confirmation code
-    const confirmCode = user.generateConfirmCode();
-    await user.save();
+    // --uncomment the following lines to enable email confirmation functionality--
+    // // Generate new confirmation code
+    // const confirmCode = user.generateConfirmCode();
+    // await user.save();
 
-    // Generate new email confirmation token
+    // // Generate new email confirmation token
+    // const emailConfirmationToken = generateEmailConfirmationToken(
+    //     user._id.toString(),
+    //     user.email,
+    // );
+
+    // // Send new confirmation email
+    // try {
+    //     await sendConfirmationEmail(user.email, user.firstName, confirmCode);
+    // } catch (emailError) {
+    //     console.error("Email sending failed:", emailError);
+    //     return res.status(CONSTANTS.HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
+    //         success: false,
+    //         message: "Failed to send confirmation email",
+    //         messageAr: "فشل إرسال بريد التأكيد",
+    //     });
+    // }
+
+    // Delete the following lines to disable email confirmation functionality
+    user.confirmCode = 111111; // Dummy code for testing
+    user.confirmCodeExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+    await user.save(); // Save user after setting dummy code
     const emailConfirmationToken = generateEmailConfirmationToken(
+        // Dummy token for testing
         user._id.toString(),
         user.email,
     );
-
-    // Send new confirmation email
-    try {
-        await sendConfirmationEmail(user.email, user.firstName, confirmCode);
-    } catch (emailError) {
-        console.error("Email sending failed:", emailError);
-        return res.status(CONSTANTS.HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
-            success: false,
-            message: "Failed to send confirmation email",
-            messageAr: "فشل إرسال بريد التأكيد",
-        });
-    }
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
@@ -581,31 +603,45 @@ export const forgotPassword = asyncHandler(async (req, res) => {
         });
     }
 
-    // Generate reset code and token
-    const resetCode = user.generateResetCode();
+    // Uncomment the following lines to enable email sending functionality
+    // // Generate reset code and token
+    // const resetCode = user.generateResetCode();
 
-    // Save user with reset data
-    await user.save();
+    // // Save user with reset data
+    // await user.save();
 
-    // Generate JWT token with user ID
-    const resetToken = jwt.sign({ userId: user._id }, env.ACCESS_SECRET_KEY, {
-        expiresIn: CONSTANTS.TOKEN_EXPIRY.RESET_TOKEN,
-    });
+    // // Generate JWT token with user ID
+    // const resetToken = jwt.sign({ userId: user._id }, env.ACCESS_SECRET_KEY, {
+    //     expiresIn: CONSTANTS.TOKEN_EXPIRY.RESET_TOKEN,
+    // });
 
-    // Send password reset email
-    try {
-        await sendPasswordResetEmail(user.email, user.firstName, resetCode);
-    } catch (emailError) {
-        console.error("Email sending failed:", emailError);
-        // Clear reset fields if email fails
-        user.clearResetFields();
-        await user.save();
-        return res.status(CONSTANTS.HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
-            success: false,
-            message: "Failed to send reset email. Please try again later.",
-            messageAr: "فشل إرسال بريد إعادة التعيين. يرجى المحاولة لاحقاً.",
-        });
-    }
+    // // Send password reset email
+    // try {
+    //     await sendPasswordResetEmail(user.email, user.firstName, resetCode);
+    // } catch (emailError) {
+    //     console.error("Email sending failed:", emailError);
+    //     // Clear reset fields if email fails
+    //     user.clearResetFields();
+    //     await user.save();
+    //     return res.status(CONSTANTS.HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
+    //         success: false,
+    //         message: "Failed to send reset email. Please try again later.",
+    //         messageAr: "فشل إرسال بريد إعادة التعيين. يرجى المحاولة لاحقاً.",
+    //     });
+    // }
+
+    // Delete the following lines to disable email confirmation functionality
+    user.resetCode = 111111; // Dummy code for testing
+    user.resetCodeExpires = new Date(Date.now() + 1 * 60 * 60 * 1000); // 1 hour
+    await user.save(); // Save user after setting dummy code
+    const resetToken = jwt.sign(
+        // Dummy token for testing
+        { userId: user._id },
+        env.RESET_PASSWORD_KEY,
+        {
+            expiresIn: CONSTANTS.TOKEN_EXPIRY.RESET_TOKEN,
+        },
+    );
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
@@ -671,9 +707,9 @@ export const verifyResetCode = asyncHandler(async (req, res) => {
         });
     }
 
-    const restToken = jwt.sign(
+    const resetToken = jwt.sign(
         { userId: user._id, type: CONSTANTS.TOKEN_TYPES.RESET },
-        env.REST_PASSWORD_KEY,
+        env.RESET_PASSWORD_KEY,
         {
             expiresIn: CONSTANTS.TOKEN_EXPIRY.RESET_TOKEN,
         },
@@ -685,7 +721,7 @@ export const verifyResetCode = asyncHandler(async (req, res) => {
         message: "Reset code verified successfully",
         messageAr: "تم التحقق من رمز إعادة التعيين بنجاح",
         data: {
-            token: restToken, // Send token to be used in next step
+            token: resetToken, // Send token to be used in next step
         },
     });
 });
@@ -697,12 +733,12 @@ export const verifyResetCode = asyncHandler(async (req, res) => {
  * @returns {Object} Success message
  */
 export const resetPassword = asyncHandler(async (req, res) => {
-    const restToken = req.headers.authorization?.split(" ")[1];
+    const resetToken = req.headers.authorization?.split(" ")[1];
 
     const { newPassword, confirmNewPassword } = req.body;
 
     // Validate required fields
-    if (!restToken || !newPassword) {
+    if (!resetToken || !newPassword) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Token and new password are required",
@@ -712,7 +748,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
 
     // Verify reset token
     try {
-        jwt.verify(restToken, env.REST_PASSWORD_KEY);
+        jwt.verify(resetToken, env.RESET_PASSWORD_KEY);
     } catch (error) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
@@ -739,10 +775,10 @@ export const resetPassword = asyncHandler(async (req, res) => {
     }
 
     // Decode token to get data
-    const userId = jwt.decode(restToken)?.userId;
+    const userId = jwt.decode(resetToken)?.userId;
 
     // validate token type
-    const tokenType = jwt.decode(restToken)?.type;
+    const tokenType = jwt.decode(resetToken)?.type;
     if (tokenType !== CONSTANTS.TOKEN_TYPES.RESET) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
@@ -817,6 +853,7 @@ export const getMe = asyncHandler(async (req, res) => {
                 role: user.role,
                 emailConfirmed: user.emailConfirmed,
                 isActive: user.isActive,
+                profilePicture: user.profilePicture,
                 createdAt: user.createdAt,
                 updatedAt: user.updatedAt,
             },

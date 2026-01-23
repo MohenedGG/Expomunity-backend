@@ -11,7 +11,7 @@ export default {
     // JWT Configuration
     ACCESS_SECRET_KEY: process.env.ACCESS_SECRET_KEY,
     REFRESH_SECRET_KEY: process.env.REFRESH_SECRET_KEY,
-    REST_PASSWORD_KEY: process.env.REST_PASSWORD_KEY,
+    RESET_PASSWORD_KEY: process.env.RESET_PASSWORD_KEY,
 
     // Email Configuration
     EMAIL_HOST: process.env.EMAIL_HOST,

@@ -369,6 +369,7 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
                 adminCount: exhibition.admins.length,
                 isExhibitionActive: exhibition.isExhibitionActive(),
                 isRegistrationOpen: exhibition.isRegistrationOpen(),
+                status: exhibition.status,
                 createdAt: exhibition.createdAt,
                 updatedAt: exhibition.updatedAt,
             },
@@ -379,7 +380,7 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
 /**
  * @desc    Update exhibition (Owner or Admin only)
  * @route   PUT /api/exhibitions/:id
- * @access  Private (Owner only)
+ * @access  Private (Owner or Admin only)
  * @returns {Object} Updated exhibition
  */
 export const updateExhibition = asyncHandler(async (req, res) => {
@@ -1378,7 +1379,8 @@ export const getPendingExhibitions = asyncHandler(async (req, res) => {
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         data: {
-            exhibitions: exhibitions.map((ex) => ({
+            exhibitions: exhibitions.filter((ex) => ex.owner)
+            .map((ex) => ({
                 id: ex._id,
                 name: ex.name,
                 description: ex.description,
