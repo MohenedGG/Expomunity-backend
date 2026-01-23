@@ -4,6 +4,7 @@ import cors from "cors";
 import GGToolsKit from "gg-tools-kit";
 import path from "path";
 import { fileURLToPath } from "url";
+import fs from "fs";
 
 // import configurations
 import env from "./config/env.js";
@@ -26,6 +27,25 @@ const __dirname = path.dirname(__filename);
 
 // Create Express app
 const app = express();
+
+// Create required directories for file uploads
+const createUploadDirectories = () => {
+    const directories = [
+        path.join(__dirname, "../public/assets/images/profiles"),
+        path.join(__dirname, "../public/assets/images/exhibitions"),
+        path.join(__dirname, "../public/assets/images/projects"),
+    ];
+
+    directories.forEach((dir) => {
+        if (!fs.existsSync(dir)) {
+            fs.mkdirSync(dir, { recursive: true });
+            console.log(`✓ Created directory: ${dir}`);
+        }
+    });
+};
+
+// Initialize upload directories
+createUploadDirectories();
 
 // Trust proxy
 app.set("trust proxy", 1);

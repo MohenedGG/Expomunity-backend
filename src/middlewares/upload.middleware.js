@@ -1,6 +1,7 @@
 import multer from "multer";
 import path from "path";
 import crypto from "crypto";
+import fs from "fs";
 import { fileURLToPath } from "url";
 import * as CONSTANTS from "../utils/constants.js";
 
@@ -17,6 +18,12 @@ const profileStorage = multer.diskStorage({
             __dirname,
             "../../public/assets/images/profiles",
         );
+
+        // Ensure directory exists
+        if (!fs.existsSync(uploadPath)) {
+            fs.mkdirSync(uploadPath, { recursive: true });
+        }
+
         cb(null, uploadPath);
     },
     filename: (req, file, cb) => {
