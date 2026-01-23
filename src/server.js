@@ -66,6 +66,16 @@ app.use(
 // Apply global rate limiting middleware
 app.use(globalLimit);
 
+// Static file serving
+app.use(
+    "/assets",
+    cors({
+        origin: allowedOrigins,
+        credentials: true,
+    }),
+    express.static(path.join(__dirname, "../public/assets"), { maxAge: "3d" }),
+);
+
 // Parse JSON request bodies
 app.use(express.json());
 

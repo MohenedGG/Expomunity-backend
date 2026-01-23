@@ -1,3 +1,6 @@
 node_modules/
 .env
-public/
+public/assets/images/profiles/*
+public/assets/images/exhibitions/*
+public/assets/images/projects/*
+!public/assets/images/profiles/default-user.avif
