@@ -59,17 +59,6 @@ export const validateCreateExhibition = [
         .isBoolean()
         .withMessage("isPrivate must be a boolean"),
 
-    body("accessCode")
-        .optional()
-        .trim()
-        .isLength({
-            min: CONSTANTS.EXHIBITION_FIELD_LIMITS.ACCESS_CODE.MIN,
-            max: CONSTANTS.EXHIBITION_FIELD_LIMITS.ACCESS_CODE.MAX,
-        })
-        .withMessage(
-            `Access code must be between ${CONSTANTS.EXHIBITION_FIELD_LIMITS.ACCESS_CODE.MIN} and ${CONSTANTS.EXHIBITION_FIELD_LIMITS.ACCESS_CODE.MAX} characters`,
-        ),
-
     handleValidationErrors,
 ];
 
@@ -127,17 +116,6 @@ export const validateUpdateExhibition = [
         .optional()
         .isBoolean()
         .withMessage("isPrivate must be a boolean"),
-
-    body("accessCode")
-        .optional()
-        .trim()
-        .isLength({
-            min: CONSTANTS.EXHIBITION_FIELD_LIMITS.ACCESS_CODE.MIN,
-            max: CONSTANTS.EXHIBITION_FIELD_LIMITS.ACCESS_CODE.MAX,
-        })
-        .withMessage(
-            `Access code must be between ${CONSTANTS.EXHIBITION_FIELD_LIMITS.ACCESS_CODE.MIN} and ${CONSTANTS.EXHIBITION_FIELD_LIMITS.ACCESS_CODE.MAX} characters`,
-        ),
 
     handleValidationErrors,
 ];

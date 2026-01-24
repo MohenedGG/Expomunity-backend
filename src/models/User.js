@@ -78,6 +78,7 @@ const userSchema = new mongoose.Schema(
             trim: true,
             default: null,
             minlength: [11, "Phone number must be at least 11 characters"],
+            required: [true, "Phone number is required"],
             match: [
                 CONSTANTS.VALIDATION_PATTERNS.PHONE,
                 "Please provide a valid phone number",

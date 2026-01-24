@@ -96,15 +96,6 @@ export const createExhibition = asyncHandler(async (req, res) => {
         });
     }
 
-    // Validate access code for private exhibitions
-    if (isPrivate === "true" && !accessCode) {
-        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
-            success: false,
-            message: "Access code is required for private exhibitions",
-            messageAr: "رمز الوصول مطلوب للمعارض الخاصة",
-        });
-    }
-
     // Create new exhibition
     const exhibition = new Exhibition({
         name,
@@ -114,7 +105,6 @@ export const createExhibition = asyncHandler(async (req, res) => {
         registrationStartDate: regStartDate,
         registrationEndDate: regEndDate,
         isPrivate: isPrivate === "true" || false,
-        accessCode: isPrivate === "true" ? accessCode : null,
         owner: userId,
         status: CONSTANTS.EXHIBITION_STATUS.PENDING,
     });
@@ -174,6 +164,9 @@ export const createExhibition = asyncHandler(async (req, res) => {
                 registrationStartDate: exhibition.registrationStartDate,
                 registrationEndDate: exhibition.registrationEndDate,
                 isPrivate: exhibition.isPrivate,
+                accessCode: exhibition.isPrivate
+                    ? exhibition.accessCode
+                    : undefined,
                 status: exhibition.status,
                 owner: {
                     id: exhibition.owner._id,
@@ -374,6 +367,31 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
     exhibition.viewCount += 1;
     await exhibition.save();
 
+    // Determine if user should see accessCode
+    const token = req.headers.authorization?.split(" ")[1];
+    let userId = null;
+    let userRole = null;
+    let showAccessCode = false;
+
+    if (token) {
+        try {
+            const decoded = jwt.verify(token, env.ACCESS_SECRET_KEY);
+            userId = decoded.userId;
+
+            // Get user role from database
+            const user = await User.findById(userId).select("role");
+            userRole = user?.role;
+
+            // Show access code to owner, admins, or platform admins
+            showAccessCode =
+                exhibition.isOwner(userId) ||
+                exhibition.isAdmin(userId) ||
+                (userRole && isPlatformManager(userRole));
+        } catch (error) {
+            // Token invalid, continue as guest
+        }
+    }
+
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         data: {
@@ -388,6 +406,10 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
                 registrationStartDate: exhibition.registrationStartDate,
                 registrationEndDate: exhibition.registrationEndDate,
                 isPrivate: exhibition.isPrivate,
+                accessCode:
+                    exhibition.isPrivate && showAccessCode
+                        ? exhibition.accessCode
+                        : undefined,
                 owner: {
                     id: exhibition.owner._id,
                     name: `${exhibition.owner.firstName} ${exhibition.owner.lastName}`,
@@ -506,18 +528,13 @@ export const updateExhibition = asyncHandler(async (req, res) => {
     if (name) exhibition.name = name;
     if (description) exhibition.description = description;
 
-    // Update privacy settings
+    // Update privacy settings (model will handle access code generation)
     if (isPrivate !== undefined) {
+        const wasPrivate = exhibition.isPrivate;
         exhibition.isPrivate = isPrivate;
-        if (isPrivate && !accessCode && !exhibition.accessCode) {
-            return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
-                success: false,
-                message: "Access code is required for private exhibitions",
-                messageAr: "رمز الوصول مطلوب للمعارض الخاصة",
-            });
-        }
-        if (accessCode) exhibition.accessCode = accessCode;
-        if (!isPrivate) exhibition.accessCode = null;
+
+        // If changing from public to private, model will generate code automatically
+        // If changing from private to public, model will clear the code automatically
     }
 
     // Handle uploaded images
@@ -570,6 +587,9 @@ export const updateExhibition = asyncHandler(async (req, res) => {
                 registrationStartDate: exhibition.registrationStartDate,
                 registrationEndDate: exhibition.registrationEndDate,
                 isPrivate: exhibition.isPrivate,
+                accessCode: exhibition.isPrivate
+                    ? exhibition.accessCode
+                    : undefined,
                 status: exhibition.status,
                 owner: {
                     id: exhibition.owner._id,

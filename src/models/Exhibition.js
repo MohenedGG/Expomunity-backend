@@ -78,6 +78,7 @@ const exhibitionSchema = new mongoose.Schema(
             type: String,
             default: null,
             trim: true,
+            unique: true,
         },
 
         // Exhibition status
@@ -252,6 +253,31 @@ exhibitionSchema.methods.isPublic = function () {
 };
 
 /**
+ * Static method to generate a unique 6-character access code
+ * @returns {string} - Unique access code (alphanumeric)
+ */
+exhibitionSchema.statics.generateAccessCode = async function () {
+    const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let code;
+    let isUnique = false;
+
+    while (!isUnique) {
+        code = '';
+        for (let i = 0; i < 6; i++) {
+            code += characters.charAt(Math.floor(Math.random() * characters.length));
+        }
+        
+        // Check if code already exists
+        const existing = await this.findOne({ accessCode: code });
+        if (!existing) {
+            isUnique = true;
+        }
+    }
+    
+    return code;
+};
+
+/**
  * Pre-save middleware to validate exhibition data
  * Validates dates and access code requirements
  */
@@ -282,15 +308,14 @@ exhibitionSchema.pre("save", async function () {
         );
     }
 
-    // Validate access code for private exhibitions
-    if (this.isPrivate && !this.accessCode) {
-        throw new Error("Access code is required for private exhibitions");
+    // Generate access code automatically for new private exhibitions
+    if (this.isPrivate && !this.accessCode && this.isNew) {
+        this.accessCode = await this.constructor.generateAccessCode();
     }
-
-    // Hash access code if present and private
-    if (this.isPrivate && this.accessCode && this.isModified("accessCode")) {
-        const salt = await bcrypt.genSalt(10);
-        this.accessCode = await bcrypt.hash(this.accessCode, salt);
+    
+    // Clear access code if exhibition becomes public
+    if (!this.isPrivate && this.accessCode) {
+        this.accessCode = null;
     }
 });
 
