@@ -603,10 +603,23 @@ GET /api/exhibitions?page=1&limit=10&search=tech&isActive=true
 #### 2. Get Exhibition by ID
 
 ```http
-GET /api/exhibitions/:id
+GET /api/exhibitions/:id?accessCode=TECH2026
 ```
 
-**Response (200):**
+**Query Parameters:**
+
+- `accessCode` - Required for private exhibitions if user doesn't have access (optional)
+
+**Access Rules:**
+
+- **Public exhibitions:** Anyone can view
+- **Private exhibitions:** Accessible by:
+    - Exhibition owner
+    - Exhibition admins
+    - Exhibition members (already added and has correct access code)
+    - Platform admins (bypass access code)
+
+**Response (200) - Public or Authorized Access:**
 
 ```json
 {
@@ -638,10 +651,32 @@ GET /api/exhibitions/:id
             "adminCount": 3,
             "isExhibitionActive": true,
             "isRegistrationOpen": true,
+            "status": "APPROVED",
             "createdAt": "2026-01-10T10:00:00.000Z",
             "updatedAt": "2026-01-18T10:00:00.000Z"
         }
     }
+}
+```
+
+**Error Response (403) - Private Without Access:**
+
+```json
+{
+    "success": false,
+    "message": "This is a private exhibition. Access code required to join.",
+    "messageAr": "هذا معرض خاص. يلزم رمز الوصول للانضمام.",
+    "requiresAccessCode": true
+}
+```
+
+**Error Response (403) - Invalid Access Code:**
+
+```json
+{
+    "success": false,
+    "message": "Invalid access code",
+    "messageAr": "رمز الوصول غير صحيح"
 }
 ```
 
@@ -805,56 +840,11 @@ Authorization: Bearer <access_token>
 
 ---
 
-#### 7. Check Exhibition Access (Private)
+#### 7. Check Exhibition Access (Private) - DEPRECATED
 
-```http
-POST /api/exhibitions/check-access
-Authorization: Bearer <access_token>
-Content-Type: application/json
+**⚠️ This endpoint is deprecated. Use `GET /api/exhibitions/:id?accessCode=xxx` instead.**
 
-{
-  "accessCode": "TECH2026"
-}
-```
-
-**Response (200):**
-
-```json
-{
-    "success": true,
-    "message": "Access granted",
-    "data": {
-        "exhibition": {
-            "id": "507f1f77bcf86cd799439011",
-            "name": "Tech Exhibition 2026",
-            "description": "Latest technology innovations",
-            "coverImage": "/assets/images/exhibitions/507f/cover/cover-abc123.jpg",
-            "startDate": "2026-02-01T00:00:00.000Z",
-            "endDate": "2026-02-28T23:59:59.000Z",
-            "owner": {
-                "id": "507f1f77bcf86cd799439011",
-                "name": "John Doe",
-                "userName": "johndoe",
-                "profilePicture": "/assets/images/profiles/john-123.jpg"
-            },
-            "userRole": "member", // owner, admin, or member
-            "memberCount": 25,
-            "adminCount": 3,
-            "isExhibitionActive": true,
-            "isRegistrationOpen": true
-        }
-    }
-}
-```
-
-**Error Response (403):**
-
-```json
-{
-    "success": false,
-    "message": "You must be added as a member by an admin to access this exhibition"
-}
-```
+The access code verification is now integrated into the main exhibition endpoint for a unified API experience.
 
 ---
 

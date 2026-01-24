@@ -83,7 +83,7 @@ router
     );
 
 /**
- * @route   /api/exhibitions/:id
+ * @route   /api/exhibitions/:id?accessCode=yourAccessCode
  * @desc    Get exhibition | Update exhibition | Delete exhibition
  * @access  Public (GET) | Private Owner (PUT/DELETE)
  */

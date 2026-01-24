@@ -275,12 +275,13 @@ export const getExhibitions = asyncHandler(async (req, res) => {
 
 /**
  * @desc    Get single exhibition by ID
- * @route   GET /api/exhibitions/:id
+ * @route   GET /api/exhibitions/:id?accessCode=yourAccessCode
  * @access  Public (with restrictions for private exhibitions)
  * @returns {Object} Exhibition details
  */
 export const getExhibitionById = asyncHandler(async (req, res) => {
     const { id } = req.params;
+    const { accessCode } = req.query;
 
     // Find exhibition and populate owner
     const exhibition = await Exhibition.findById(id).populate(
@@ -320,22 +321,52 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
     if (exhibition.isPrivate) {
         // Get user ID if authenticated
         const token = req.headers.authorization?.split(" ")[1];
-        const userId = token
-            ? jwt.verify(token, env.ACCESS_SECRET_KEY).userId
-            : null;
+        let userId = null;
+        let userRole = null;
 
-        // Check if user is owner, admin, or member
-        if (
-            !exhibition.isOwner(userId) &&
-            !exhibition.isAdmin(userId) &&
-            !exhibition.isMember(userId)
-        ) {
-            return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
-                success: false,
-                message:
-                    "This is a private exhibition. Access code required to join.",
-                messageAr: "هذا معرض خاص. يلزم رمز الوصول للانضمام.",
-            });
+        if (token) {
+            try {
+                const decoded = jwt.verify(token, env.ACCESS_SECRET_KEY);
+                userId = decoded.userId;
+
+                // Get user role from database
+                const user = await User.findById(userId).select("role");
+                userRole = user?.role;
+            } catch (error) {
+                // Token invalid, continue as guest
+            }
+        }
+
+        // Platform admins can access any private exhibition
+        const isPlatformAdmin = userRole && isPlatformManager(userRole);
+
+        // Check if user is owner, admin, member, or platform admin
+        const hasAccessWithCode =
+            isPlatformAdmin ||
+            exhibition.isOwner(userId) ||
+            exhibition.isAdmin(userId);
+
+        if (!hasAccessWithCode) {
+            // Not owner/admin - check if member and has access code
+            if (accessCode && exhibition.isMember(userId)) {
+                // Verify access code
+                if (exhibition.accessCode !== accessCode) {
+                    return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+                        success: false,
+                        message: "Invalid access code",
+                        messageAr: "رمز الوصول غير صحيح",
+                    });
+                }
+            } else {
+                // No access code provided
+                return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+                    success: false,
+                    message:
+                        "This is a private exhibition. Access code required to join.",
+                    messageAr: "هذا معرض خاص. يلزم رمز الوصول للانضمام.",
+                    requiresAccessCode: true,
+                });
+            }
         }
     }
 
@@ -717,20 +748,38 @@ export const checkExhibitionAccess = asyncHandler(async (req, res) => {
     const { accessCode } = req.body;
     const userId = req.user._id;
 
-    // Validate access code
-    if (!accessCode) {
-        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
-            success: false,
-            message: "Access code is required",
-            messageAr: "رمز الوصول مطلوب",
-        });
+    // Get user and check if platform admin
+    const user = await User.findById(userId).select("role");
+    const isPlatformAdmin = user && isPlatformManager(user.role);
+
+    // Platform admins don't need access code
+    if (!isPlatformAdmin) {
+        // Validate access code for regular users
+        if (!accessCode) {
+            return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                success: false,
+                message: "Access code is required",
+                messageAr: "رمز الوصول مطلوب",
+            });
+        }
     }
 
-    // Find exhibition by access code
-    const exhibition = await Exhibition.findOne({
-        accessCode: accessCode,
-        isPrivate: true,
-    }).populate("owner", "firstName lastName userName profilePicture");
+    // Find exhibition by access code (or any private exhibition for platform admins)
+    let exhibition;
+    if (isPlatformAdmin && !accessCode) {
+        // Platform admin without access code - this shouldn't happen in normal flow
+        // but we handle it by returning error to use proper endpoint
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Platform admins can access exhibitions directly",
+            messageAr: "مسؤولو المنصة يمكنهم الوصول للمعارض مباشرة",
+        });
+    } else {
+        exhibition = await Exhibition.findOne({
+            accessCode: accessCode,
+            isPrivate: true,
+        }).populate("owner", "firstName lastName userName profilePicture");
+    }
 
     if (!exhibition) {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
@@ -753,7 +802,11 @@ export const checkExhibitionAccess = asyncHandler(async (req, res) => {
     let userRole = "visitor";
     let canAccess = false;
 
-    if (exhibition.isOwner(userId)) {
+    // Platform admins always have access
+    if (isPlatformAdmin) {
+        userRole = "platform_admin";
+        canAccess = true;
+    } else if (exhibition.isOwner(userId)) {
         userRole = "owner";
         canAccess = true;
     } else if (exhibition.isAdmin(userId)) {
@@ -1379,23 +1432,24 @@ export const getPendingExhibitions = asyncHandler(async (req, res) => {
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         data: {
-            exhibitions: exhibitions.filter((ex) => ex.owner)
-            .map((ex) => ({
-                id: ex._id,
-                name: ex.name,
-                description: ex.description,
-                coverImage: ex.coverImage,
-                startDate: ex.startDate,
-                endDate: ex.endDate,
-                isPrivate: ex.isPrivate,
-                owner: {
-                    id: ex.owner._id,
-                    name: `${ex.owner.firstName} ${ex.owner.lastName}`,
-                    userName: ex.owner.userName,
-                    email: ex.owner.email,
-                },
-                createdAt: ex.createdAt,
-            })),
+            exhibitions: exhibitions
+                .filter((ex) => ex.owner)
+                .map((ex) => ({
+                    id: ex._id,
+                    name: ex.name,
+                    description: ex.description,
+                    coverImage: ex.coverImage,
+                    startDate: ex.startDate,
+                    endDate: ex.endDate,
+                    isPrivate: ex.isPrivate,
+                    owner: {
+                        id: ex.owner._id,
+                        name: `${ex.owner.firstName} ${ex.owner.lastName}`,
+                        userName: ex.owner.userName,
+                        email: ex.owner.email,
+                    },
+                    createdAt: ex.createdAt,
+                })),
             pagination: {
                 currentPage: pageNum,
                 totalPages: Math.ceil(total / limitNum),
@@ -1527,8 +1581,12 @@ export const getExhibitionMembers = asyncHandler(async (req, res) => {
         });
     }
 
-    // Check if user has access
+    // Check if user has access (platform admins can access any exhibition)
+    const user = await User.findById(userId).select("role");
+    const isPlatformAdmin = user && isPlatformManager(user.role);
+
     if (
+        !isPlatformAdmin &&
         !exhibition.isOwner(userId) &&
         !exhibition.isAdmin(userId) &&
         !exhibition.isMember(userId)
@@ -1590,8 +1648,15 @@ export const getExhibitionAdmins = asyncHandler(async (req, res) => {
         });
     }
 
-    // Check if user has access
-    if (!exhibition.isOwner(userId) && !exhibition.isAdmin(userId)) {
+    // Check if user has access (platform admins can access any exhibition)
+    const user = await User.findById(userId).select("role");
+    const isPlatformAdmin = user && isPlatformManager(user.role);
+
+    if (
+        !isPlatformAdmin &&
+        !exhibition.isOwner(userId) &&
+        !exhibition.isAdmin(userId)
+    ) {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "You don't have access to view admins of this exhibition",
