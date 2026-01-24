@@ -1100,8 +1100,13 @@ Content-Type: application/json
 #### 13. Remove Admin
 
 ```http
-DELETE /api/exhibitions/:id/admins/:userName
+DELETE /api/exhibitions/:id/admins/
 Authorization: Bearer <access_token>
+Content-Type: application/json
+
+{
+  "userName": "bobsmith"
+}
 ```
 
 **Access:** Owner only

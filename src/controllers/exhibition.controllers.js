@@ -1164,11 +1164,12 @@ export const addAdmin = asyncHandler(async (req, res) => {
 
 /**
  * @desc    Remove admin from exhibition
- * @route   DELETE /api/exhibitions/:id/admins/:username
+ * @route   DELETE /api/exhibitions/:id/admins/
  * @access  Private (Owner only)
  */
 export const removeAdmin = asyncHandler(async (req, res) => {
-    const { id, userName } = req.params;
+    const { id } = req.params;
+    const { userName } = req.body;
     const userId = req.user._id;
 
     // Validate exhibition ID
