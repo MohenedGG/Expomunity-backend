@@ -1,5 +1,6 @@
 import express from "express";
 import { protect } from "../middlewares/auth.middleware.js";
+import { reqLimits } from "../middlewares/reqLimites.js";
 import {
     castVote,
     removeVote,
@@ -17,8 +18,8 @@ const router = express.Router({ mergeParams: true });
  */
 router
     .route("/")
-    .get(getProjectVotes)
-    .post(protect, castVote)
-    .delete(protect, removeVote);
+    .get(reqLimits({ max: 150 }), getProjectVotes)
+    .post(protect, reqLimits({ max: 25 }), castVote)
+    .delete(protect, reqLimits({ max: 25 }), removeVote);
 
 export default router;

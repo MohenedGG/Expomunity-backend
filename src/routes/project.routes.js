@@ -13,6 +13,7 @@ import {
     getPendingProjects,
 } from "../controllers/project.controllers.js";
 import { protect } from "../middlewares/auth.middleware.js";
+import { reqLimits } from "../middlewares/reqLimites.js";
 import {
     uploadProjectMedia,
     handleUploadError,
@@ -30,8 +31,8 @@ const router = express.Router({ mergeParams: true });
  */
 router
     .route("/")
-    .get(getProjects)
-    .post(protect, uploadProjectMedia, handleUploadError, createProject);
+    .get(reqLimits({ max: 200 }), getProjects)
+    .post(protect, reqLimits({ max: 30 }), uploadProjectMedia, handleUploadError, createProject);
 
 /**
  * @route   /api/exhibitions/:exhibitionId/projects/:projectId
@@ -40,30 +41,37 @@ router
  */
 router
     .route("/:projectId")
-    .get(getProjectById)
-    .put(protect, uploadProjectMedia, handleUploadError, updateProject)
-    .delete(protect, deleteProject);
+    .get(reqLimits({ max: 120 }), getProjectById)
+    .put(protect, reqLimits({ max: 30 }), uploadProjectMedia, handleUploadError, updateProject)
+    .delete(protect, reqLimits({ max: 30 }), deleteProject);
+
+/**
+ * @route   /api/exhibitions/:exhibitionId/projects/:projectId/qrcode
+ * @desc    Get project QR code
+ * @access  Public
+ */
+router.get("/:projectId/qrcode", reqLimits({ max: 50 }), getProjectQRCode);
 
 /**
  * @route   /api/exhibitions/:exhibitionId/projects/pending
  * @desc    Get pending projects in exhibition
  * @access  Private (Exhibition Owner/Admins only)
  */
-router.get("/pending", protect, getPendingProjects);
+router.get("/pending", protect, reqLimits({ max: 50 }), getPendingProjects);
 
 /**
  * @route   /api/exhibitions/:exhibitionId/projects/:projectId/approve
  * @desc    Approve project
  * @access  Private (Exhibition admin)
  */
-router.put("/:projectId/approve", protect, approveProject);
+router.put("/:projectId/approve", protect, reqLimits({ max: 150 }), approveProject);
 
 /**
  * @route   /api/exhibitions/:exhibitionId/projects/:projectId/reject
  * @desc    Reject project
  * @access  Private (Exhibition admin)
  */
-router.put("/:projectId/reject", protect, rejectProject);
+router.put("/:projectId/reject", protect, reqLimits({ max: 150 }), rejectProject);
 
 /**
  * @route   /api/exhibitions/:exhibitionId/projects/:projectId/images
@@ -73,6 +81,7 @@ router.put("/:projectId/reject", protect, rejectProject);
 router.post(
     "/:projectId/images",
     protect,
+    reqLimits({ max: 30 }),
     uploadProjectMedia,
     handleUploadError,
     addProjectImages,
@@ -83,14 +92,14 @@ router.post(
  * @desc    Add team member
  * @access  Private (Owner only)
  */
-router.post("/:projectId/team", protect, addTeamMember);
+router.post("/:projectId/team", protect, reqLimits({ max: 30 }), addTeamMember);
 
 /**
  * @route   /api/exhibitions/:exhibitionId/projects/:projectId/team/:username
  * @desc    Remove team member
  * @access  Private (Owner only)
  */
-router.delete("/:projectId/team/:username", protect, removeTeamMember);
+router.delete("/:projectId/team/:username", protect, reqLimits({ max: 30 }), removeTeamMember);
 
 /**
  * Vote routes for projects
@@ -104,6 +113,6 @@ router.use("/:projectId/votes", voteRoutes);
  * @desc    Get project statistics
  * @access  Private (Exhibition Owner/Admins or Project Owner/Team)
  */
-router.get("/:projectId/statistics", protect, getProjectStats);
+router.get("/:projectId/statistics", protect, reqLimits({ max: 50 }), getProjectStats);
 
 export default router;

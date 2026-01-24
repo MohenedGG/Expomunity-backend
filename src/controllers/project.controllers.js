@@ -4,6 +4,7 @@ import User from "../models/User.js";
 import * as CONSTANTS from "../utils/constants.js";
 import asyncHandler from "express-async-handler";
 import { saveProjectCover, saveProjectImages } from "../utils/fileUpload.js";
+import { generateQRCode } from "../utils/qr.js";
 
 /**
  * @desc    Create new project in exhibition
@@ -262,6 +263,33 @@ export const getProjectById = asyncHandler(async (req, res) => {
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         data: project,
+    });
+});
+
+/**
+ * @desc    Get QR code for project or generate if not exists
+ * @route   GET /api/exhibitions/:exhibitionId/projects/:projectId/qrcode
+ * @access  Public
+ */
+export const getProjectQRCode = asyncHandler(async (req, res) => {
+    const { exhibitionId, projectId } = req.params;
+
+    // Check if project exists
+    const project = await Project.findById(projectId);
+    if (!project) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Project not found",
+            messageAr: "المشروع غير موجود",
+        });
+    }
+
+    // Generate and return QR code
+    const qr = await generateQRCode(exhibitionId, projectId);
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        data: qr,
     });
 });
 

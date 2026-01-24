@@ -1971,6 +1971,53 @@ Form Data:
 
 ---
 
+#### 13. Get Project QR Code
+
+```http
+GET /api/exhibitions/:exhibitionId/projects/:projectId/qrcode
+```
+
+**Access:** Public
+
+**Description:** Generates or retrieves a QR code for the project. The QR code contains a link to view the project details in the frontend application.
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAAEsCAYAAAB5fY51..."
+}
+```
+
+**Error Response (404):**
+
+```json
+{
+    "success": false,
+    "message": "Project not found",
+    "messageAr": "المشروع غير موجود"
+}
+```
+
+**Notes:**
+
+- Returns QR code as base64 data URL (PNG image)
+- Can be displayed directly in HTML: `<img src="{data}" alt="QR Code" />`
+- QR code links to: `{APP_URL}/exhibitions/{exhibitionId}/{projectId}`
+- Error correction level: High (H) - allows ~30% damage recovery
+- Rate limited to 50 requests per 15 minutes
+- Public endpoint - no authentication required
+
+**Example Frontend Usage:**
+
+```jsx
+// React example
+<img src={qrCodeData} alt="Project QR Code" width="200" height="200" />
+```
+
+---
+
 ## �️ Votes APIs
 
 ### Overview
