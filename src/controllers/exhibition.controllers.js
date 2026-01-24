@@ -979,7 +979,8 @@ export const addMemberByUsername = asyncHandler(async (req, res) => {
  * @access  Private (Owner or Admin)
  */
 export const removeMember = asyncHandler(async (req, res) => {
-    const { id, userName } = req.params;
+    const { id } = req.params;
+    const { userName } = req.body;
     const userId = req.user?.userId || req.user?._id;
 
     // Validate exhibition ID
