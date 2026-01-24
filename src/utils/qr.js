@@ -1,5 +1,5 @@
 import qrcode from "qrcode";
-import env from "../config/env";
+import env from "../config/env.js";
 
 export const generateQRCode = async (expoId, projectId) => {
     const appUrl = env.APP_URL || "http://localhost:4173";

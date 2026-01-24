@@ -11,6 +11,7 @@ import {
     removeTeamMember,
     addProjectImages,
     getPendingProjects,
+    getProjectQRCode,
 } from "../controllers/project.controllers.js";
 import { protect } from "../middlewares/auth.middleware.js";
 import { reqLimits } from "../middlewares/reqLimites.js";

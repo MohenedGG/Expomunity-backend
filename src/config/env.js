@@ -7,6 +7,7 @@ export default {
 
     // Database Configuration
     MONGO_URI: process.env.MONGO_URI,
+    REDIS_URL: process.env.REDIS_URL || "redis://localhost:6379",
 
     // JWT Configuration
     ACCESS_SECRET_KEY: process.env.ACCESS_SECRET_KEY,

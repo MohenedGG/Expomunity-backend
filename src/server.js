@@ -9,6 +9,7 @@ import fs from "fs";
 // import configurations
 import env from "./config/env.js";
 import connectDB from "./config/db.js";
+import "./config/redis.js"; // Initialize Redis connection
 
 // import routes
 import authRoutes from "./routes/auth.routes.js";
