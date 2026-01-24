@@ -1515,8 +1515,8 @@ export const getExhibitionMembers = asyncHandler(async (req, res) => {
 
     // Find exhibition
     const exhibition = await Exhibition.findById(id).populate(
-        "Members",
-        "FirstName LastName UserName Email ProfilePicture",
+        "members",
+        "firstName lastName userName email profilePicture",
     );
 
     if (!exhibition) {
@@ -1579,8 +1579,8 @@ export const getExhibitionAdmins = asyncHandler(async (req, res) => {
 
     // Find exhibition
     const exhibition = await Exhibition.findById(id)
-        .populate("Owner", "FirstName LastName UserName Email ProfilePicture")
-        .populate("Admins", "FirstName LastName UserName Email ProfilePicture");
+        .populate("owner", "firstName lastName userName email profilePicture")
+        .populate("admins", "firstName lastName userName email profilePicture");
 
     if (!exhibition) {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
