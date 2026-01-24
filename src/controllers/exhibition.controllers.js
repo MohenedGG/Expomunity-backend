@@ -28,7 +28,6 @@ export const createExhibition = asyncHandler(async (req, res) => {
         registrationStartDate,
         registrationEndDate,
         isPrivate,
-        accessCode,
     } = req.body;
 
     // Check required fields
