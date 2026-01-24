@@ -987,8 +987,13 @@ Content-Type: application/json
 #### 10. Remove Member
 
 ```http
-DELETE /api/exhibitions/:id/members/:userName
+DELETE /api/exhibitions/:id/members
 Authorization: Bearer <access_token>
+Content-Type: application/json
+
+{
+  "userName": "janedoe"
+}
 ```
 
 **Access:** Owner or Admin
