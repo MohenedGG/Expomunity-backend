@@ -134,6 +134,7 @@ Content-Type: application/json
 {
     "success": true,
     "message": "Account created successfully. Please check your email for confirmation code.",
+    "messageAr": "تم إنشاء الحساب بنجاح. يرجى التحقق من بريدك الإلكتروني للحصول على رمز التأكيد.",
     "data": {
         "userId": "507f1f77bcf86cd799439011",
         "email": "john@example.com",
@@ -216,7 +217,8 @@ Content-Type: application/json
 ```json
 {
     "success": true,
-    "message": "Email confirmed successfully. You can now log in."
+    "message": "Email confirmed successfully. You can now log in.",
+    "messageAr": "تم تأكيد البريد الإلكتروني بنجاح. يمكنك الآن تسجيل الدخول."
 }
 ```
 
@@ -246,6 +248,7 @@ Content-Type: application/json
 {
     "success": true,
     "message": "Confirmation code resent successfully. Please check your email.",
+    "messageAr": "تم إعادة إرسال رمز التأكيد بنجاح. يرجى التحقق من بريدك الإلكتروني.",
     "data": {
         "emailConfirmationToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
     }
@@ -279,6 +282,7 @@ Content-Type: application/json
 {
     "success": true,
     "message": "Login successful",
+    "messageAr": "تم تسجيل الدخول بنجاح",
     "data": {
         "user": {
             "id": "507f1f77bcf86cd799439011",
@@ -348,6 +352,7 @@ Content-Type: application/json
 {
     "success": true,
     "message": "Profile updated successfully",
+    "messageAr": "تم تحديث الملف الشخصي بنجاح",
     "data": {
         "firstName": "John",
         "lastName": "Smith",
@@ -381,6 +386,7 @@ Form Data:
 {
     "success": true,
     "message": "Profile picture updated successfully",
+    "messageAr": "تم تحديث صورة الملف الشخصي بنجاح",
     "data": {
         "profilePicture": "/assets/images/profiles/johndoe.jpg"
     }
@@ -415,7 +421,8 @@ Content-Type: application/json
 ```json
 {
     "success": true,
-    "message": "Password changed successfully"
+    "message": "Password changed successfully",
+    "messageAr": "تم تغيير كلمة المرور بنجاح"
 }
 ```
 
@@ -438,6 +445,7 @@ Content-Type: application/json
 {
     "success": true,
     "message": "Reset code sent to your email",
+    "messageAr": "تم إرسال بريد إعادة تعيين كلمة المرور",
     "data": {
         "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
     }
@@ -464,6 +472,7 @@ Content-Type: application/json
 {
     "success": true,
     "message": "Reset code verified successfully",
+    "messageAr": "تم التحقق من رمز إعادة التعيين بنجاح",
     "data": {
         "resetToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
     }
@@ -490,7 +499,8 @@ Content-Type: application/json
 ```json
 {
     "success": true,
-    "message": "Password reset successfully"
+    "message": "Password reset successfully",
+    "messageAr": "تمت إعادة تعيين كلمة المرور بنجاح"
 }
 ```
 
@@ -530,6 +540,7 @@ Authorization: Bearer <refresh_token>
 {
     "success": true,
     "message": "Token refreshed successfully",
+    "messageAr": "تم تجديد رمز الوصول بنجاح",
     "data": {
         "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
     }
@@ -608,16 +619,24 @@ GET /api/exhibitions/:id?accessCode=TECH2026
 
 **Query Parameters:**
 
-- `accessCode` - Required for private exhibitions if user doesn't have access (optional)
+- `accessCode` - Required for private exhibitions if user doesn't have access (e.g., `A4B2C1`)
+
+**How Access Code Works:**
+
+1. Owner/Admin shares the 6-character code (e.g., `A4B2C1`)
+2. Users provide it in the URL: `GET /api/exhibitions/:id?accessCode=A4B2C1`
+3. If valid and user is authenticated → automatically added as member
+4. If valid and user is guest → can view but needs login to save access
 
 **Access Rules:**
 
 - **Public exhibitions:** Anyone can view
 - **Private exhibitions:** Accessible by:
-    - Exhibition owner
-    - Exhibition admins
-    - Exhibition members (already added and has correct access code)
-    - Platform admins (bypass access code)
+    - Exhibition owner (sees `accessCode` in response)
+    - Exhibition admins (sees `accessCode` in response)
+    - Exhibition members (after entering correct access code)
+    - Platform admins (bypass access code, sees `accessCode` in response)
+    - Users with valid access code (automatically added as members if authenticated)
 
 **Response (200) - Public or Authorized Access:**
 
@@ -638,7 +657,8 @@ GET /api/exhibitions/:id?accessCode=TECH2026
             "endDate": "2026-02-28T23:59:59.000Z",
             "registrationStartDate": "2026-01-15T00:00:00.000Z",
             "registrationEndDate": "2026-01-31T23:59:59.000Z",
-            "isPrivate": false,
+            "isPrivate": true,
+            "accessCode": "A4B2C1", // Only visible to owner, admins, or platform admins
             "owner": {
                 "id": "507f1f77bcf86cd799439011",
                 "name": "John Doe",
@@ -698,12 +718,18 @@ Content-Type: multipart/form-data
   "endDate": "2026-02-28",
   "registrationStartDate": "2026-01-15",
   "registrationEndDate": "2026-01-31",
-  "isPrivate": false,
-  "accessCode": "TECH2026",  // Required if isPrivate is true
-  "coverImage": <file>,      // Optional, single image (max 5MB)
+  "isPrivate": true,       // Set to true for private exhibition
+  "coverImage": <file>,    // Optional, single image (max 5MB)
   "images": [<file1>, <file2>]  // Optional, multiple images (max 10)
 }
 ```
+
+**Note:**
+
+- For private exhibitions (`isPrivate: true`), a unique 6-character alphanumeric access code is **automatically generated**
+- Access code format: `ABC123` (uppercase letters and numbers)
+- Access code is returned only to the owner in the response
+- No need to provide `accessCode` in the request
 
 **Response (201):**
 
@@ -711,6 +737,7 @@ Content-Type: multipart/form-data
 {
     "success": true,
     "message": "Exhibition created successfully. Waiting for platform admin approval.",
+    "messageAr": "تم إنشاء المعرض بنجاح. في انتظار موافقة مدير المنصة.",
     "data": {
         "exhibition": {
             "id": "507f1f77bcf86cd799439011",
@@ -724,7 +751,8 @@ Content-Type: multipart/form-data
             "endDate": "2026-02-28T23:59:59.000Z",
             "registrationStartDate": "2026-01-15T00:00:00.000Z",
             "registrationEndDate": "2026-01-31T23:59:59.000Z",
-            "isPrivate": false,
+            "isPrivate": true,
+            "accessCode": "A4B2C1", // Only returned to owner (auto-generated)
             "status": "PENDING",
             "owner": {
                 "id": "507f1f77bcf86cd799439011",
@@ -755,12 +783,19 @@ Content-Type: multipart/form-data
   "endDate": "2026-03-31",
   "registrationStartDate": "2026-02-15",
   "registrationEndDate": "2026-02-28",
-  "isPrivate": true,
-  "accessCode": "UPDATED2026",
-  "coverImage": <file>,      // New cover image
+  "isPrivate": true,       // Changing to private auto-generates access code
+  "coverImage": <file>,    // New cover image
   "images": [<file1>, <file2>]  // Additional images (appended)
 }
 ```
+
+**Note:**
+
+- Changing `isPrivate` from `false` to `true` automatically generates a new access code
+- Changing `isPrivate` from `true` to `false` automatically clears the access code
+- Access code is managed automatically and cannot be manually set
+
+````
 
 **Access:** Owner or Admin only
 
@@ -770,6 +805,7 @@ Content-Type: multipart/form-data
 {
     "success": true,
     "message": "Exhibition updated successfully",
+    "messageAr": "تم تحديث المعرض بنجاح",
     "data": {
         "exhibition": {
             "id": "507f1f77bcf86cd799439011",
@@ -779,7 +815,7 @@ Content-Type: multipart/form-data
         }
     }
 }
-```
+````
 
 ---
 
@@ -798,6 +834,7 @@ Authorization: Bearer <access_token>
 {
     "success": true,
     "message": "Exhibition deleted successfully",
+    "messageAr": "تم حذف المعرض بنجاح",
     "data": {
         "deletedExhibition": {
             "id": "507f1f77bcf86cd799439011",
@@ -826,6 +863,7 @@ Authorization: Bearer <access_token>
 {
     "success": true,
     "message": "Image deleted successfully",
+    "messageAr": "تم حذف الصورة بنجاح",
     "data": {
         "exhibition": {
             "id": "507f1f77bcf86cd799439011",
@@ -926,6 +964,7 @@ Content-Type: application/json
 {
     "success": true,
     "message": "Member added successfully",
+    "messageAr": "تمت إضافة العضو بنجاح",
     "data": {
         "member": {
             "id": "507f1f77bcf86cd799439012",
@@ -960,6 +999,7 @@ Authorization: Bearer <access_token>
 {
     "success": true,
     "message": "Member removed successfully",
+    "messageAr": "تمت إزالة العضو بنجاح",
     "data": {
         "exhibition": {
             "id": "507f1f77bcf86cd799439011",
@@ -1029,6 +1069,7 @@ Content-Type: application/json
 {
     "success": true,
     "message": "Admin added successfully",
+    "messageAr": "تمت إضافة المسؤول بنجاح",
     "data": {
         "admin": {
             "id": "507f1f77bcf86cd799439013",
@@ -1066,6 +1107,7 @@ Authorization: Bearer <access_token>
 {
     "success": true,
     "message": "Admin removed successfully",
+    "messageAr": "تمت إزالة المسؤول بنجاح",
     "data": {
         "exhibition": {
             "id": "507f1f77bcf86cd799439011",
@@ -1184,6 +1226,7 @@ Authorization: Bearer <access_token>
 {
     "success": true,
     "message": "Exhibition approved successfully",
+    "messageAr": "تمت الموافقة على المعرض بنجاح",
     "data": {
         "exhibition": {
             "id": "507f1f77bcf86cd799439014",
@@ -1222,6 +1265,7 @@ Content-Type: application/json
 {
     "success": true,
     "message": "Exhibition rejected successfully",
+    "messageAr": "تم رفض المعرض بنجاح",
     "data": {
         "exhibition": {
             "id": "507f1f77bcf86cd799439014",
@@ -1262,6 +1306,7 @@ Form Data:
 {
     "success": true,
     "message": "3 images added to exhibition successfully",
+    "messageAr": "تمت إضافة الصور بنجاح",
     "data": {
         "exhibitionId": "507f1f77bcf86cd799439014",
         "exhibitionName": "Science Exhibition 2026",
@@ -1467,6 +1512,7 @@ Content-Type: multipart/form-data
 {
     "success": true,
     "message": "Project created successfully - pending approval",
+    "messageAr": "تم إنشاء المشروع بنجاح - في انتظار الموافقة",
     "data": {
         "_id": "507f1f77bcf86cd799439020",
         "title": "AI-Powered Smart Home",
@@ -1536,6 +1582,7 @@ Content-Type: multipart/form-data
 {
     "success": true,
     "message": "Project updated successfully",
+    "messageAr": "تم تحديث المشروع بنجاح",
     "data": {
         "_id": "507f1f77bcf86cd799439020",
         "title": "Updated Title",
@@ -1563,7 +1610,8 @@ Authorization: Bearer <access_token>
 ```json
 {
     "success": true,
-    "message": "Project deleted successfully"
+    "message": "Project deleted successfully",
+    "messageAr": "تم حذف المشروع بنجاح"
 }
 ```
 
@@ -1664,6 +1712,7 @@ Content-Type: application/json
 {
     "success": true,
     "message": "Team member added successfully",
+    "messageAr": "تمت إضافة عضو الفريق بنجاح",
     "data": {
         "_id": "507f1f77bcf86cd799439020",
         "title": "AI-Powered Smart Home",
@@ -1696,6 +1745,7 @@ Authorization: Bearer <access_token>
 {
     "success": true,
     "message": "Team member removed successfully",
+    "messageAr": "تمت إزالة عضو الفريق بنجاح",
     "data": {
         "_id": "507f1f77bcf86cd799439020",
         "title": "AI-Powered Smart Home",
@@ -1729,6 +1779,7 @@ Authorization: Bearer <access_token>
 {
     "success": true,
     "message": "Project approved successfully",
+    "messageAr": "تمت الموافقة على المشروع بنجاح",
     "data": {
         "_id": "507f1f77bcf86cd799439020",
         "title": "AI-Powered Smart Home",
@@ -1766,6 +1817,7 @@ Content-Type: application/json
 {
     "success": true,
     "message": "Project rejected",
+    "messageAr": "تم رفض المشروع",
     "data": {
         "_id": "507f1f77bcf86cd799439020",
         "title": "AI-Powered Smart Home",
@@ -1803,6 +1855,7 @@ Authorization: Bearer <access_token>
 {
     "success": true,
     "message": "Pending projects fetched successfully",
+    "messageAr": "تم جلب المشاريع المعلقة بنجاح",
     "data": {
         "exhibitionId": "507f1f77bcf86cd799439011",
         "exhibitionName": "Tech Expo 2026",
@@ -1891,6 +1944,7 @@ Form Data:
 {
     "success": true,
     "message": "3 images added to project successfully",
+    "messageAr": "تمت إضافة الصور بنجاح",
     "data": {
         "projectId": "507f1f77bcf86cd799439020",
         "projectTitle": "AI-Powered Smart Home",
@@ -1974,6 +2028,7 @@ Authorization: Bearer <access_token>
 {
     "success": true,
     "message": "Vote cast successfully",
+    "messageAr": "تم تسجيل التصويت بنجاح",
     "data": {
         "vote": {
             "_id": "507f1f77bcf86cd799439030",
@@ -1990,7 +2045,8 @@ Authorization: Bearer <access_token>
 // Already voted
 {
     "success": false,
-    "message": "You have already voted for this project"
+    "message": "You have already voted for this project",
+    "messageAr": "لقد قمت بالتصويت لهذا المشروع بالفعل"
 }
 ```
 
@@ -1998,7 +2054,8 @@ Authorization: Bearer <access_token>
 // Not a member
 {
     "success": false,
-    "message": "Only exhibition members can vote"
+    "message": "Only exhibition members can vote",
+    "messageAr": "فقط أعضاء المعرض يمكنهم التصويت"
 }
 ```
 
@@ -2006,7 +2063,8 @@ Authorization: Bearer <access_token>
 // Project not approved
 {
     "success": false,
-    "message": "Only approved projects can receive votes"
+    "message": "Only approved projects can receive votes",
+    "messageAr": "فقط المشاريع المعتمدة يمكن أن تحصل على تصويت"
 }
 ```
 
@@ -2027,6 +2085,7 @@ Authorization: Bearer <access_token>
 {
     "success": true,
     "message": "Vote removed successfully",
+    "messageAr": "تمت إزالة التصويت بنجاح",
     "data": {
         "voteCount": 42
     }
@@ -2038,7 +2097,8 @@ Authorization: Bearer <access_token>
 ```json
 {
     "success": false,
-    "message": "You have not voted for this project"
+    "message": "You have not voted for this project",
+    "messageAr": "لم تقم بالتصويت لهذا المشروع"
 }
 ```
 
