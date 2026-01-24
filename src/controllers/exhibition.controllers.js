@@ -694,7 +694,7 @@ export const deleteExhibitionImage = asyncHandler(async (req, res) => {
  */
 export const deleteExhibition = asyncHandler(async (req, res) => {
     const { id } = req.params;
-    const userId = req.user._id;
+    const userId = req.user._id || req.user.userId;
 
     // Validate exhibition ID
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -763,43 +763,30 @@ export const deleteExhibition = asyncHandler(async (req, res) => {
  * @desc    Check access to private exhibition with access code
  * @route   POST /api/exhibitions/check-access
  * @access  Private (Authenticated users)
+ * @deprecated Use GET /api/exhibitions/:id?accessCode=code instead
  */
 export const checkExhibitionAccess = asyncHandler(async (req, res) => {
     const { accessCode } = req.body;
-    const userId = req.user._id;
+    const userId = req.user._id || req.user.userId;
+
+    // Validate access code
+    if (!accessCode) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Access code is required",
+            messageAr: "رمز الوصول مطلوب",
+        });
+    }
 
     // Get user and check if platform admin
     const user = await User.findById(userId).select("role");
     const isPlatformAdmin = user && isPlatformManager(user.role);
 
-    // Platform admins don't need access code
-    if (!isPlatformAdmin) {
-        // Validate access code for regular users
-        if (!accessCode) {
-            return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
-                success: false,
-                message: "Access code is required",
-                messageAr: "رمز الوصول مطلوب",
-            });
-        }
-    }
-
-    // Find exhibition by access code (or any private exhibition for platform admins)
-    let exhibition;
-    if (isPlatformAdmin && !accessCode) {
-        // Platform admin without access code - this shouldn't happen in normal flow
-        // but we handle it by returning error to use proper endpoint
-        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
-            success: false,
-            message: "Platform admins can access exhibitions directly",
-            messageAr: "مسؤولو المنصة يمكنهم الوصول للمعارض مباشرة",
-        });
-    } else {
-        exhibition = await Exhibition.findOne({
-            accessCode: accessCode,
-            isPrivate: true,
-        }).populate("owner", "firstName lastName userName profilePicture");
-    }
+    // Find exhibition by access code
+    const exhibition = await Exhibition.findOne({
+        accessCode: accessCode,
+        isPrivate: true,
+    }).populate("owner", "firstName lastName userName profilePicture");
 
     if (!exhibition) {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
