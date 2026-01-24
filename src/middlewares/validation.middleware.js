@@ -40,7 +40,9 @@ export const validateRegister = [
             `First name must be between ${CONSTANTS.FIELD_LIMITS.FIRST_NAME.MIN} and ${CONSTANTS.FIELD_LIMITS.FIRST_NAME.MAX} characters`,
         )
         .matches(CONSTANTS.VALIDATION_PATTERNS.NAME)
-        .withMessage("First name can only contain letters and spaces"),
+        .withMessage(
+            "First name can only contain English and Arabic letters and spaces",
+        ),
 
     body("lastName")
         .trim()
@@ -54,7 +56,9 @@ export const validateRegister = [
             `Last name must be between ${CONSTANTS.FIELD_LIMITS.LAST_NAME.MIN} and ${CONSTANTS.FIELD_LIMITS.LAST_NAME.MAX} characters`,
         )
         .matches(CONSTANTS.VALIDATION_PATTERNS.NAME)
-        .withMessage("Last name can only contain letters and spaces"),
+        .withMessage(
+            "Last name can only contain English and Arabic letters and spaces",
+        ),
 
     body("userName")
         .trim()

@@ -56,7 +56,7 @@ export const VALIDATION_PATTERNS = {
     EMAIL: /^\S+@\S+\.\S+$/,
     USERNAME: /^[a-z0-9_]+$/,
     PHONE: /^[\d\s\-\+\(\)]+$/,
-    NAME: /^[a-zA-Z\s]+$/,
+    NAME: /^[a-zA-Z\u0600-\u06FF\s]+$/, // Supports English and Arabic letters
 };
 
 // Field length limits
