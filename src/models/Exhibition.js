@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-import bcrypt from "bcryptjs";
 import * as CONSTANTS from "../utils/constants.js";
 
 /**
@@ -74,12 +73,6 @@ const exhibitionSchema = new mongoose.Schema(
             type: Boolean,
             default: false,
         },
-        accessCode: {
-            type: String,
-            default: null,
-            trim: true,
-            unique: true,
-        },
 
         // Exhibition status
         status: {
@@ -128,7 +121,6 @@ const exhibitionSchema = new mongoose.Schema(
         toJSON: {
             // Customize JSON output
             transform: function (doc, ret) {
-                delete ret.accessCode; // Don't expose access code in responses
                 delete ret.__v; // Remove version key
                 return ret;
             },
@@ -172,7 +164,11 @@ exhibitionSchema.methods.isRegistrationOpen = function () {
  * @returns {boolean} - True if user is owner
  */
 exhibitionSchema.methods.isOwner = function (userId) {
-    return this.owner.toString() === userId.toString();
+    // // Cjeck if onwer is an objectId (populated) or an ID
+    // const ownerId = this.owner._id ? this.owner._id : this.owner;
+    // return ownerId.toString() === userId.toString();
+
+    return this.owner.equals(userId);
 };
 
 /**
@@ -181,9 +177,7 @@ exhibitionSchema.methods.isOwner = function (userId) {
  * @returns {boolean} - True if user is admin
  */
 exhibitionSchema.methods.isAdmin = function (userId) {
-    return this.admins.some(
-        (adminId) => adminId.toString() === userId.toString(),
-    );
+    return this.admins.some((adminId) => adminId.equals(userId));
 };
 
 /**
@@ -210,9 +204,7 @@ exhibitionSchema.methods.addAdmin = function (userId) {
  * @param {string} userId - User ID to remove from admins
  */
 exhibitionSchema.methods.removeAdmin = function (userId) {
-    this.admins = this.admins.filter(
-        (adminId) => adminId.toString() !== userId.toString(),
-    );
+    this.admins = this.admins.filter((adminId) => !adminId.equals(userId));
 };
 
 /**
@@ -221,9 +213,7 @@ exhibitionSchema.methods.removeAdmin = function (userId) {
  * @returns {boolean} - True if user is member
  */
 exhibitionSchema.methods.isMember = function (userId) {
-    return this.members.some(
-        (memberId) => memberId.toString() === userId.toString(),
-    );
+    return this.members.some((memberId) => memberId.equals(userId));
 };
 
 /**
@@ -240,9 +230,7 @@ exhibitionSchema.methods.addMember = function (userId) {
  * @param {string} userId - User ID to remove
  */
 exhibitionSchema.methods.removeMember = function (userId) {
-    this.members = this.members.filter(
-        (memberId) => memberId.toString() !== userId.toString(),
-    );
+    this.members = this.members.filter((memberId) => !memberId.equals(userId));
 };
 
 /** Instance method to check if exhibition is public
@@ -253,33 +241,8 @@ exhibitionSchema.methods.isPublic = function () {
 };
 
 /**
- * Static method to generate a unique 6-character access code
- * @returns {string} - Unique access code (alphanumeric)
- */
-exhibitionSchema.statics.generateAccessCode = async function () {
-    const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-    let code;
-    let isUnique = false;
-
-    while (!isUnique) {
-        code = '';
-        for (let i = 0; i < 6; i++) {
-            code += characters.charAt(Math.floor(Math.random() * characters.length));
-        }
-        
-        // Check if code already exists
-        const existing = await this.findOne({ accessCode: code });
-        if (!existing) {
-            isUnique = true;
-        }
-    }
-    
-    return code;
-};
-
-/**
  * Pre-save middleware to validate exhibition data
- * Validates dates and access code requirements
+ * Validates dates
  */
 exhibitionSchema.pre("save", async function () {
     // Validate exhibition end date is after start date
@@ -306,16 +269,6 @@ exhibitionSchema.pre("save", async function () {
         throw new Error(
             "Registration end date must be before exhibition end date",
         );
-    }
-
-    // Generate access code automatically for new private exhibitions
-    if (this.isPrivate && !this.accessCode && this.isNew) {
-        this.accessCode = await this.constructor.generateAccessCode();
-    }
-    
-    // Clear access code if exhibition becomes public
-    if (!this.isPrivate && this.accessCode) {
-        this.accessCode = null;
     }
 });
 

@@ -10,30 +10,9 @@ const __dirname = path.dirname(__filename);
 
 /**
  * Multer storage configuration for profile pictures
- * Files are stored directly in public/assets/images/profiles folder
+ * Files are stored in memory temporarily, then saved after validation
  */
-const profileStorage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        const uploadPath = path.join(
-            __dirname,
-            "../../public/assets/images/profiles",
-        );
-
-        // Ensure directory exists
-        if (!fs.existsSync(uploadPath)) {
-            fs.mkdirSync(uploadPath, { recursive: true });
-        }
-
-        cb(null, uploadPath);
-    },
-    filename: (req, file, cb) => {
-        // Use username as filename
-        const userName = req.user?.userName;
-        const fileExtension = path.extname(file.originalname);
-        const filename = `${userName}${fileExtension}`;
-        cb(null, filename);
-    },
-});
+const profileStorage = multer.memoryStorage();
 
 /**
  * Multer storage configuration for exhibition images

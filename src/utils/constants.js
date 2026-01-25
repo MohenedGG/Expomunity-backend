@@ -105,9 +105,9 @@ export const PAGINATION = {
 };
 // Default images
 export const DEFAULT_IMAGES = {
-    USER_PROFILE: "/assets/images/default-user.avif",
-    EXHIBITION_COVER: "/assets/images/default-exhibition.png",
-    PROJECT_COVER: "/assets/images/default-project.png",
+    USER_PROFILE: "/assets/images/defaults/default-user.avif",
+    EXHIBITION_COVER: "/assets/images/defaults/default-exhibition.jpg",
+    PROJECT_COVER: "/assets/images/defaults/default-project.jpg",
 };
 
 // File upload limits

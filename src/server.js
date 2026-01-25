@@ -35,7 +35,7 @@ const createUploadDirectories = () => {
         path.join(__dirname, "../public/assets/images/profiles"),
         path.join(__dirname, "../public/assets/images/exhibitions"),
         path.join(__dirname, "../public/assets/images/projects"),
-        path.join(__dirname, "../public/assets/images/qr-codes"),
+        path.join(__dirname, "../public/assets/images/defaults"),
     ];
 
     directories.forEach((dir) => {

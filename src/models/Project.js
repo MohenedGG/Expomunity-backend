@@ -177,7 +177,7 @@ projectSchema.index({ title: "text", description: "text", category: "text" });
  * @returns {boolean} - True if user is owner
  */
 projectSchema.methods.isOwner = function (userId) {
-    return this.owner.toString() === userId.toString();
+    return this.owner.equals(userId);
 };
 
 /**
@@ -187,7 +187,7 @@ projectSchema.methods.isOwner = function (userId) {
  */
 projectSchema.methods.isTeamMember = function (userId) {
     return this.teamMembers.some(
-        (member) => member.toString() === userId.toString(),
+        (member) => member.equals(userId),
     );
 };
 
@@ -216,7 +216,7 @@ projectSchema.methods.addTeamMember = function (userId) {
  */
 projectSchema.methods.removeTeamMember = function (userId) {
     this.teamMembers = this.teamMembers.filter(
-        (member) => member.toString() !== userId.toString(),
+        (member) => !member.equals(userId),
     );
 };
 

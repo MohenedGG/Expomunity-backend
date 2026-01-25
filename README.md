@@ -614,29 +614,17 @@ GET /api/exhibitions?page=1&limit=10&search=tech&isActive=true
 #### 2. Get Exhibition by ID
 
 ```http
-GET /api/exhibitions/:id?accessCode=TECH2026
+GET /api/exhibitions/:id
 ```
-
-**Query Parameters:**
-
-- `accessCode` - Required for private exhibitions if user doesn't have access (e.g., `A4B2C1`)
-
-**How Access Code Works:**
-
-1. Owner/Admin shares the 6-character code (e.g., `A4B2C1`)
-2. Users provide it in the URL: `GET /api/exhibitions/:id?accessCode=A4B2C1`
-3. If valid and user is authenticated → automatically added as member
-4. If valid and user is guest → can view but needs login to save access
 
 **Access Rules:**
 
 - **Public exhibitions:** Anyone can view
 - **Private exhibitions:** Accessible by:
-    - Exhibition owner (sees `accessCode` in response)
-    - Exhibition admins (sees `accessCode` in response)
-    - Exhibition members (after entering correct access code)
-    - Platform admins (bypass access code, sees `accessCode` in response)
-    - Users with valid access code (automatically added as members if authenticated)
+    - Exhibition owner
+    - Exhibition admins
+    - Exhibition members (must be added by owner/admin)
+    - Platform admins (can access any exhibition)
 
 **Response (200) - Public or Authorized Access:**
 
@@ -658,7 +646,6 @@ GET /api/exhibitions/:id?accessCode=TECH2026
             "registrationStartDate": "2026-01-15T00:00:00.000Z",
             "registrationEndDate": "2026-01-31T23:59:59.000Z",
             "isPrivate": true,
-            "accessCode": "A4B2C1", // Only visible to owner, admins, or platform admins
             "owner": {
                 "id": "507f1f77bcf86cd799439011",
                 "name": "John Doe",
@@ -684,19 +671,8 @@ GET /api/exhibitions/:id?accessCode=TECH2026
 ```json
 {
     "success": false,
-    "message": "This is a private exhibition. Access code required to join.",
-    "messageAr": "هذا معرض خاص. يلزم رمز الوصول للانضمام.",
-    "requiresAccessCode": true
-}
-```
-
-**Error Response (403) - Invalid Access Code:**
-
-```json
-{
-    "success": false,
-    "message": "Invalid access code",
-    "messageAr": "رمز الوصول غير صحيح"
+    "message": "This is a private exhibition. You must be added as a member to access it.",
+    "messageAr": "هذا معرض خاص. يجب إضافتك كعضو للوصول إليه."
 }
 ```
 
@@ -726,10 +702,8 @@ Content-Type: multipart/form-data
 
 **Note:**
 
-- For private exhibitions (`isPrivate: true`), a unique 6-character alphanumeric access code is **automatically generated**
-- Access code format: `ABC123` (uppercase letters and numbers)
-- Access code is returned only to the owner in the response
-- No need to provide `accessCode` in the request
+- For private exhibitions (`isPrivate: true`), only members added by owner/admin can access
+- Use member management endpoints to add users to private exhibitions
 
 **Response (201):**
 
@@ -752,7 +726,6 @@ Content-Type: multipart/form-data
             "registrationStartDate": "2026-01-15T00:00:00.000Z",
             "registrationEndDate": "2026-01-31T23:59:59.000Z",
             "isPrivate": true,
-            "accessCode": "A4B2C1", // Only returned to owner (auto-generated)
             "status": "PENDING",
             "owner": {
                 "id": "507f1f77bcf86cd799439011",
@@ -880,9 +853,11 @@ Authorization: Bearer <access_token>
 
 #### 7. Check Exhibition Access (Private) - DEPRECATED
 
-**⚠️ This endpoint is deprecated. Use `GET /api/exhibitions/:id?accessCode=xxx` instead.**
+**⚠️ This endpoint is deprecated and has been removed.**
 
-The access code verification is now integrated into the main exhibition endpoint for a unified API experience.
+For private exhibition access, use member management endpoints:
+- `POST /api/exhibitions/:id/members` - Add member by username (Owner/Admin only)
+- `GET /api/exhibitions/:id/members` - View exhibition members
 
 ---
 
@@ -2223,7 +2198,6 @@ Authorization: Bearer <access_token>
   registrationStartDate: Date,       // required
   registrationEndDate: Date,         // required, must end before/at exhibition start
   isPrivate: Boolean,                // default: false
-  accessCode: String,                // required if isPrivate is true, 6-20 chars
   owner: ObjectId,                   // ref: User
   admins: [ObjectId],                // ref: User
   members: [ObjectId],               // ref: User
@@ -2429,7 +2403,6 @@ FormData:
 
 - **name:** 5-100 characters
 - **description:** 20-2000 characters
-- **accessCode:** 6-20 characters (if private)
 - **Dates:** ISO 8601 format
 - **Images:** Max 10, 5MB each
 

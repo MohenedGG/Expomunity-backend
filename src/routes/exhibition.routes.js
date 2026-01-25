@@ -17,7 +17,7 @@ import {
     updateExhibition,
     deleteExhibitionImage,
     deleteExhibition,
-    checkExhibitionAccess,
+    // checkExhibitionAccess,
     addMemberByUsername,
     removeMember,
     addAdmin,
@@ -83,7 +83,7 @@ router
     );
 
 /**
- * @route   /api/exhibitions/:id?accessCode=yourAccessCode
+ * @route   /api/exhibitions/:id
  * @desc    Get exhibition | Update exhibition | Delete exhibition
  * @access  Public (GET) | Private Owner (PUT/DELETE)
  */
@@ -126,17 +126,17 @@ router.delete(
     deleteExhibitionImage,
 );
 
-/**
- * @route   POST /api/exhibitions/check-access
- * @desc    Check access to private exhibition with access code
- * @access  Private (Authenticated users)
- */
-router.post(
-    "/check-access",
-    protect,
-    reqLimits({ max: 10 }),
-    checkExhibitionAccess,
-);
+// /**
+//  * @route   POST /api/exhibitions/check-access
+//  * @desc    Check access to private exhibition with access code
+//  * @access  Private (Authenticated users)
+//  */
+// router.post(
+//     "/check-access",
+//     protect,
+//     reqLimits({ max: 10 }),
+//     checkExhibitionAccess,
+// );
 
 /**
  * @route   /api/exhibitions/:id/members
@@ -154,6 +154,7 @@ router
  * @desc    Get admins list | Add admin | Remove admin
  * @access  Private (Owner only)
  */
+
 router
     .route("/:id/admins")
     .get(protect, reqLimits({ max: 10 }), getExhibitionAdmins)
@@ -164,6 +165,7 @@ router
  * @desc    Approve exhibition (Platform Admin only)
  * @access  Private (Platform Admin/Owner)
  */
+
 router.put("/:id/approve", protect, reqLimits({ max: 10 }), approveExhibition);
 
 /**

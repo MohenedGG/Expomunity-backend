@@ -163,9 +163,6 @@ export const createExhibition = asyncHandler(async (req, res) => {
                 registrationStartDate: exhibition.registrationStartDate,
                 registrationEndDate: exhibition.registrationEndDate,
                 isPrivate: exhibition.isPrivate,
-                accessCode: exhibition.isPrivate
-                    ? exhibition.accessCode
-                    : undefined,
                 status: exhibition.status,
                 owner: {
                     id: exhibition.owner._id,
@@ -267,13 +264,12 @@ export const getExhibitions = asyncHandler(async (req, res) => {
 
 /**
  * @desc    Get single exhibition by ID
- * @route   GET /api/exhibitions/:id?accessCode=yourAccessCode
+ * @route   GET /api/exhibitions/:id
  * @access  Public (with restrictions for private exhibitions)
  * @returns {Object} Exhibition details
  */
 export const getExhibitionById = asyncHandler(async (req, res) => {
     const { id } = req.params;
-    const { accessCode } = req.query;
 
     // Find exhibition and populate owner
     const exhibition = await Exhibition.findById(id).populate(
@@ -289,88 +285,10 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
         });
     }
 
-    // Check if exhibition is approved
-    if (exhibition.status !== CONSTANTS.EXHIBITION_STATUS.APPROVED) {
-        // Get user ID if authenticated
-        if (req.headers.authorization) {
-            const userId = jwt.verify(
-                req.headers.authorization.split(" ")[1],
-                env.ACCESS_SECRET_KEY,
-            ).userId;
-
-            // Only owner can see pending/rejected exhibitions
-            if (!exhibition.isOwner(userId)) {
-                return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
-                    success: false,
-                    message: "Exhibition not found",
-                    messageAr: "المعرض غير موجود",
-                });
-            }
-        }
-    }
-
-    // Check if exhibition is private
-    if (exhibition.isPrivate) {
-        // Get user ID if authenticated
-        const token = req.headers.authorization?.split(" ")[1];
-        let userId = null;
-        let userRole = null;
-
-        if (token) {
-            try {
-                const decoded = jwt.verify(token, env.ACCESS_SECRET_KEY);
-                userId = decoded.userId;
-
-                // Get user role from database
-                const user = await User.findById(userId).select("role");
-                userRole = user?.role;
-            } catch (error) {
-                // Token invalid, continue as guest
-            }
-        }
-
-        // Platform admins can access any private exhibition
-        const isPlatformAdmin = userRole && isPlatformManager(userRole);
-
-        // Check if user is owner, admin, member, or platform admin
-        const hasAccessWithCode =
-            isPlatformAdmin ||
-            exhibition.isOwner(userId) ||
-            exhibition.isAdmin(userId);
-
-        if (!hasAccessWithCode) {
-            // Not owner/admin - check if member and has access code
-            if (accessCode && exhibition.isMember(userId)) {
-                // Verify access code
-                if (exhibition.accessCode !== accessCode) {
-                    return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
-                        success: false,
-                        message: "Invalid access code",
-                        messageAr: "رمز الوصول غير صحيح",
-                    });
-                }
-            } else {
-                // No access code provided
-                return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
-                    success: false,
-                    message:
-                        "This is a private exhibition. Access code required to join.",
-                    messageAr: "هذا معرض خاص. يلزم رمز الوصول للانضمام.",
-                    requiresAccessCode: true,
-                });
-            }
-        }
-    }
-
-    // Increment view count
-    exhibition.viewCount += 1;
-    await exhibition.save();
-
-    // Determine if user should see accessCode
+    // Get user ID if authenticated
     const token = req.headers.authorization?.split(" ")[1];
     let userId = null;
     let userRole = null;
-    let showAccessCode = false;
 
     if (token) {
         try {
@@ -380,16 +298,48 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
             // Get user role from database
             const user = await User.findById(userId).select("role");
             userRole = user?.role;
-
-            // Show access code to owner, admins, or platform admins
-            showAccessCode =
-                exhibition.isOwner(userId) ||
-                exhibition.isAdmin(userId) ||
-                (userRole && isPlatformManager(userRole));
         } catch (error) {
             // Token invalid, continue as guest
         }
     }
+
+    // Check if exhibition is approved
+    if (exhibition.status !== CONSTANTS.EXHIBITION_STATUS.APPROVED) {
+        // Only owner can see pending/rejected exhibitions
+        if (!userId || !exhibition.isOwner(userId)) {
+            return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+                success: false,
+                message: "Exhibition not found",
+                messageAr: "المعرض غير موجود",
+            });
+        }
+    }
+
+    // Check if exhibition is private
+    if (exhibition.isPrivate) {
+        // Platform admins can access any private exhibition
+        const isPlatformAdmin = userRole && isPlatformManager(userRole);
+
+        // Check if user has access (owner, admin, member, or platform admin)
+        const hasAccess =
+            isPlatformAdmin ||
+            exhibition.isOwner(userId) ||
+            exhibition.isAdmin(userId) ||
+            exhibition.isMember(userId);
+
+        if (!hasAccess) {
+            return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+                success: false,
+                message:
+                    "This is a private exhibition. You must be added as a member to access it.",
+                messageAr: "هذا معرض خاص. يجب إضافتك كعضو للوصول إليه.",
+            });
+        }
+    }
+
+    // Increment view count
+    exhibition.viewCount += 1;
+    await exhibition.save();
 
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
@@ -405,10 +355,6 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
                 registrationStartDate: exhibition.registrationStartDate,
                 registrationEndDate: exhibition.registrationEndDate,
                 isPrivate: exhibition.isPrivate,
-                accessCode:
-                    exhibition.isPrivate && showAccessCode
-                        ? exhibition.accessCode
-                        : undefined,
                 owner: {
                     id: exhibition.owner._id,
                     name: `${exhibition.owner.firstName} ${exhibition.owner.lastName}`,
@@ -445,7 +391,6 @@ export const updateExhibition = asyncHandler(async (req, res) => {
         registrationStartDate,
         registrationEndDate,
         isPrivate,
-        accessCode,
     } = req.body;
 
     // Get authenticated user ID
@@ -527,13 +472,9 @@ export const updateExhibition = asyncHandler(async (req, res) => {
     if (name) exhibition.name = name;
     if (description) exhibition.description = description;
 
-    // Update privacy settings (model will handle access code generation)
+    // Update privacy settings
     if (isPrivate !== undefined) {
-        const wasPrivate = exhibition.isPrivate;
         exhibition.isPrivate = isPrivate;
-
-        // If changing from public to private, model will generate code automatically
-        // If changing from private to public, model will clear the code automatically
     }
 
     // Handle uploaded images
@@ -586,9 +527,6 @@ export const updateExhibition = asyncHandler(async (req, res) => {
                 registrationStartDate: exhibition.registrationStartDate,
                 registrationEndDate: exhibition.registrationEndDate,
                 isPrivate: exhibition.isPrivate,
-                accessCode: exhibition.isPrivate
-                    ? exhibition.accessCode
-                    : undefined,
                 status: exhibition.status,
                 owner: {
                     id: exhibition.owner._id,
@@ -758,108 +696,108 @@ export const deleteExhibition = asyncHandler(async (req, res) => {
     });
 });
 
-/**
- * @desc    Check access to private exhibition with access code
- * @route   POST /api/exhibitions/check-access
- * @access  Private (Authenticated users)
- * @deprecated Use GET /api/exhibitions/:id?accessCode=code instead
- */
-export const checkExhibitionAccess = asyncHandler(async (req, res) => {
-    const { accessCode } = req.body;
-    const userId = req.user._id || req.user.userId;
+// /**
+//  * @desc    Check access to private exhibition with access code
+//  * @route   POST /api/exhibitions/check-access
+//  * @access  Private (Authenticated users)
+//  * @deprecated Use GET /api/exhibitions/:id?accessCode=code instead
+//  */
+// export const checkExhibitionAccess = asyncHandler(async (req, res) => {
+//     const { accessCode } = req.body;
+//     const userId = req.user._id || req.user.userId;
 
-    // Validate access code
-    if (!accessCode) {
-        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
-            success: false,
-            message: "Access code is required",
-            messageAr: "رمز الوصول مطلوب",
-        });
-    }
+//     // Validate access code
+//     if (!accessCode) {
+//         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+//             success: false,
+//             message: "Access code is required",
+//             messageAr: "رمز الوصول مطلوب",
+//         });
+//     }
 
-    // Get user and check if platform admin
-    const user = await User.findById(userId).select("role");
-    const isPlatformAdmin = user && isPlatformManager(user.role);
+//     // Get user and check if platform admin
+//     const user = await User.findById(userId).select("role");
+//     const isPlatformAdmin = user && isPlatformManager(user.role);
 
-    // Find exhibition by access code
-    const exhibition = await Exhibition.findOne({
-        accessCode: accessCode,
-        isPrivate: true,
-    }).populate("owner", "firstName lastName userName profilePicture");
+//     // Find exhibition by access code
+//     const exhibition = await Exhibition.findOne({
+//         accessCode: accessCode,
+//         isPrivate: true,
+//     }).populate("owner", "firstName lastName userName profilePicture");
 
-    if (!exhibition) {
-        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
-            success: false,
-            message: "Invalid access code or exhibition not found",
-            messageAr: "رمز الوصول غير صالح أو المعرض غير موجود",
-        });
-    }
+//     if (!exhibition) {
+//         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+//             success: false,
+//             message: "Invalid access code or exhibition not found",
+//             messageAr: "رمز الوصول غير صالح أو المعرض غير موجود",
+//         });
+//     }
 
-    // Check if exhibition is approved
-    if (exhibition.status !== CONSTANTS.EXHIBITION_STATUS.APPROVED) {
-        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
-            success: false,
-            message: "This exhibition is not available yet",
-            messageAr: "هذا المعرض غير متاح بعد",
-        });
-    }
+//     // Check if exhibition is approved
+//     if (exhibition.status !== CONSTANTS.EXHIBITION_STATUS.APPROVED) {
+//         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+//             success: false,
+//             message: "This exhibition is not available yet",
+//             messageAr: "هذا المعرض غير متاح بعد",
+//         });
+//     }
 
-    // Check user's role in exhibition
-    let userRole = "visitor";
-    let canAccess = false;
+//     // Check user's role in exhibition
+//     let userRole = "visitor";
+//     let canAccess = false;
 
-    // Platform admins always have access
-    if (isPlatformAdmin) {
-        userRole = "platform_admin";
-        canAccess = true;
-    } else if (exhibition.isOwner(userId)) {
-        userRole = "owner";
-        canAccess = true;
-    } else if (exhibition.isAdmin(userId)) {
-        userRole = "admin";
-        canAccess = true;
-    } else if (exhibition.isMember(userId)) {
-        userRole = "member";
-        canAccess = true;
-    }
+//     // Platform admins always have access
+//     if (isPlatformAdmin) {
+//         userRole = "platform_admin";
+//         canAccess = true;
+//     } else if (exhibition.isOwner(userId)) {
+//         userRole = "owner";
+//         canAccess = true;
+//     } else if (exhibition.isAdmin(userId)) {
+//         userRole = "admin";
+//         canAccess = true;
+//     } else if (exhibition.isMember(userId)) {
+//         userRole = "member";
+//         canAccess = true;
+//     }
 
-    if (!canAccess) {
-        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
-            success: false,
-            message:
-                "You must be added as a member by an admin to access this exhibition",
-            messageAr:
-                "يجب أن تتم إضافتك كعضو من قبل المسؤول للوصول إلى هذا المعرض",
-        });
-    }
+//     if (!canAccess) {
+//         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+//             success: false,
+//             message:
+//                 "You must be added as a member by an admin to access this exhibition",
+//             messageAr:
+//                 "يجب أن تتم إضافتك كعضو من قبل المسؤول للوصول إلى هذا المعرض",
+//         });
+//     }
 
-    res.status(CONSTANTS.HTTP_STATUS.OK).json({
-        success: true,
-        message: "Access granted",
-        messageAr: "تم منح الوصول",
-        data: {
-            exhibition: {
-                id: exhibition._id,
-                name: exhibition.name,
-                description: exhibition.description,
-                coverImage: exhibition.coverImage,
-                startDate: exhibition.startDate,
-                endDate: exhibition.endDate,
-                owner: {
-                    id: exhibition.owner._id,
-                    name: `${exhibition.owner.firstName} ${exhibition.owner.lastName}`,
-                    userName: exhibition.owner.userName,
-                    profilePicture: exhibition.owner.profilePicture,
-                },
-                userRole,
-                memberCount: exhibition.members.length,
-                adminCount: exhibition.admins.length,
-                isExhibitionActive: exhibition.isExhibitionActive(),
-                isRegistrationOpen: exhibition.isRegistrationOpen(),
-            },
-        },
-    });
-});
+//     res.status(CONSTANTS.HTTP_STATUS.OK).json({
+//         success: true,
+//         message: "Access granted",
+//         messageAr: "تم منح الوصول",
+//         data: {
+//             exhibition: {
+//                 id: exhibition._id,
+//                 name: exhibition.name,
+//                 description: exhibition.description,
+//                 coverImage: exhibition.coverImage,
+//                 startDate: exhibition.startDate,
+//                 endDate: exhibition.endDate,
+//                 owner: {
+//                     id: exhibition.owner._id,
+//                     name: `${exhibition.owner.firstName} ${exhibition.owner.lastName}`,
+//                     userName: exhibition.owner.userName,
+//                     profilePicture: exhibition.owner.profilePicture,
+//                 },
+//                 userRole,
+//                 memberCount: exhibition.members.length,
+//                 adminCount: exhibition.admins.length,
+//                 isExhibitionActive: exhibition.isExhibitionActive(),
+//                 isRegistrationOpen: exhibition.isRegistrationOpen(),
+//             },
+//         },
+//     });
+// });
 
 /**
  * @desc    Add member to exhibition by username

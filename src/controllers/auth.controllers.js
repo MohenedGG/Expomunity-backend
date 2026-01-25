@@ -16,6 +16,7 @@ import {
 } from "../utils/sendEmail.utils.js";
 import { verifyToken } from "../utils/jwt.js";
 import * as CONSTANTS from "../utils/constants.js";
+import { error } from "console";
 
 /**
  * @desc    Register a new user
@@ -984,10 +985,29 @@ export const updateProfilePicture = asyncHandler(async (req, res) => {
         });
     }
 
-    // Delete old profile picture if it's not the default image
+    // Generate filename using username
+    const fileExtension = path.extname(req.file.originalname);
+    const filename = `${user.userName}${fileExtension}`;
+    const newProfilePicture = `/assets/images/profiles/${filename}`;
+
+    // Prepare upload directory
+    const uploadDir = path.join(
+        process.cwd(),
+        "public",
+        "assets",
+        "images",
+        "profiles",
+    );
+    const newImagePath = path.join(uploadDir, filename);
+
+    // Ensure directory exists
+    await fs.mkdir(uploadDir, { recursive: true });
+
+    // Delete old profile picture BEFORE saving new one (if different extension)
     if (
         user.profilePicture &&
-        user.profilePicture !== CONSTANTS.DEFAULT_IMAGES.USER_PROFILE
+        user.profilePicture !== CONSTANTS.DEFAULT_IMAGES.USER_PROFILE &&
+        user.profilePicture !== newProfilePicture
     ) {
         const oldImagePath = path.join(
             process.cwd(),
@@ -1005,8 +1025,11 @@ export const updateProfilePicture = asyncHandler(async (req, res) => {
         }
     }
 
+    // Save new image to disk
+    await fs.writeFile(newImagePath, req.file.buffer);
+
     // Update profile picture path
-    user.profilePicture = `/assets/images/profiles/${req.file.filename}`;
+    user.profilePicture = newProfilePicture;
     await user.save();
 
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
