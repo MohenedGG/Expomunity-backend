@@ -29,11 +29,18 @@ const router = express.Router({ mergeParams: true });
  * @route   /api/exhibitions/:exhibitionId/projects
  * @desc    Get all approved projects | Create new project
  * @access  Public (GET) | Private (POST)
- */
+*/
 router
-    .route("/")
-    .get(reqLimits({ max: 200 }), getProjects)
-    .post(protect, reqLimits({ max: 30 }), uploadProjectMedia, handleUploadError, createProject);
+.route("/")
+.get(reqLimits({ max: 200 }), getProjects)
+.post(protect, reqLimits({ max: 30 }), uploadProjectMedia, handleUploadError, createProject);
+
+/**
+ * @route   /api/exhibitions/:exhibitionId/projects/pending
+ * @desc    Get pending projects in exhibition
+ * @access  Private (Exhibition Owner/Admins only)
+ */
+router.get("/pending", protect, reqLimits({ max: 50 }), getPendingProjects);
 
 /**
  * @route   /api/exhibitions/:exhibitionId/projects/:projectId
@@ -52,13 +59,6 @@ router
  * @access  Public
  */
 router.get("/:projectId/qrcode", reqLimits({ max: 50 }), getProjectQRCode);
-
-/**
- * @route   /api/exhibitions/:exhibitionId/projects/pending
- * @desc    Get pending projects in exhibition
- * @access  Private (Exhibition Owner/Admins only)
- */
-router.get("/pending", protect, reqLimits({ max: 50 }), getPendingProjects);
 
 /**
  * @route   /api/exhibitions/:exhibitionId/projects/:projectId/approve
