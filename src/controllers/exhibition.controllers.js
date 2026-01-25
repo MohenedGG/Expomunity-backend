@@ -837,6 +837,15 @@ export const addMemberByUsername = asyncHandler(async (req, res) => {
         });
     }
 
+    // Check if exhibition is approved
+    if (exhibition.status !== CONSTANTS.EXHIBITION_STATUS.APPROVED) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Exhibition is not approved",
+            messageAr: "المعرض غير معتمد",
+        });
+    }
+
     // Check if user is owner or admin
     if (!exhibition.isOwner(userId) && !exhibition.isAdmin(userId)) {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({

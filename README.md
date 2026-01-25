@@ -934,6 +934,13 @@ Content-Type: application/json
 
 **Access:** Owner or Admin
 
+**Validation:**
+- Exhibition must be approved (status: APPROVED)
+- User must exist with the provided username
+- User cannot be the exhibition owner
+- User cannot already be an admin
+- User cannot already be a member
+
 **Response (200):**
 
 ```json
