@@ -16,7 +16,7 @@ export const castVote = asyncHandler(async (req, res) => {
     // Check if exhibition exists and user has access
     const exhibition = await Exhibition.findById(exhibitionId);
     if (!exhibition) {
-        return res.status(404).json({
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Exhibition not found",
             messageAr: "المعرض غير موجود",
@@ -26,11 +26,11 @@ export const castVote = asyncHandler(async (req, res) => {
     // Check if project exists and belongs to this exhibition
     const project = await Project.findOne({
         _id: projectId,
-        Exhibition: exhibitionId,
+        exhibition: exhibitionId,
     });
 
     if (!project) {
-        return res.status(404).json({
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Project not found in this exhibition",
             messageAr: "المشروع غير موجود في هذا المعرض",
@@ -39,7 +39,7 @@ export const castVote = asyncHandler(async (req, res) => {
 
     // Only approved projects can receive votes
     if (project.status !== CONSTANTS.PROJECT_STATUS.APPROVED) {
-        return res.status(400).json({
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Only approved projects can receive votes",
             messageAr: "يمكن فقط للمشاريع المعتمدة تلقي الأصوات",
@@ -53,7 +53,7 @@ export const castVote = asyncHandler(async (req, res) => {
         const isOwner = exhibition.owner.toString() === userId.toString();
 
         if (!isMember && !isAdmin && !isOwner) {
-            return res.status(403).json({
+            return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
                 success: false,
                 message: "Only exhibition members can vote",
                 messageAr: "يمكن فقط لأعضاء المعرض التصويت",
@@ -68,7 +68,7 @@ export const castVote = asyncHandler(async (req, res) => {
     );
 
     if (existingVote) {
-        return res.status(400).json({
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: `You have already voted for another project in this exhibition`,
             messageAr: "لقد قمت بالفعل بالتصويت لمشروع آخر في هذا المعرض",
@@ -86,10 +86,10 @@ export const castVote = asyncHandler(async (req, res) => {
     const voteCount = await Vote.getVoteCount(projectId);
 
     // Update project's vote count (denormalization for performance)
-    project.VoteCount = voteCount;
+    project.voteCount = voteCount;
     await project.save();
 
-    res.status(201).json({
+    res.status(CONSTANTS.HTTP_STATUS.CREATED).json({
         success: true,
         message: "Vote cast successfully",
         messageAr: "تم التصويت بنجاح",
@@ -129,7 +129,7 @@ export const removeVote = asyncHandler(async (req, res) => {
     });
 
     if (!project) {
-        return res.status(404).json({
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Project not found in this exhibition",
             messageAr: "المشروع غير موجود في هذا المعرض",
@@ -143,7 +143,7 @@ export const removeVote = asyncHandler(async (req, res) => {
     });
 
     if (!vote) {
-        return res.status(404).json({
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "You have not voted for this project",
             messageAr: "لم تقم بالتصويت لهذا المشروع",
@@ -160,7 +160,7 @@ export const removeVote = asyncHandler(async (req, res) => {
     project.voteCount = voteCount;
     await project.save();
 
-    res.status(200).json({
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Vote removed successfully",
         messageAr: "تم إزالة التصويت بنجاح",
@@ -182,7 +182,7 @@ export const getProjectVotes = asyncHandler(async (req, res) => {
     // Check if exhibition exists
     const exhibition = await Exhibition.findById(exhibitionId);
     if (!exhibition) {
-        return res.status(404).json({
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Exhibition not found",
             messageAr: "المعرض غير موجود",
@@ -192,11 +192,11 @@ export const getProjectVotes = asyncHandler(async (req, res) => {
     // Check if project exists and belongs to this exhibition
     const project = await Project.findOne({
         _id: projectId,
-        Exhibition: exhibitionId,
+        exhibition: exhibitionId,
     });
 
     if (!project) {
-        return res.status(404).json({
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Project not found in this exhibition",
             messageAr: "المشروع غير موجود في هذا المعرض",
@@ -206,7 +206,7 @@ export const getProjectVotes = asyncHandler(async (req, res) => {
     // Check access for private exhibitions
     if (exhibition.isPrivate) {
         if (!userId) {
-            return res.status(401).json({
+            return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
                 success: false,
                 message: "Authentication required for private exhibitions",
                 messageAr: "مطلوب المصادقة للمعارض الخاصة",
@@ -218,7 +218,7 @@ export const getProjectVotes = asyncHandler(async (req, res) => {
             !exhibition.isAdmin(userId) &&
             exhibition.owner.toString() !== userId.toString()
         ) {
-            return res.status(403).json({
+            return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
                 success: false,
                 message: "Access denied to this private exhibition",
                 messageAr: "تم رفض الوصول إلى هذا المعرض الخاص",
@@ -235,7 +235,7 @@ export const getProjectVotes = asyncHandler(async (req, res) => {
         hasVoted = await Vote.hasUserVoted(projectId, userId);
     }
 
-    res.status(200).json({
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         data: {
             projectId,

@@ -101,12 +101,12 @@ router
     .delete(protect, reqLimits({ max: 10 }), deleteExhibition);
 
 /**
- * @route   /api/exhibitions/:id/images
+ * @route   /api/exhibitions/:exhibitionId/images
  * @desc    Add images to exhibition gallery
  * @access  Private (Owner or Admin)
  */
 router.post(
-    "/:id/images",
+    "/:exhibitionId/images",
     protect,
     reqLimits({ max: 10 }),
     uploadExhibitionMedia,

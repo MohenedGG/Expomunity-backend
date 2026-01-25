@@ -29,7 +29,7 @@ export const getExhibitionStats = asyncHandler(async (req, res) => {
         exhibition.owner.toString() !== userId.toString() &&
         !exhibition.isAdmin(userId)
     ) {
-        return res.status(403).json({
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Access denied to this exhibition",
             messageAr: "تم رفض الوصول إلى هذا المعرض",
@@ -75,7 +75,7 @@ export const getExhibitionStats = asyncHandler(async (req, res) => {
         .sort({ voteCount: -1 })
         .limit(5);
 
-    res.status(200).json({
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         data: {
             exhibition: {
@@ -110,7 +110,7 @@ export const getProjectStats = asyncHandler(async (req, res) => {
     // Check if exhibition exists
     const exhibition = await Exhibition.findById(exhibitionId);
     if (!exhibition) {
-        return res.status(404).json({
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Exhibition not found",
             messageAr: "المعرض غير موجود",
@@ -126,7 +126,7 @@ export const getProjectStats = asyncHandler(async (req, res) => {
         .populate("teamMembers", "firstName lastName userName profilePicture");
 
     if (!project) {
-        return res.status(404).json({
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
             message: "Project not found in this exhibition",
             messageAr: "المشروع غير موجود في هذا المعرض",
@@ -143,7 +143,7 @@ export const getProjectStats = asyncHandler(async (req, res) => {
         exhibition.isAdmin(userId);
 
     if (!isOwner && !isTeamMember && !isExhibitionAdmin) {
-        return res.status(403).json({
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message:
                 "Access denied: Only exhibition admins or project team can view statistics",
@@ -169,7 +169,7 @@ export const getProjectStats = asyncHandler(async (req, res) => {
         status: CONSTANTS.PROJECT_STATUS.APPROVED,
     });
 
-    res.status(200).json({
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         data: {
             project: {
@@ -200,10 +200,10 @@ export const getPlatformStats = asyncHandler(async (req, res) => {
     // Check if user is platform admin or owner
     const user = await User.findById(userId);
     if (
-        user.Role !== CONSTANTS.USER_ROLE.PLATFORM_ADMIN &&
-        user.Role !== CONSTANTS.USER_ROLE.PLATFORM_OWNER
+        user.role !== CONSTANTS.USER_ROLES.PLATFORM_ADMIN &&
+        user.role !== CONSTANTS.USER_ROLES.PLATFORM_OWNER
     ) {
-        return res.status(403).json({
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "Access denied: Platform admin only",
             messageAr: "تم رفض الوصول: فقط مسؤولو النظام يمكنهم الوصول",
@@ -212,39 +212,39 @@ export const getPlatformStats = asyncHandler(async (req, res) => {
 
     // Get users statistics
     const totalUsers = await User.countDocuments();
-    const activeUsers = await User.countDocuments({ IsActive: true });
+    const activeUsers = await User.countDocuments({ isActive: true });
     const confirmedUsers = await User.countDocuments({
-        IsEmailConfirmed: true,
+        isEmailConfirmed: true,
     });
 
     // Get exhibitions statistics
     const totalExhibitions = await Exhibition.countDocuments();
     const approvedExhibitions = await Exhibition.countDocuments({
-        Status: CONSTANTS.EXHIBITION_STATUS.APPROVED,
+        status: CONSTANTS.EXHIBITION_STATUS.APPROVED,
     });
     const pendingExhibitions = await Exhibition.countDocuments({
-        Status: CONSTANTS.EXHIBITION_STATUS.PENDING,
+        status: CONSTANTS.EXHIBITION_STATUS.PENDING,
     });
     const rejectedExhibitions = await Exhibition.countDocuments({
-        Status: CONSTANTS.EXHIBITION_STATUS.REJECTED,
+        status: CONSTANTS.EXHIBITION_STATUS.REJECTED,
     });
     const publicExhibitions = await Exhibition.countDocuments({
-        IsPrivate: false,
+        isPrivate: false,
     });
     const privateExhibitions = await Exhibition.countDocuments({
-        IsPrivate: true,
+        isPrivate: true,
     });
 
     // Get projects statistics
     const totalProjects = await Project.countDocuments();
     const approvedProjects = await Project.countDocuments({
-        Status: CONSTANTS.PROJECT_STATUS.APPROVED,
+        status: CONSTANTS.PROJECT_STATUS.APPROVED,
     });
     const pendingProjects = await Project.countDocuments({
-        Status: CONSTANTS.PROJECT_STATUS.PENDING,
+        status: CONSTANTS.PROJECT_STATUS.PENDING,
     });
     const rejectedProjects = await Project.countDocuments({
-        Status: CONSTANTS.PROJECT_STATUS.REJECTED,
+        status: CONSTANTS.PROJECT_STATUS.REJECTED,
     });
 
     // Get votes and views statistics
@@ -253,7 +253,7 @@ export const getPlatformStats = asyncHandler(async (req, res) => {
         {
             $group: {
                 _id: null,
-                totalViews: { $sum: "$ViewCount" },
+                totalViews: { $sum: "$viewCount" },
             },
         },
     ]);
@@ -261,20 +261,20 @@ export const getPlatformStats = asyncHandler(async (req, res) => {
     // Get top exhibitions by projects count
     const topExhibitionsByProjects = await Exhibition.aggregate([
         {
-            $match: { Status: CONSTANTS.EXHIBITION_STATUS.APPROVED },
+            $match: { status: CONSTANTS.EXHIBITION_STATUS.APPROVED },
         },
         {
             $lookup: {
                 from: "projects",
                 localField: "_id",
-                foreignField: "Exhibition",
+                foreignField: "exhibition",
                 as: "projects",
             },
         },
         {
             $project: {
-                Name: 1,
-                CoverImage: 1,
+                name: 1,
+                coverImage: 1,
                 projectCount: { $size: "$projects" },
             },
         },
@@ -288,14 +288,14 @@ export const getPlatformStats = asyncHandler(async (req, res) => {
 
     // Get top projects by votes
     const topProjectsByVotes = await Project.find({
-        Status: CONSTANTS.PROJECT_STATUS.APPROVED,
+        status: CONSTANTS.PROJECT_STATUS.APPROVED,
     })
-        .select("Title CoverImage VoteCount Exhibition")
-        .populate("Exhibition", "Name")
-        .sort({ VoteCount: -1 })
+        .select("title coverImage voteCount exhibition")
+        .populate("exhibition", "name")
+        .sort({ voteCount: -1 })
         .limit(5);
 
-    res.status(200).json({
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         data: {
             users: {

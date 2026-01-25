@@ -856,6 +856,7 @@ Authorization: Bearer <access_token>
 **⚠️ This endpoint is deprecated and has been removed.**
 
 For private exhibition access, use member management endpoints:
+
 - `POST /api/exhibitions/:id/members` - Add member by username (Owner/Admin only)
 - `GET /api/exhibitions/:id/members` - View exhibition members
 
@@ -2007,7 +2008,7 @@ GET /api/exhibitions/:exhibitionId/projects/:projectId/qrcode
 
 ### Overview
 
-Users can vote for approved projects within exhibitions they are members of. Each user can vote only once per project.
+Users can vote for approved projects within exhibitions they are members of. **Each user can vote only once per exhibition** (for one project only, cannot vote for multiple projects in the same exhibition).
 
 ### Public Endpoints
 
@@ -2042,17 +2043,20 @@ Authorization: Bearer <access_token> (optional for public exhibitions)
 #### 2. Cast Vote
 
 ```http
-POST /api/exhibitions/:exhibitionId/projects/:projectId/vote
+POST /api/exhibitions/:exhibitionId/projects/:projectId/votes
 Authorization: Bearer <access_token>
 ```
 
-**Access:** Exhibition Members, Admins, or Owner only
+**Access:**
+
+- Public exhibitions: Any authenticated user
+- Private exhibitions: Members, Admins, or Owner only
 
 **Validation:**
 
 - Project must be approved
-- User must be exhibition member/admin/owner
-- User cannot vote twice for same project
+- For private exhibitions: User must be member/admin/owner
+- User can only vote once per exhibition (cannot vote for multiple projects)
 
 **Response (201):**
 
@@ -2074,11 +2078,11 @@ Authorization: Bearer <access_token>
 **Error Responses:**
 
 ```json
-// Already voted
+// Already voted in this exhibition
 {
     "success": false,
-    "message": "You have already voted for this project",
-    "messageAr": "لقد قمت بالتصويت لهذا المشروع بالفعل"
+    "message": "You have already voted for another project in this exhibition",
+    "messageAr": "لقد قمت بالفعل بالتصويت لمشروع آخر في هذا المعرض"
 }
 ```
 
@@ -2105,7 +2109,7 @@ Authorization: Bearer <access_token>
 #### 3. Remove Vote
 
 ```http
-DELETE /api/exhibitions/:exhibitionId/projects/:projectId/vote
+DELETE /api/exhibitions/:exhibitionId/projects/:projectId/votes
 Authorization: Bearer <access_token>
 ```
 
@@ -2140,21 +2144,157 @@ Authorization: Bearer <access_token>
 
 ### 1. Exhibition Statistics
 
-**GET** `/api/exhibitions/:exhibitionId/statistics`  
-**Access:** Exhibition Owner/Admins  
-**Returns:** Projects, votes, members stats + top 5 projects
+```http
+GET /api/exhibitions/:exhibitionId/statistics
+Authorization: Bearer <access_token>
+```
+
+**Access:** Exhibition Owner or Admins
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "data": {
+        "exhibition": {
+            "id": "507f1f77bcf86cd799439011",
+            "name": "Tech Exhibition 2026"
+        },
+        "projects": {
+            "total": 25,
+            "approved": 20,
+            "pending": 3,
+            "rejected": 2
+        },
+        "engagement": {
+            "totalVotes": 150,
+            "totalMembers": 45,
+            "totalAdmins": 3
+        },
+        "topProjects": [
+            {
+                "_id": "507f1f77bcf86cd799439020",
+                "title": "AI Project",
+                "coverImage": "/assets/images/projects/...",
+                "voteCount": 42,
+                "viewCount": 320,
+                "owner": {
+                    "_id": "507f1f77bcf86cd799439012",
+                    "firstName": "Jane",
+                    "lastName": "Doe",
+                    "userName": "janedoe",
+                    "profilePicture": "/assets/images/profiles/jane.jpg"
+                }
+            }
+        ]
+    }
+}
+```
+
+---
 
 ### 2. Project Statistics
 
-**GET** `/api/exhibitions/:exhibitionId/projects/:projectId/statistics`  
-**Access:** Exhibition Owner/Admins or Project Owner/Team  
-**Returns:** Votes, views, project rank
+```http
+GET /api/exhibitions/:exhibitionId/projects/:projectId/statistics
+Authorization: Bearer <access_token>
+```
+
+**Access:** Exhibition Owner/Admins or Project Owner/Team
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "data": {
+        "project": {
+            "id": "507f1f77bcf86cd799439020",
+            "title": "AI Project",
+            "status": "APPROVED",
+            "owner": {
+                "_id": "507f1f77bcf86cd799439012",
+                "firstName": "Jane",
+                "lastName": "Doe",
+                "userName": "janedoe",
+                "profilePicture": "/assets/images/profiles/jane.jpg"
+            },
+            "teamMembers": []
+        },
+        "stats": {
+            "voteCount": 42,
+            "viewCount": 320,
+            "rank": 1,
+            "totalApprovedProjects": 20
+        }
+    }
+}
+```
+
+---
 
 ### 3. Platform Statistics
 
-**GET** `/api/statistics/platform`  
-**Access:** Platform Admin/Owner only  
-**Returns:** Platform-wide users, exhibitions, projects, votes stats
+```http
+GET /api/statistics/platform
+Authorization: Bearer <access_token>
+```
+
+**Access:** Platform Admin or Owner only
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "data": {
+        "users": {
+            "total": 500,
+            "active": 450,
+            "confirmed": 480
+        },
+        "exhibitions": {
+            "total": 50,
+            "approved": 40,
+            "pending": 5,
+            "rejected": 5,
+            "public": 30,
+            "private": 10
+        },
+        "projects": {
+            "total": 250,
+            "approved": 200,
+            "pending": 30,
+            "rejected": 20
+        },
+        "engagement": {
+            "totalVotes": 5000,
+            "totalViews": 25000
+        },
+        "topExhibitionsByProjects": [
+            {
+                "_id": "507f1f77bcf86cd799439011",
+                "name": "Tech Exhibition 2026",
+                "coverImage": "/assets/images/exhibitions/...",
+                "projectCount": 25
+            }
+        ],
+        "topProjectsByVotes": [
+            {
+                "_id": "507f1f77bcf86cd799439020",
+                "title": "AI Project",
+                "coverImage": "/assets/images/projects/...",
+                "voteCount": 42,
+                "exhibition": {
+                    "_id": "507f1f77bcf86cd799439011",
+                    "name": "Tech Exhibition 2026"
+                }
+            }
+        ]
+    }
+}
+```
 
 ---
 

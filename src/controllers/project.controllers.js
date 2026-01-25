@@ -188,8 +188,8 @@ export const getProjects = asyncHandler(async (req, res) => {
 
     // Execute query
     const projects = await Project.find(query)
-        .populate("Owner", "Username Email")
-        .populate("TeamMembers", "Username Email")
+        .populate("owner", "userName email")
+        .populate("teamMembers", "userName email")
         .sort(sortOptions)
         .limit(parseInt(limit))
         .skip(skip)
@@ -436,7 +436,7 @@ export const approveProject = asyncHandler(async (req, res) => {
     }
 
     // Check if project belongs to the exhibition
-    if (project.Exhibition.toString() !== exhibitionId) {
+    if (project.exhibition.toString() !== exhibitionId) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Project does not belong to this exhibition",
@@ -507,7 +507,7 @@ export const rejectProject = asyncHandler(async (req, res) => {
     }
 
     // Check if project belongs to the exhibition
-    if (project.Exhibition.toString() !== exhibitionId) {
+    if (project.exhibition.toString() !== exhibitionId) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
             message: "Project does not belong to this exhibition",
@@ -668,7 +668,7 @@ export const addTeamMember = asyncHandler(async (req, res) => {
 
     // Check max team members limit
     if (
-        project.TeamMembers.length >= CONSTANTS.PROJECT_LIMITS.MAX_TEAM_MEMBERS
+        project.teamMembers.length >= CONSTANTS.PROJECT_LIMITS.MAX_TEAM_MEMBERS
     ) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
