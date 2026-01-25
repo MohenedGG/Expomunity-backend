@@ -93,14 +93,14 @@ router.post(
  * @desc    Add team member
  * @access  Private (Owner only)
  */
-router.post("/:projectId/team", protect, reqLimits({ max: 30 }), addTeamMember);
+router.post("/:projectId/team", protect, reqLimits({ max: 75 }), addTeamMember);
 
 /**
  * @route   /api/exhibitions/:exhibitionId/projects/:projectId/team/:username
  * @desc    Remove team member
  * @access  Private (Owner only)
  */
-router.delete("/:projectId/team/:username", protect, reqLimits({ max: 30 }), removeTeamMember);
+router.delete("/:projectId/team/:username", protect, reqLimits({ max: 50 }), removeTeamMember);
 
 /**
  * Vote routes for projects
@@ -114,6 +114,6 @@ router.use("/:projectId/votes", voteRoutes);
  * @desc    Get project statistics
  * @access  Private (Exhibition Owner/Admins or Project Owner/Team)
  */
-router.get("/:projectId/statistics", protect, reqLimits({ max: 50 }), getProjectStats);
+router.get("/:projectId/statistics", protect, reqLimits({ max: 60 }), getProjectStats);
 
 export default router;

@@ -12,6 +12,7 @@ import {
     deleteFiles,
 } from "../utils/fileUpload.js";
 import env from "../config/env.js";
+import redis from "../config/redis.js";
 
 /**
  * @desc    Create a new exhibition
@@ -271,6 +272,16 @@ export const getExhibitions = asyncHandler(async (req, res) => {
 export const getExhibitionById = asyncHandler(async (req, res) => {
     const { id } = req.params;
 
+    // Try to get from Redis cache
+    try {
+        const cached = await redis.get(`exhibition:${id}`);
+        if (cached) {
+            return res.status(CONSTANTS.HTTP_STATUS.OK).json(JSON.parse(cached));
+        }
+    } catch (error) {
+        console.error("Redis get error:", error);
+    }
+
     // Find exhibition and populate owner
     const exhibition = await Exhibition.findById(id).populate(
         "owner",
@@ -341,7 +352,7 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
     exhibition.viewCount += 1;
     await exhibition.save();
 
-    return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+    const responseData = {
         success: true,
         data: {
             exhibition: {
@@ -372,7 +383,16 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
                 updatedAt: exhibition.updatedAt,
             },
         },
-    });
+    };
+
+    // Cache the response for 166.67 minutes (10000 seconds)
+    try {
+        await redis.setEx(`exhibition:${id}`, 10000, JSON.stringify(responseData));
+    } catch (error) {
+        console.error("Redis set error:", error);
+    }
+
+    return res.status(CONSTANTS.HTTP_STATUS.OK).json(responseData);
 });
 
 /**
@@ -505,6 +525,13 @@ export const updateExhibition = asyncHandler(async (req, res) => {
 
     await exhibition.save();
 
+    // Delete cache
+    try {
+        await redis.del(`exhibition:${id}`);
+    } catch (error) {
+        console.error("Redis delete error:", error);
+    }
+
     // Populate owner information
     await exhibition.populate(
         "owner",
@@ -610,6 +637,13 @@ export const deleteExhibitionImage = asyncHandler(async (req, res) => {
 
     await exhibition.save();
 
+    // Delete cache
+    try {
+        await redis.del(`exhibition:${id}`);
+    } catch (error) {
+        console.error("Redis delete error:", error);
+    }
+
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Image deleted successfully",
@@ -682,6 +716,13 @@ export const deleteExhibition = asyncHandler(async (req, res) => {
 
     // Delete exhibition from database
     await exhibition.deleteOne();
+
+    // Delete cache
+    try {
+        await redis.del(`exhibition:${id}`);
+    } catch (error) {
+        console.error("Redis delete error:", error);
+    }
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
@@ -1248,6 +1289,13 @@ export const approveExhibition = asyncHandler(async (req, res) => {
     exhibition.status = CONSTANTS.EXHIBITION_STATUS.APPROVED;
     await exhibition.save();
 
+    // Delete cache
+    try {
+        await redis.del(`exhibition:${id}`);
+    } catch (error) {
+        console.error("Redis delete error:", error);
+    }
+
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Exhibition approved successfully",
@@ -1322,6 +1370,13 @@ export const rejectExhibition = asyncHandler(async (req, res) => {
     // Reject exhibition
     exhibition.status = CONSTANTS.EXHIBITION_STATUS.REJECTED;
     await exhibition.save();
+
+    // Delete cache
+    try {
+        await redis.del(`exhibition:${id}`);
+    } catch (error) {
+        console.error("Redis delete error:", error);
+    }
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
@@ -1712,6 +1767,13 @@ export const addExhibitionImages = asyncHandler(async (req, res) => {
     // Add images to exhibition
     exhibition.images = [...(exhibition.images || []), ...imagePaths];
     await exhibition.save();
+
+    // Delete cache
+    try {
+        await redis.del(`exhibition:${exhibitionId}`);
+    } catch (error) {
+        console.error("Redis delete error:", error);
+    }
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,

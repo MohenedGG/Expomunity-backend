@@ -52,7 +52,7 @@ router.post(
  */
 router.post(
     "/check-username",
-    reqLimits({ max: 20 }),
+    reqLimits({ max: 100 }),
     checkUsernameAvailability,
 );
 /**
@@ -69,7 +69,7 @@ router.post("/login", reqLimits({ max: 18 }), validateLogin, login);
  */
 router.post(
     "/email-confirm",
-    reqLimits({ max: 10 }),
+    reqLimits({ max: 20 }),
     validateEmailConfirm,
     confirmEmail,
 );
@@ -81,7 +81,7 @@ router.post(
  */
 router.post(
     "/resend-confirmation",
-    reqLimits({ max: 5 }),
+    reqLimits({ max: 50 }),
     resendConfirmationCode,
 );
 
@@ -92,7 +92,7 @@ router.post(
  */
 router.post(
     "/forgot-password",
-    reqLimits({ max: 10 }),
+    reqLimits({ max: 20 }),
     validateForgotPassword,
     forgotPassword,
 );
@@ -104,7 +104,7 @@ router.post(
  */
 router.post(
     "/verify-reset-code",
-    reqLimits({ max: 20 }),
+    reqLimits({ max: 30 }),
     validateVerifyResetCode,
     verifyResetCode,
 );
@@ -116,7 +116,7 @@ router.post(
  */
 router.put(
     "/reset-password",
-    reqLimits({ max: 10 }),
+    reqLimits({ max: 20 }),
     validateResetPassword,
     resetPassword,
 );
@@ -128,7 +128,7 @@ router.put(
  */
 router.put(
     "/change-password",
-    reqLimits({ max: 10 }),
+    reqLimits({ max: 25 }),
     protect,
     validateChangePassword,
     changePassword,
@@ -139,14 +139,14 @@ router.put(
  * @desc    Refresh access token using refresh token
  * @access  Public
  */
-router.post("/refresh-token", reqLimits({ max: 3 }), refreshAccessToken);
+router.post("/refresh-token", reqLimits({ max: 15 }), refreshAccessToken);
 
 /**
  * @route   /api/auth/has-token-expired
  * @desc    Check if token is expired
  * @access  Public
  */
-router.get("/has-token-expired", reqLimits({ max: 200 }), hasTokenExpired);
+router.get("/has-token-expired", reqLimits({ max: 300 }), hasTokenExpired);
 
 /**
  * @route   /api/auth/me
@@ -165,7 +165,7 @@ router
  */
 router.patch(
     "/me/picture",
-    reqLimits({ max: 10 }),
+    reqLimits({ max: 15 }),
     protect,
     uploadMiddleware,
     updateProfilePicture,

@@ -238,15 +238,15 @@ export const saveFiles = async (files, folder) => {
  * @returns {Promise<boolean>} - True if deleted successfully
  */
 export const deleteFile = async (filePath) => {
-    if (!filePath || filePath.startsWith("/assets/")) {
-        // Don't delete default images
+    if (!filePath) {
         return false;
     }
 
     try {
-        const fullPath = path.join(__dirname, "../../", filePath);
+        const fullPath = path.join(__dirname, "../../public", filePath);
         if (fs.existsSync(fullPath)) {
             await fs.promises.unlink(fullPath);
+            console.log(`✓ Deleted file: ${fullPath}`);
             return true;
         }
     } catch (error) {
@@ -266,15 +266,37 @@ export const deleteFiles = async (filePaths) => {
         return 0;
     }
 
-    let deletedCount = 0;
-    for (const filePath of filePaths) {
-        const deleted = await deleteFile(filePath);
-        if (deleted) {
-            deletedCount++;
-        }
+    // Delete files in parallel for better performance
+    const deletePromises = filePaths.map((filePath) => deleteFile(filePath));
+    const results = await Promise.all(deletePromises);
+
+    // Count successful deletions
+    const deletedCount = results.filter((result) => result === true).length;
+    return deletedCount;
+};
+
+/**
+ * Delete directory and all its contents recursively
+ * @param {string} dirPath - Relative directory path
+ * @returns {Promise<boolean>} - True if deleted successfully
+ */
+export const deleteDirectory = async (dirPath) => {
+    if (!dirPath) {
+        return false;
     }
 
-    return deletedCount;
+    try {
+        const fullPath = path.join(__dirname, "../../public", dirPath);
+        if (fs.existsSync(fullPath)) {
+            await fs.promises.rm(fullPath, { recursive: true, force: true });
+            console.log(`✓ Deleted directory: ${fullPath}`);
+            return true;
+        }
+    } catch (error) {
+        console.error("Error deleting directory:", error);
+    }
+
+    return false;
 };
 
 export default {
@@ -282,6 +304,7 @@ export default {
     saveFiles,
     deleteFile,
     deleteFiles,
+    deleteDirectory,
     saveExhibitionCover,
     saveExhibitionImages,
     saveProjectCover,

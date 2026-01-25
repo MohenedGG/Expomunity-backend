@@ -17,6 +17,7 @@ import {
 import { verifyToken } from "../utils/jwt.js";
 import * as CONSTANTS from "../utils/constants.js";
 import { error } from "console";
+import redis from "../config/redis.js";
 
 /**
  * @desc    Register a new user
@@ -484,6 +485,35 @@ export const login = asyncHandler(async (req, res) => {
     const accessToken = generateAccessToken(userData, ip, userAgent);
     const refreshToken = generateRefreshToken(userData, ip, userAgent);
 
+    // Cache user data in Redis (100 minutes) - same format as getMe
+    try {
+        await redis.setEx(
+            `user:${user._id}`,
+            6000,
+            JSON.stringify({
+                success: true,
+                data: {
+                    user: {
+                        id: user._id,
+                        firstName: user.firstName,
+                        lastName: user.lastName,
+                        userName: user.userName,
+                        email: user.email,
+                        phoneNumber: user.phoneNumber,
+                        role: user.role,
+                        emailConfirmed: user.emailConfirmed,
+                        isActive: user.isActive,
+                        profilePicture: user.profilePicture,
+                        createdAt: user.createdAt,
+                        updatedAt: user.updatedAt,
+                    },
+                },
+            })
+        );
+    } catch (error) {
+        console.error("Redis cache error in login:", error);
+    }
+
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Login successful",
@@ -828,6 +858,16 @@ export const getMe = asyncHandler(async (req, res) => {
     // Get user ID from authenticated request
     const userId = req.user?.userId || req.user?._id;
 
+    // Try to get from Redis cache
+    try {
+        const cached = await redis.get(`user:${userId}`);
+        if (cached) {
+            return res.status(CONSTANTS.HTTP_STATUS.OK).json(JSON.parse(cached));
+        }
+    } catch (error) {
+        console.error("Redis get error:", error);
+    }
+
     // Find user by ID
     const user = await User.findById(userId).select(
         "-password -confirmCode -resetCode -resetToken",
@@ -841,7 +881,7 @@ export const getMe = asyncHandler(async (req, res) => {
         });
     }
 
-    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+    const responseData = {
         success: true,
         data: {
             user: {
@@ -859,7 +899,16 @@ export const getMe = asyncHandler(async (req, res) => {
                 updatedAt: user.updatedAt,
             },
         },
-    });
+    };
+
+    // Cache the response for 100 minutes (6000 seconds)
+    try {
+        await redis.setEx(`user:${userId}`, 6000, JSON.stringify(responseData));
+    } catch (error) {
+        console.error("Redis set error:", error);
+    }
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json(responseData);
 });
 
 /**
@@ -949,6 +998,13 @@ export const updateProfile = asyncHandler(async (req, res) => {
 
     await user.save();
 
+    // Delete cache
+    try {
+        await redis.del(`user:${userId}`);
+    } catch (error) {
+        console.error("Redis delete error:", error);
+    }
+
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Profile updated successfully",
@@ -1031,6 +1087,13 @@ export const updateProfilePicture = asyncHandler(async (req, res) => {
     // Update profile picture path
     user.profilePicture = newProfilePicture;
     await user.save();
+
+    // Delete cache
+    try {
+        await redis.del(`user:${userId}`);
+    } catch (error) {
+        console.error("Redis delete error:", error);
+    }
 
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,

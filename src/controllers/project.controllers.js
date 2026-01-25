@@ -5,6 +5,7 @@ import * as CONSTANTS from "../utils/constants.js";
 import asyncHandler from "express-async-handler";
 import { saveProjectCover, saveProjectImages } from "../utils/fileUpload.js";
 import { generateQRCode } from "../utils/qr.js";
+import redis from "../config/redis.js";
 
 /**
  * @desc    Create new project in exhibition
@@ -219,6 +220,16 @@ export const getProjectById = asyncHandler(async (req, res) => {
     const { projectId } = req.params;
     const userId = req.user?._id;
 
+    // Try to get from Redis cache
+    try {
+        const cached = await redis.get(`project:${projectId}`);
+        if (cached) {
+            return res.status(CONSTANTS.HTTP_STATUS.OK).json(JSON.parse(cached));
+        }
+    } catch (error) {
+        console.error("Redis get error:", error);
+    }
+
     const project = await Project.findById(projectId)
         .populate("owner", "userName email")
         .populate("teamMembers", "userName email")
@@ -260,10 +271,19 @@ export const getProjectById = asyncHandler(async (req, res) => {
         await project.save();
     }
 
-    return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+    const responseData = {
         success: true,
         data: project,
-    });
+    };
+
+    // Cache the response for 10 minutes (600 seconds)
+    try {
+        await redis.setEx(`project:${projectId}`, 10000, JSON.stringify(responseData));
+    } catch (error) {
+        console.error("Redis set error:", error);
+    }
+
+    return res.status(CONSTANTS.HTTP_STATUS.OK).json(responseData);
 });
 
 /**
@@ -273,6 +293,17 @@ export const getProjectById = asyncHandler(async (req, res) => {
  */
 export const getProjectQRCode = asyncHandler(async (req, res) => {
     const { exhibitionId, projectId } = req.params;
+
+    // Try to get from Redis cache
+    const cacheKey = `qr:${exhibitionId}:${projectId}`;
+    try {
+        const cached = await redis.get(cacheKey);
+        if (cached) {
+            return res.status(CONSTANTS.HTTP_STATUS.OK).json(JSON.parse(cached));
+        }
+    } catch (error) {
+        console.error("Redis get error:", error);
+    }
 
     // Check if project exists
     const project = await Project.findById(projectId);
@@ -287,10 +318,19 @@ export const getProjectQRCode = asyncHandler(async (req, res) => {
     // Generate and return QR code
     const qr = await generateQRCode(exhibitionId, projectId);
 
-    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+    const responseData = {
         success: true,
         data: qr,
-    });
+    };
+
+    // Cache the response for 166.67 minutes (10000 seconds)
+    try {
+        await redis.setEx(cacheKey, 10000, JSON.stringify(responseData));
+    } catch (error) {
+        console.error("Redis set error:", error);
+    }
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json(responseData);
 });
 
 /**
@@ -370,6 +410,13 @@ export const updateProject = asyncHandler(async (req, res) => {
     await project.populate("owner", "userName email");
     await project.populate("teamMembers", "userName email");
 
+    // Delete cache
+    try {
+        await redis.del(`project:${projectId}`);
+    } catch (error) {
+        console.error("Redis delete error:", error);
+    }
+
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Project updated successfully",
@@ -408,6 +455,14 @@ export const deleteProject = asyncHandler(async (req, res) => {
 
     // Delete project
     await project.deleteOne();
+
+    // Delete cache
+    try {
+        await redis.del(`project:${projectId}`);
+        await redis.del(`qr:${project.exhibition}:${projectId}`);
+    } catch (error) {
+        console.error("Redis delete error:", error);
+    }
 
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
@@ -469,6 +524,14 @@ export const approveProject = asyncHandler(async (req, res) => {
     await project.save();
 
     await project.populate("owner", "userName email");
+
+    // Delete cache
+    try {
+        await redis.del(`project:${projectId}`);
+        await redis.del(`qr:${project.exhibition}:${projectId}`);
+    } catch (error) {
+        console.error("Redis delete error:", error);
+    }
 
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
@@ -540,6 +603,14 @@ export const rejectProject = asyncHandler(async (req, res) => {
     await project.save();
 
     await project.populate("owner", "userName email");
+
+    // Delete cache
+    try {
+        await redis.del(`project:${projectId}`);
+        await redis.del(`qr:${project.exhibition}:${projectId}`);
+    } catch (error) {
+        console.error("Redis delete error:", error);
+    }
 
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
@@ -683,6 +754,14 @@ export const addTeamMember = asyncHandler(async (req, res) => {
 
     await project.populate("teamMembers", "userName email");
 
+    // Delete cache
+    try {
+        await redis.del(`project:${projectId}`);
+        await redis.del(`qr:${project.exhibition.toString()}:${projectId}`);
+    } catch (error) {
+        console.error("Redis delete error:", error);
+    }
+
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Team member added successfully",
@@ -753,6 +832,14 @@ export const removeTeamMember = asyncHandler(async (req, res) => {
     await project.save();
 
     await project.populate("teamMembers", "userName email");
+
+    // Delete cache
+    try {
+        await redis.del(`project:${projectId}`);
+        await redis.del(`qr:${project.exhibition.toString()}:${projectId}`);
+    } catch (error) {
+        console.error("Redis delete error:", error);
+    }
 
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
@@ -839,6 +926,14 @@ export const addProjectImages = asyncHandler(async (req, res) => {
     // Add images to project
     project.images = [...(project.images || []), ...imagePaths];
     await project.save();
+
+    // Delete cache
+    try {
+        await redis.del(`project:${projectId}`);
+        await redis.del(`qr:${exhibitionId}:${projectId}`);
+    } catch (error) {
+        console.error("Redis delete error:", error);
+    }
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
