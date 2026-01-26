@@ -488,7 +488,7 @@ export const updateProject = asyncHandler(async (req, res) => {
         console.error("Redis delete error:", error);
     }
 
-    data = {
+    const data = {
         id: project._id,
         ...project.toObject(),
     };
@@ -502,10 +502,7 @@ export const updateProject = asyncHandler(async (req, res) => {
         success: true,
         message: "Project updated successfully",
         messageAr: "تم تحديث المشروع بنجاح",
-        data: {
-            id: project._id,
-            ...project.toObject(),
-        },
+        data: data,
     });
 });
 
