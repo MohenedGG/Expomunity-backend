@@ -74,6 +74,12 @@ export const createProject = asyncHandler(async (req, res) => {
     if (typeof tags === "string") {
         try {
             parsedTags = JSON.parse(tags);
+            // Trim each tag to remove extra whitespace
+            if (Array.isArray(parsedTags)) {
+                parsedTags = parsedTags.map((tag) =>
+                    typeof tag === "string" ? tag.trim() : tag,
+                );
+            }
         } catch (error) {
             return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                 success: false,
@@ -396,9 +402,15 @@ export const updateProject = asyncHandler(async (req, res) => {
     let parsedTags = tags;
     let parsedExternalLinks = externalLinks;
 
-    if (typeof tags === "string") {
+    if (tags !== undefined && typeof tags === "string") {
         try {
             parsedTags = JSON.parse(tags);
+            // Trim each tag to remove extra whitespace
+            if (Array.isArray(parsedTags)) {
+                parsedTags = parsedTags.map((tag) =>
+                    typeof tag === "string" ? tag.trim() : tag,
+                );
+            }
         } catch (error) {
             return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                 success: false,
@@ -408,7 +420,7 @@ export const updateProject = asyncHandler(async (req, res) => {
         }
     }
 
-    if (typeof externalLinks === "string") {
+    if (externalLinks !== undefined && typeof externalLinks === "string") {
         try {
             parsedExternalLinks = JSON.parse(externalLinks);
         } catch (error) {
@@ -424,8 +436,9 @@ export const updateProject = asyncHandler(async (req, res) => {
     if (title) project.title = title;
     if (description) project.description = description;
     if (category) project.category = category;
-    if (parsedTags) project.tags = parsedTags;
-    if (parsedExternalLinks) project.externalLinks = parsedExternalLinks;
+    if (tags !== undefined) project.tags = parsedTags;
+    if (externalLinks !== undefined)
+        project.externalLinks = parsedExternalLinks;
 
     // Handle uploaded images
     if (req.files) {
