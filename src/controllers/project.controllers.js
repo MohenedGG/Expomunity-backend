@@ -3,7 +3,7 @@ import Exhibition from "../models/Exhibition.js";
 import User from "../models/User.js";
 import * as CONSTANTS from "../utils/constants.js";
 import asyncHandler from "express-async-handler";
-import { saveProjectCover, saveProjectImages } from "../utils/fileUpload.js";
+import { saveProjectCover, saveProjectImages, deleteFile } from "../utils/fileUpload.js";
 import { generateQRCode } from "../utils/qr.js";
 import redis from "../config/redis.js";
 
@@ -905,6 +905,88 @@ export const removeTeamMember = asyncHandler(async (req, res) => {
         data: {
             id: project._id,
             ...project.toObject(),
+        },
+    });
+});
+
+/**
+ * @desc    Delete image from project
+ * @route   DELETE /api/exhibitions/:exhibitionId/projects/:projectId/images/:imagePath
+ * @access  Private (Owner only)
+ */
+export const deleteProjectImage = asyncHandler(async (req, res) => {
+    const { projectId, exhibitionId } = req.params;
+    const { imagePath } = req.body;
+    const userId = req.user?._id;
+
+    if (!imagePath) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Image path is required",
+            messageAr: "مسار الصورة مطلوب",
+        });
+    }
+
+    // Find project
+    const project = await Project.findById(projectId);
+
+    if (!project) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Project not found",
+            messageAr: "المشروع غير موجود",
+        });
+    }
+
+    // Check if project belongs to exhibition
+    if (project.exhibition.toString() !== exhibitionId) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Project does not belong to this exhibition",
+            messageAr: "المشروع لا ينتمي إلى هذا المعرض",
+        });
+    }
+
+    // Check permissions (Owner only)
+    if (!project.isOwner(userId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "Only project owner can delete images",
+            messageAr: "فقط مالك المشروع يمكنه حذف الصور",
+        });
+    }
+
+    // Check if image exists in project
+    if (!project.images.includes(imagePath)) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Image not found in project",
+            messageAr: "الصورة غير موجودة في المشروع",
+        });
+    }
+
+    // Remove image from array
+    project.images = project.images.filter((img) => img !== imagePath);
+    await project.save();
+
+    // Delete physical file from disk
+    await deleteFile(imagePath);
+
+    // Delete cache
+    try {
+        await redis.del(`project:${projectId}`);
+        await redis.del(`qr:${exhibitionId}:${projectId}`);
+    } catch (error) {
+        console.error("Redis delete error:", error);
+    }
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: "Image deleted successfully",
+        messageAr: "تم حذف الصورة بنجاح",
+        data: {
+            images: project.images,
+            totalImages: project.images.length,
         },
     });
 });

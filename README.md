@@ -1969,7 +1969,48 @@ Form Data:
 
 ---
 
-#### 13. Get Project QR Code
+#### 13. Delete Image from Project
+
+```http
+DELETE /api/exhibitions/:exhibitionId/projects/:projectId/images
+Authorization: Bearer <access_token>
+Content-Type: application/json
+
+{
+    "imagePath": "/assets/images/projects/507f11/507f20/images/img-1737393600000-abc123.jpg"
+}
+```
+
+**Access:** Project Owner only
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Image deleted successfully",
+    "messageAr": "تم حذف الصورة بنجاح",
+    "data": {
+        "images": [
+            "/assets/images/projects/507f11/507f20/images/img-1737393600001-def456.jpg",
+            "/assets/images/projects/507f11/507f20/images/img-1737393600002-ghi789.jpg"
+        ],
+        "totalImages": 2
+    }
+}
+```
+
+**Notes:**
+
+- Only project owner can delete images
+- Deletes both database record and physical file from server
+- Image path must match exactly
+- Returns error if image not found in project
+- Automatically clears cache after deletion
+
+---
+
+#### 14. Get Project QR Code
 
 ```http
 GET /api/exhibitions/:exhibitionId/projects/:projectId/qrcode
@@ -2587,10 +2628,10 @@ FormData:
 
 - **Auth:** 14 endpoints (Added: Check Username Availability, Resend Confirmation Code)
 - **Exhibitions:** 18 endpoints (Added: Add Images to Exhibition)
-- **Projects:** 12 endpoints (Added: Get Pending Projects, Add Images to Project)
+- **Projects:** 13 endpoints (Added: Get Pending Projects, Add Images to Project, Delete Image from Project)
 - **Votes:** 3 endpoints
 - **Statistics:** 3 endpoints
-- **Total:** 50 endpoints
+- **Total:** 51 endpoints
 
 ---
 
@@ -2796,6 +2837,12 @@ Content-Type: application/json
     - Upload multiple images to a project (max 10 total)
     - Owner or Team Member access only
     - Supports batch upload
+
+- **Delete Image from Project** (`DELETE /api/exhibitions/:exhibitionId/projects/:projectId/images`)
+    - Delete specific image from project by image path
+    - Owner only access
+    - Deletes both database record and physical file
+    - Automatically clears cache
 
 #### 4. Bug Fixes & Improvements
 
