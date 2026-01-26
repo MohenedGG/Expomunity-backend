@@ -276,7 +276,9 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
     try {
         const cached = await redis.get(`exhibition:${id}`);
         if (cached) {
-            return res.status(CONSTANTS.HTTP_STATUS.OK).json(JSON.parse(cached));
+            return res
+                .status(CONSTANTS.HTTP_STATUS.OK)
+                .json(JSON.parse(cached));
         }
     } catch (error) {
         console.error("Redis get error:", error);
@@ -387,7 +389,11 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
 
     // Cache the response for 166.67 minutes (10000 seconds)
     try {
-        await redis.setEx(`exhibition:${id}`, 10000, JSON.stringify(responseData));
+        await redis.setEx(
+            `exhibition:${id}`,
+            10000,
+            JSON.stringify(responseData),
+        );
     } catch (error) {
         console.error("Redis set error:", error);
     }
@@ -525,11 +531,21 @@ export const updateExhibition = asyncHandler(async (req, res) => {
 
     await exhibition.save();
 
-    // Delete cache
+    // Update cache
     try {
         await redis.del(`exhibition:${id}`);
     } catch (error) {
         console.error("Redis delete error:", error);
+    }
+
+    try {
+        const data = {
+            id: exhibition._id,
+            ...exhibition.toObject(),
+        };
+        await redis.setEx(`exhibition:${id}`, 10000, JSON.stringify(data));
+    } catch (error) {
+        console.error("Redis set error:", error);
     }
 
     // Populate owner information

@@ -195,8 +195,8 @@ export const getProjects = asyncHandler(async (req, res) => {
 
     // Execute query
     const projects = await Project.find(query)
-        .populate("owner", "userName email")
-        .populate("teamMembers", "userName email")
+        .populate("owner", "userName email firstName lastName")
+        .populate("teamMembers", "userName email firstName lastName")
         .sort(sortOptions)
         .limit(parseInt(limit))
         .skip(skip)
@@ -239,8 +239,8 @@ export const getProjectById = asyncHandler(async (req, res) => {
     }
 
     const project = await Project.findById(projectId)
-        .populate("owner", "userName email")
-        .populate("teamMembers", "userName email")
+        .populate("owner", "userName email firstName lastName")
+        .populate("teamMembers", "userName email firstName lastName")
         .populate("exhibition", "name status");
 
     if (!project) {
@@ -287,7 +287,7 @@ export const getProjectById = asyncHandler(async (req, res) => {
         },
     };
 
-    // Cache the response for 10 minutes (600 seconds)
+    // Cache the response for 166.67 minutes (10000 seconds)
     try {
         await redis.setEx(
             `project:${projectId}`,
@@ -424,14 +424,24 @@ export const updateProject = asyncHandler(async (req, res) => {
     }
 
     await project.save();
-    await project.populate("owner", "userName email");
-    await project.populate("teamMembers", "userName email");
+    await project.populate("owner", "userName email firstName lastName");
+    await project.populate("teamMembers", "userName email firstName lastName");
 
-    // Delete cache
+    // Update cache
     try {
         await redis.del(`project:${projectId}`);
     } catch (error) {
         console.error("Redis delete error:", error);
+    }
+
+    data = {
+        id: project._id,
+        ...project.toObject(),
+    };
+    try {
+        await redis.setEx(`project:${projectId}`, 10000, JSON.stringify(data));
+    } catch (error) {
+        console.error("Redis set error:", error);
     }
 
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
