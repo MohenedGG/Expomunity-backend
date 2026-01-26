@@ -90,17 +90,13 @@ router.post(
 
 /**
  * @route   /api/exhibitions/:exhibitionId/projects/:projectId/team
- * @desc    Add team member
+ * @desc    Add team member | Remove team member
  * @access  Private (Owner only)
  */
-router.post("/:projectId/team", protect, reqLimits({ max: 75 }), addTeamMember);
-
-/**
- * @route   /api/exhibitions/:exhibitionId/projects/:projectId/team/:username
- * @desc    Remove team member
- * @access  Private (Owner only)
- */
-router.delete("/:projectId/team/:username", protect, reqLimits({ max: 50 }), removeTeamMember);
+router
+    .route("/:projectId/team")
+    .post(protect, reqLimits({ max: 75 }), addTeamMember)
+    .delete(protect, reqLimits({ max: 50 }), removeTeamMember);
 
 /**
  * Vote routes for projects

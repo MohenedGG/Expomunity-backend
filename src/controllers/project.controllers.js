@@ -14,7 +14,8 @@ import redis from "../config/redis.js";
  */
 export const createProject = asyncHandler(async (req, res) => {
     const { exhibitionId } = req.params;
-    const { title, description, category, tags, externalLinks } = req.body;
+    const { title, description, category, tags, externalLinks, teamMembers } =
+        req.body;
     const userId = req.user._id;
 
     // Check if exhibition exists
@@ -68,6 +69,7 @@ export const createProject = asyncHandler(async (req, res) => {
     // Parse JSON strings if needed
     let parsedTags = tags || [];
     let parsedExternalLinks = externalLinks || [];
+    let parsedTeamMembers = teamMembers || [];
 
     if (typeof tags === "string") {
         try {
@@ -93,6 +95,18 @@ export const createProject = asyncHandler(async (req, res) => {
         }
     }
 
+    if (typeof teamMembers === "string") {
+        try {
+            parsedTeamMembers = JSON.parse(teamMembers);
+        } catch (error) {
+            return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                success: false,
+                message: "Invalid TeamMembers format",
+                messageAr: "تنسيق أعضاء الفريق غير صحيح",
+            });
+        }
+    }
+
     // Create project document
     const project = await Project.create({
         title,
@@ -102,6 +116,7 @@ export const createProject = asyncHandler(async (req, res) => {
         category,
         tags: parsedTags,
         externalLinks: parsedExternalLinks,
+        teamMembers: parsedTeamMembers,
     });
 
     // Save uploaded images to project-specific folder
@@ -196,7 +211,6 @@ export const getProjects = asyncHandler(async (req, res) => {
     // Execute query
     const projects = await Project.find(query)
         .populate("owner", "userName email firstName lastName")
-        .populate("teamMembers", "userName email firstName lastName")
         .sort(sortOptions)
         .limit(parseInt(limit))
         .skip(skip)
@@ -254,7 +268,6 @@ export const getProjectById = asyncHandler(async (req, res) => {
     // Check access permissions
     const isApproved = project.status === CONSTANTS.PROJECT_STATUS.APPROVED;
     const isOwner = userId && project.isOwner(userId);
-    const isTeamMember = userId && project.isTeamMember(userId);
 
     // Get exhibition to check if user is admin
     const exhibition = await Exhibition.findById(project.exhibition);
@@ -263,9 +276,9 @@ export const getProjectById = asyncHandler(async (req, res) => {
 
     // Allow access if:
     // 1. Project is approved, OR
-    // 2. User is owner/team member, OR
+    // 2. User is owner, OR
     // 3. User is exhibition admin
-    if (!isApproved && !isOwner && !isTeamMember && !isExhibitionAdmin) {
+    if (!isApproved && !isOwner && !isExhibitionAdmin) {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message: "You do not have permission to view this project",
@@ -370,7 +383,7 @@ export const updateProject = asyncHandler(async (req, res) => {
         });
     }
 
-    // Check if user can edit (owner or team member)
+    // Check if user can edit (owner only)
     if (!project.canEdit(userId)) {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
@@ -379,12 +392,40 @@ export const updateProject = asyncHandler(async (req, res) => {
         });
     }
 
+    // Parse JSON strings if needed
+    let parsedTags = tags;
+    let parsedExternalLinks = externalLinks;
+
+    if (typeof tags === "string") {
+        try {
+            parsedTags = JSON.parse(tags);
+        } catch (error) {
+            return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                success: false,
+                message: "Invalid Tags format",
+                messageAr: "تنسيق الوسوم غير صحيح",
+            });
+        }
+    }
+
+    if (typeof externalLinks === "string") {
+        try {
+            parsedExternalLinks = JSON.parse(externalLinks);
+        } catch (error) {
+            return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                success: false,
+                message: "Invalid ExternalLinks format",
+                messageAr: "تنسيق الروابط الخارجية غير صحيح",
+            });
+        }
+    }
+
     // Update allowed fields
     if (title) project.title = title;
     if (description) project.description = description;
     if (category) project.category = category;
-    if (tags) project.tags = tags;
-    if (externalLinks) project.externalLinks = externalLinks;
+    if (parsedTags) project.tags = parsedTags;
+    if (parsedExternalLinks) project.externalLinks = parsedExternalLinks;
 
     // Handle uploaded images
     if (req.files) {
@@ -671,7 +712,7 @@ export const getMyProjects = asyncHandler(async (req, res) => {
 
     // Build query
     const query = {
-        $or: [{ owner: userId }, { teamMembers: userId }],
+        $or: [{ owner: userId }],
     };
 
     // Filter by status if provided
@@ -684,8 +725,7 @@ export const getMyProjects = asyncHandler(async (req, res) => {
 
     // Execute query
     const projects = await Project.find(query)
-        .populate("owner", "userName email")
-        .populate("teamMembers", "userName email")
+        .populate("owner", "userName email firstName lastName")
         .populate("exhibition", "name status")
         .sort({ createdAt: -1 })
         .limit(parseInt(limit))
@@ -714,14 +754,14 @@ export const getMyProjects = asyncHandler(async (req, res) => {
  */
 export const addTeamMember = asyncHandler(async (req, res) => {
     const { projectId } = req.params;
-    const { username } = req.body;
+    const { name } = req.body;
     const userId = req.user._id;
 
-    if (!username) {
+    if (!name) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
-            message: "Username is required",
-            messageAr: "اسم المستخدم مطلوب",
+            message: "Name is required",
+            messageAr: "الاسم مطلوب",
         });
     }
 
@@ -744,32 +784,12 @@ export const addTeamMember = asyncHandler(async (req, res) => {
         });
     }
 
-    // Find user by username
-    const userToAdd = await User.findOne({ userName: username });
-
-    if (!userToAdd) {
-        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
-            success: false,
-            message: "User not found",
-            messageAr: "المستخدم غير موجود",
-        });
-    }
-
-    // Check if user is already owner
-    if (project.isOwner(userToAdd._id)) {
+    // Check if name is already a team member
+    if (project.teamMembers.includes(name)) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
-            message: "User is already the project owner",
-            messageAr: "المستخدم هو بالفعل مالك المشروع",
-        });
-    }
-
-    // Check if user is already a team member
-    if (project.isTeamMember(userToAdd._id)) {
-        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
-            success: false,
-            message: "User is already a team member",
-            messageAr: "المستخدم هو بالفعل عضو في الفريق",
+            message: "This name is already in the team",
+            messageAr: "هذا الاسم موجود بالفعل في الفريق",
         });
     }
 
@@ -785,10 +805,8 @@ export const addTeamMember = asyncHandler(async (req, res) => {
     }
 
     // Add team member
-    project.addTeamMember(userToAdd._id);
+    project.teamMembers.push(name);
     await project.save();
-
-    await project.populate("teamMembers", "userName email");
 
     // Delete cache
     try {
@@ -815,15 +833,16 @@ export const addTeamMember = asyncHandler(async (req, res) => {
  * @access  Private (Owner only)
  */
 export const removeTeamMember = asyncHandler(async (req, res) => {
-    const { projectId, username } = req.params;
+    const { projectId } = req.params;
+    const { name } = req.body;
     const userId = req.user._id;
 
-    // Validate username
-    if (!username) {
+    // Validate name
+    if (!name) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
-            message: "Username is required",
-            messageAr: "اسم المستخدم مطلوب",
+            message: "Name is required",
+            messageAr: "الاسم مطلوب",
         });
     }
 
@@ -846,31 +865,20 @@ export const removeTeamMember = asyncHandler(async (req, res) => {
         });
     }
 
-    // Find user by username
-    const userToRemove = await User.findOne({ userName: username });
-
-    if (!userToRemove) {
-        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
-            success: false,
-            message: "User not found",
-            messageAr: "المستخدم غير موجود",
-        });
-    }
-
-    // Check if user is a team member
-    if (!project.isTeamMember(userToRemove._id)) {
+    // Check if name is a team member
+    if (!project.teamMembers.includes(name)) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
-            message: "User is not a team member",
-            messageAr: "المستخدم ليس عضواً في الفريق",
+            message: "This name is not in the team",
+            messageAr: "هذا الاسم ليس في الفريق",
         });
     }
 
     // Remove team member
-    project.removeTeamMember(userToRemove._id);
+    project.teamMembers = project.teamMembers.filter(
+        (member) => member !== name,
+    );
     await project.save();
-
-    await project.populate("teamMembers", "userName email");
 
     // Delete cache
     try {
@@ -920,12 +928,12 @@ export const addProjectImages = asyncHandler(async (req, res) => {
         });
     }
 
-    // Check permissions (Owner or Team member)
+    // Check permissions (Owner only)
     if (!project.canEdit(userId)) {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
-            message: "Only project owner or team members can add images",
-            messageAr: "فقط مالك المشروع أو أعضاء الفريق يمكنهم إضافة الصور",
+            message: "Only project owner can add images",
+            messageAr: "فقط مالك المشروع يمكنه إضافة الصور",
         });
     }
 
@@ -1034,7 +1042,6 @@ export const getPendingProjects = asyncHandler(async (req, res) => {
         status: CONSTANTS.PROJECT_STATUS.PENDING,
     })
         .populate("owner", "firstName lastName userName email profilePicture")
-        .populate("teamMembers", "firstName lastName userName email")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limitNum);
@@ -1061,11 +1068,7 @@ export const getPendingProjects = asyncHandler(async (req, res) => {
                     userName: project.owner.userName,
                     email: project.owner.email,
                 },
-                teamMembers: project.teamMembers.map((member) => ({
-                    id: member._id,
-                    name: `${member.firstName} ${member.lastName}`,
-                    userName: member.userName,
-                })),
+                teamMembers: project.teamMembers,
                 createdAt: project.createdAt,
             })),
             pagination: {

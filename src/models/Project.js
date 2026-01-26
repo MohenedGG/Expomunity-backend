@@ -65,8 +65,8 @@ const projectSchema = new mongoose.Schema(
         },
         teamMembers: [
             {
-                type: mongoose.Schema.Types.ObjectId,
-                ref: "User",
+                type: String,
+                trim: true,
             },
         ],
 
@@ -181,43 +181,12 @@ projectSchema.methods.isOwner = function (userId) {
 };
 
 /**
- * Check if a user is a team member
- * @param {ObjectId} userId - User ID to check
- * @returns {boolean} - True if user is team member
- */
-projectSchema.methods.isTeamMember = function (userId) {
-    return this.teamMembers.some(
-        (member) => member.equals(userId),
-    );
-};
-
-/**
- * Check if user can edit project (owner or team member)
+ * Check if user can edit project (owner only)
  * @param {ObjectId} userId - User ID to check
  * @returns {boolean} - True if user can edit
  */
 projectSchema.methods.canEdit = function (userId) {
-    return this.isOwner(userId) || this.isTeamMember(userId);
-};
-
-/**
- * Add team member
- * @param {ObjectId} userId - User ID to add
- */
-projectSchema.methods.addTeamMember = function (userId) {
-    if (!this.isTeamMember(userId) && !this.isOwner(userId)) {
-        this.teamMembers.push(userId);
-    }
-};
-
-/**
- * Remove team member
- * @param {ObjectId} userId - User ID to remove
- */
-projectSchema.methods.removeTeamMember = function (userId) {
-    this.teamMembers = this.teamMembers.filter(
-        (member) => !member.equals(userId),
-    );
+    return this.isOwner(userId);
 };
 
 /**

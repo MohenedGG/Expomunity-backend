@@ -1483,6 +1483,7 @@ Content-Type: multipart/form-data
   "description": "An intelligent home automation system...",
   "category": "Tech",
   "tags": ["AI", "IoT", "Smart Home"],  // Optional, max 5
+  "teamMembers": ["مهند فؤاد كاظم", "أحمد علي"],  // Optional, array of full names, max 10
   "externalLinks": [                     // Optional, max 10
     {
       "title": "Project Website",
@@ -1527,7 +1528,7 @@ Content-Type: multipart/form-data
             "email": "jane@example.com",
             "phoneNumber": "+1234567890"
         },
-        "teamMembers": [],
+        "teamMembers": ["مهند فؤاد كاظم"],
         "status": "PENDING",
         "category": "Tech",
         "tags": ["AI", "IoT", "Smart Home"],
@@ -1573,7 +1574,7 @@ Content-Type: multipart/form-data
 }
 ```
 
-**Access:** Owner or Team Members
+**Access:** Owner only
 
 **Response (200):**
 
@@ -1630,7 +1631,7 @@ Authorization: Bearer <access_token>
 - `limit` (default: 10)
 - `status` - Filter by status: `PENDING`, `APPROVED`, `REJECTED` (optional)
 
-**Description:** Returns all projects where user is Owner OR Team Member across all exhibitions.
+**Description:** Returns all projects where user is Owner across all exhibitions.
 
 **Response (200):**
 
@@ -1655,13 +1656,7 @@ Authorization: Bearer <access_token>
                 "userName": "janedoe",
                 "email": "jane@example.com"
             },
-            "teamMembers": [
-                {
-                    "_id": "507f1f77bcf86cd799439099",
-                    "userName": "currentuser",
-                    "email": "current@example.com"
-                }
-            ],
+            "teamMembers": ["مهند فؤاد كاظم", "أحمد علي"],
             "status": "APPROVED",
             "category": "Tech",
             "tags": ["AI"],
@@ -1694,7 +1689,7 @@ Authorization: Bearer <access_token>
 Content-Type: application/json
 
 {
-  "userName": "bobsmith"
+  "name": "مهند فؤاد كاظم"
 }
 ```
 
@@ -1702,9 +1697,8 @@ Content-Type: application/json
 
 **Validations:**
 
-- User must exist
-- User cannot be the project owner
-- User is not already a team member
+- Name is required
+- Name is not already in the team
 - Team members limit: max 10
 
 **Response (200):**
@@ -1718,13 +1712,7 @@ Content-Type: application/json
         "id": "507f1f77bcf86cd799439020",
         "_id": "507f1f77bcf86cd799439020",
         "title": "AI-Powered Smart Home",
-        "teamMembers": [
-            {
-                "_id": "507f1f77bcf86cd799439013",
-                "userName": "bobsmith",
-                "email": "bob@example.com"
-            }
-        ]
+        "teamMembers": ["مهند فؤاد كاظم"]
         // ... rest of project data
     }
 }
@@ -1735,8 +1723,13 @@ Content-Type: application/json
 #### 8. Remove Team Member
 
 ```http
-DELETE /api/exhibitions/:exhibitionId/projects/:projectId/team/:userName
+DELETE /api/exhibitions/:exhibitionId/projects/:projectId/team
 Authorization: Bearer <access_token>
+Content-Type: application/json
+
+{
+  "name": "مهند فؤاد كاظم"
+}
 ```
 
 **Access:** Owner only
