@@ -935,6 +935,7 @@ Content-Type: application/json
 **Access:** Owner or Admin
 
 **Validation:**
+
 - Exhibition must be approved (status: APPROVED)
 - User must exist with the provided username
 - User cannot be the exhibition owner
@@ -1345,6 +1346,8 @@ GET /api/exhibitions/:exhibitionId/projects?page=1&limit=10&category=Tech&search
 - `sortBy` - Sort field: `createdAt`, `voteCount`, `viewCount` (default: createdAt)
 - `order` - Sort order: `asc`, `desc` (default: desc)
 
+**Description:** Returns all approved and active projects for the specified exhibition only.
+
 **Response (200):**
 
 ```json
@@ -1352,6 +1355,7 @@ GET /api/exhibitions/:exhibitionId/projects?page=1&limit=10&category=Tech&search
     "success": true,
     "data": [
         {
+            "id": "507f1f77bcf86cd799439020",
             "_id": "507f1f77bcf86cd799439020",
             "title": "AI-Powered Smart Home",
             "description": "An intelligent home automation system using machine learning",
@@ -1416,6 +1420,7 @@ GET /api/exhibitions/:exhibitionId/projects/:projectId
 {
     "success": true,
     "data": {
+        "id": "507f1f77bcf86cd799439020",
         "_id": "507f1f77bcf86cd799439020",
         "title": "AI-Powered Smart Home",
         "description": "An intelligent home automation system using machine learning...",
@@ -1507,6 +1512,7 @@ Content-Type: multipart/form-data
     "message": "Project created successfully - pending approval",
     "messageAr": "تم إنشاء المشروع بنجاح - في انتظار الموافقة",
     "data": {
+        "id": "507f1f77bcf86cd799439020",
         "_id": "507f1f77bcf86cd799439020",
         "title": "AI-Powered Smart Home",
         "description": "An intelligent home automation system...",
@@ -1577,6 +1583,7 @@ Content-Type: multipart/form-data
     "message": "Project updated successfully",
     "messageAr": "تم تحديث المشروع بنجاح",
     "data": {
+        "id": "507f1f77bcf86cd799439020",
         "_id": "507f1f77bcf86cd799439020",
         "title": "Updated Title",
         // ... rest of project data
@@ -1613,7 +1620,7 @@ Authorization: Bearer <access_token>
 #### 6. Get My Projects
 
 ```http
-GET /api/projects/my-projects?page=1&limit=10&status=APPROVED
+GET /api/exhibitions/projects/my-projects?page=1&limit=10&status=APPROVED
 Authorization: Bearer <access_token>
 ```
 
@@ -1632,6 +1639,7 @@ Authorization: Bearer <access_token>
     "success": true,
     "data": [
         {
+            "id": "507f1f77bcf86cd799439020",
             "_id": "507f1f77bcf86cd799439020",
             "title": "AI-Powered Smart Home",
             "description": "An intelligent home automation system...",
@@ -1707,6 +1715,7 @@ Content-Type: application/json
     "message": "Team member added successfully",
     "messageAr": "تمت إضافة عضو الفريق بنجاح",
     "data": {
+        "id": "507f1f77bcf86cd799439020",
         "_id": "507f1f77bcf86cd799439020",
         "title": "AI-Powered Smart Home",
         "teamMembers": [
@@ -1740,6 +1749,7 @@ Authorization: Bearer <access_token>
     "message": "Team member removed successfully",
     "messageAr": "تمت إزالة عضو الفريق بنجاح",
     "data": {
+        "id": "507f1f77bcf86cd799439020",
         "_id": "507f1f77bcf86cd799439020",
         "title": "AI-Powered Smart Home",
         "teamMembers": []
@@ -1774,6 +1784,7 @@ Authorization: Bearer <access_token>
     "message": "Project approved successfully",
     "messageAr": "تمت الموافقة على المشروع بنجاح",
     "data": {
+        "id": "507f1f77bcf86cd799439020",
         "_id": "507f1f77bcf86cd799439020",
         "title": "AI-Powered Smart Home",
         "status": "APPROVED",
@@ -1812,6 +1823,7 @@ Content-Type: application/json
     "message": "Project rejected",
     "messageAr": "تم رفض المشروع",
     "data": {
+        "id": "507f1f77bcf86cd799439020",
         "_id": "507f1f77bcf86cd799439020",
         "title": "AI-Powered Smart Home",
         "status": "REJECTED",

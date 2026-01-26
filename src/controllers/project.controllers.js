@@ -147,7 +147,10 @@ export const createProject = asyncHandler(async (req, res) => {
         success: true,
         message: "Project created successfully - pending approval",
         messageAr: "تم إنشاء المشروع بنجاح - في انتظار الموافقة",
-        data: project,
+        data: {
+            id: project._id,
+            ...project.toObject(),
+        },
     });
 });
 
@@ -157,6 +160,8 @@ export const createProject = asyncHandler(async (req, res) => {
  * @access  Public
  */
 export const getProjects = asyncHandler(async (req, res) => {
+    const { exhibitionId } = req.params;
+
     const {
         page = 1,
         limit = CONSTANTS.PAGINATION.DEFAULT_LIMIT,
@@ -166,8 +171,9 @@ export const getProjects = asyncHandler(async (req, res) => {
         order = "desc",
     } = req.query;
 
-    // Build query - only approved and active projects
+    // Build query - only approved and active projects for this exhibition
     const query = {
+        exhibition: exhibitionId,
         status: CONSTANTS.PROJECT_STATUS.APPROVED,
         isActive: true,
     };
@@ -201,7 +207,7 @@ export const getProjects = asyncHandler(async (req, res) => {
 
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
-        data: projects,
+        data: projects.map((project) => ({ id: project._id, ...project })),
         pagination: {
             current: parseInt(page),
             total: Math.ceil(total / limit),
@@ -224,7 +230,9 @@ export const getProjectById = asyncHandler(async (req, res) => {
     try {
         const cached = await redis.get(`project:${projectId}`);
         if (cached) {
-            return res.status(CONSTANTS.HTTP_STATUS.OK).json(JSON.parse(cached));
+            return res
+                .status(CONSTANTS.HTTP_STATUS.OK)
+                .json(JSON.parse(cached));
         }
     } catch (error) {
         console.error("Redis get error:", error);
@@ -273,12 +281,19 @@ export const getProjectById = asyncHandler(async (req, res) => {
 
     const responseData = {
         success: true,
-        data: project,
+        data: {
+            id: project._id,
+            ...project.toObject(),
+        },
     };
 
     // Cache the response for 10 minutes (600 seconds)
     try {
-        await redis.setEx(`project:${projectId}`, 10000, JSON.stringify(responseData));
+        await redis.setEx(
+            `project:${projectId}`,
+            10000,
+            JSON.stringify(responseData),
+        );
     } catch (error) {
         console.error("Redis set error:", error);
     }
@@ -299,7 +314,9 @@ export const getProjectQRCode = asyncHandler(async (req, res) => {
     try {
         const cached = await redis.get(cacheKey);
         if (cached) {
-            return res.status(CONSTANTS.HTTP_STATUS.OK).json(JSON.parse(cached));
+            return res
+                .status(CONSTANTS.HTTP_STATUS.OK)
+                .json(JSON.parse(cached));
         }
     } catch (error) {
         console.error("Redis get error:", error);
@@ -421,7 +438,10 @@ export const updateProject = asyncHandler(async (req, res) => {
         success: true,
         message: "Project updated successfully",
         messageAr: "تم تحديث المشروع بنجاح",
-        data: project,
+        data: {
+            id: project._id,
+            ...project.toObject(),
+        },
     });
 });
 
@@ -537,7 +557,10 @@ export const approveProject = asyncHandler(async (req, res) => {
         success: true,
         message: "Project approved successfully",
         messageAr: "تمت الموافقة على المشروع بنجاح",
-        data: project,
+        data: {
+            id: project._id,
+            ...project.toObject(),
+        },
     });
 });
 
@@ -616,7 +639,10 @@ export const rejectProject = asyncHandler(async (req, res) => {
         success: true,
         message: "Project rejected",
         messageAr: "تم رفض المشروع",
-        data: project,
+        data: {
+            id: project._id,
+            ...project.toObject(),
+        },
     });
 });
 
@@ -661,7 +687,7 @@ export const getMyProjects = asyncHandler(async (req, res) => {
 
     return res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
-        data: projects,
+        data: projects.map((project) => ({ id: project._id, ...project })),
         pagination: {
             current: parseInt(page),
             total: Math.ceil(total / limit),
@@ -766,7 +792,10 @@ export const addTeamMember = asyncHandler(async (req, res) => {
         success: true,
         message: "Team member added successfully",
         messageAr: "تمت إضافة عضو الفريق بنجاح",
-        data: project,
+        data: {
+            id: project._id,
+            ...project.toObject(),
+        },
     });
 });
 
@@ -845,7 +874,10 @@ export const removeTeamMember = asyncHandler(async (req, res) => {
         success: true,
         message: "Team member removed successfully",
         messageAr: "تمت إزالة عضو الفريق بنجاح",
-        data: project,
+        data: {
+            id: project._id,
+            ...project.toObject(),
+        },
     });
 });
 
