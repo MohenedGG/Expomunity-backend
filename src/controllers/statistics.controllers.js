@@ -135,20 +135,17 @@ export const getProjectStats = asyncHandler(async (req, res) => {
 
     // Check if user has access to view statistics
     const isOwner = project.owner._id.toString() === userId.toString();
-    const isTeamMember = project.teamMembers.some(
-        (member) => member._id.toString() === userId.toString(),
-    );
     const isExhibitionAdmin =
         exhibition.owner.toString() === userId.toString() ||
         exhibition.isAdmin(userId);
 
-    if (!isOwner && !isTeamMember && !isExhibitionAdmin) {
+    if (!isOwner && !isExhibitionAdmin) {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
             message:
-                "Access denied: Only exhibition admins or project team can view statistics",
+                "Access denied: Only exhibition admins or project owner can view statistics",
             messageAr:
-                "تم رفض الوصول: فقط مسؤولو المعرض أو فريق المشروع يمكنهم عرض الإحصائيات",
+                "تم رفض الوصول: فقط مسؤولو المعرض أو مالك المشروع يمكنهم عرض الإحصائيات",
         });
     }
 

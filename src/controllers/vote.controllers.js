@@ -230,9 +230,14 @@ export const getProjectVotes = asyncHandler(async (req, res) => {
     const voteCount = await Vote.getVoteCount(projectId);
 
     // Check if current user has voted (if authenticated)
-    let hasVoted = false;
+    let hasVotedForThisProject = false;
+    let hasVotedInExhibition = false;
     if (userId) {
-        hasVoted = await Vote.hasUserVoted(projectId, userId);
+        hasVotedForThisProject = await Vote.hasUserVoted(projectId, userId);
+        hasVotedInExhibition = await Vote.hasUserVotedInExhibition(
+            exhibitionId,
+            userId,
+        );
     }
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
@@ -240,7 +245,8 @@ export const getProjectVotes = asyncHandler(async (req, res) => {
         data: {
             projectId,
             voteCount,
-            hasVoted,
+            hasVotedForThisProject,
+            hasVotedInExhibition,
         },
     });
 });

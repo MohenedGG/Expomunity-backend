@@ -2082,12 +2082,17 @@ Authorization: Bearer <access_token> (optional for public exhibitions)
     "data": {
         "projectId": "507f1f77bcf86cd799439020",
         "voteCount": 42,
-        "hasVoted": true
+        "hasVotedForThisProject": true,
+        "hasVotedInExhibition": true
     }
 }
 ```
 
-**Note:** `hasVoted` is only returned if user is authenticated.
+**Note:**
+
+- `hasVotedForThisProject`: `true` if user voted for this specific project
+- `hasVotedInExhibition`: `true` if user voted for any project in this exhibition
+- Both fields are only returned if user is authenticated.
 
 ---
 

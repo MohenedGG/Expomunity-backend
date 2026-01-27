@@ -18,7 +18,7 @@ const router = express.Router({ mergeParams: true });
  */
 router
     .route("/")
-    .get(reqLimits({ max: 250 }), getProjectVotes)
+    .get(protect, reqLimits({ max: 250 }), getProjectVotes)
     .post(protect, reqLimits({ max: 50 }), castVote)
     .delete(protect, reqLimits({ max: 50 }), removeVote);
 
