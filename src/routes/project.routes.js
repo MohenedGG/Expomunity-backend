@@ -13,6 +13,10 @@ import {
     deleteProjectImage,
     getPendingProjects,
     getProjectQRCode,
+    getProjectTags,
+    getProjectExternalLinks,
+    getProjectMembers,
+    getProjectArraysData,
 } from "../controllers/project.controllers.js";
 import { protect } from "../middlewares/auth.middleware.js";
 import { reqLimits } from "../middlewares/reqLimites.js";
@@ -129,6 +133,42 @@ router
  * @route   /api/exhibitions/:exhibitionId/projects/:projectId/votes
  */
 router.use("/:projectId/votes", voteRoutes);
+
+/**
+ * @route   /api/exhibitions/:exhibitionId/projects/:projectId/tags
+ * @desc    Get project tags
+ * @access  Public
+ */
+router.get("/:projectId/tags", reqLimits({ max: 100 }), getProjectTags);
+
+/**
+ * @route   /api/exhibitions/:exhibitionId/projects/:projectId/external-links
+ * @desc    Get project external links
+ * @access  Public
+ */
+router.get(
+    "/:projectId/external-links",
+    reqLimits({ max: 100 }),
+    getProjectExternalLinks,
+);
+
+/**
+ * @route   /api/exhibitions/:exhibitionId/projects/:projectId/members
+ * @desc    Get project team members
+ * @access  Public
+ */
+router.get("/:projectId/members", reqLimits({ max: 100 }), getProjectMembers);
+
+/**
+ * @route   /api/exhibitions/:exhibitionId/projects/:projectId/arrays-data
+ * @desc    Get all project arrays data (tags, external links, team members)
+ * @access  Public
+ */
+router.get(
+    "/:projectId/arrays-data",
+    reqLimits({ max: 100 }),
+    getProjectArraysData,
+);
 
 /**
  * @route   /api/exhibitions/:exhibitionId/projects/:projectId/statistics

@@ -1562,19 +1562,56 @@ Content-Type: multipart/form-data
   "title": "Updated Title",
   "description": "Updated description...",
   "category": "Technology",
-  "tags": ["AI", "ML"],
-  "externalLinks": [
-    {
-      "title": "GitHub",
-      "url": "https://github.com/..."
-    }
-  ],
+  
+  "tags": {
+    "add": ["AI", "Machine Learning"],           // Add new tags
+    "edit": [                                      // Edit existing tags
+      { "old": "ML", "new": "Machine Learning" }
+    ],
+    "remove": ["OldTag"]                          // Remove tags
+  },
+  
+  "externalLinks": {
+    "add": [                                      // Add new links
+      {
+        "label": "GitHub Repository",
+        "url": "https://github.com/project"
+      }
+    ],
+    "edit": [                                     // Edit existing links
+      {
+        "old": "https://old-link.com",
+        "new": {
+          "label": "New Label",
+          "url": "https://new-link.com"
+        }
+      }
+    ],
+    "remove": ["https://link-to-remove.com"]    // Remove links by URL
+  },
+  
+  "teamMembers": {
+    "add": ["Ali Hassan", "Sara Mohammed"],     // Add new members
+    "edit": [                                     // Edit existing names
+      { "old": "Ahmed", "new": "Ahmed Al-Ali" }
+    ],
+    "remove": ["Omar Khalid"]                    // Remove members
+  },
+  
   "coverImage": <file>,                 // New cover image
   "images": [<file1>, <file2>]          // Additional images (max total 15)
 }
 ```
 
 **Access:** Owner only
+
+**Important Notes:**
+- All arrays (`add`, `edit`, `remove`) are optional and can be empty
+- Tags: Max 5 tags, each max 50 characters
+- External Links: Max 10 links, label max 50 chars, URL max 500 chars
+- Team Members: Max 10 members
+- Duplicate detection is case-insensitive
+- Operations are executed in order: Remove → Edit → Add
 
 **Response (200):**
 
@@ -1587,8 +1624,16 @@ Content-Type: multipart/form-data
         "id": "507f1f77bcf86cd799439020",
         "_id": "507f1f77bcf86cd799439020",
         "title": "Updated Title",
+        "tags": ["AI", "Machine Learning"],
+        "externalLinks": [
+            {
+                "label": "GitHub Repository",
+                "url": "https://github.com/project"
+            }
+        ],
+        "teamMembers": ["Ali Hassan", "Sara Mohammed"],
         // ... rest of project data
-        "updatedAt": "2026-01-18T11:00:00.000Z"
+        "updatedAt": "2026-01-27T11:00:00.000Z"
     }
 }
 ```
@@ -2053,6 +2098,145 @@ GET /api/exhibitions/:exhibitionId/projects/:projectId/qrcode
 ```jsx
 // React example
 <img src={qrCodeData} alt="Project QR Code" width="200" height="200" />
+
+---
+
+#### 15. Get Project Tags
+
+```http
+GET /api/exhibitions/:exhibitionId/projects/:projectId/tags
+```
+
+**Access:** Public
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "data": {
+        "tags": ["AI", "Machine Learning", "Computer Vision"]
+    }
+}
+```
+
+**Notes:**
+- Cached with project data for better performance
+- Returns empty array if no tags
+- Public endpoint - no authentication required
+- Rate limited to 100 requests per 15 minutes
+
+---
+
+#### 16. Get Project External Links
+
+```http
+GET /api/exhibitions/:exhibitionId/projects/:projectId/external-links
+```
+
+**Access:** Public
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "data": {
+        "externalLinks": [
+            {
+                "label": "GitHub Repository",
+                "url": "https://github.com/username/project"
+            },
+            {
+                "label": "Live Demo",
+                "url": "https://demo.example.com"
+            }
+        ]
+    }
+}
+```
+
+**Notes:**
+- Cached with project data for better performance
+- Returns empty array if no external links
+- Public endpoint - no authentication required
+- Rate limited to 100 requests per 15 minutes
+
+---
+
+#### 17. Get Project Team Members
+
+```http
+GET /api/exhibitions/:exhibitionId/projects/:projectId/members
+```
+
+**Access:** Public
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "data": {
+        "teamMembers": ["Ahmed Ali", "Sara Mohammed", "Khalid Hassan"]
+    }
+}
+```
+
+**Notes:**
+- Cached with project data for better performance
+- Returns empty array if no team members
+- Public endpoint - no authentication required
+- Rate limited to 100 requests per 15 minutes
+
+---
+
+#### 18. Get Project Arrays Data (Combined)
+
+```http
+GET /api/exhibitions/:exhibitionId/projects/:projectId/arrays-data
+```
+
+**Access:** Public
+
+**Description:** Returns all array-type data (tags, external links, and team members) in a single request. This endpoint is more efficient than calling each endpoint separately.
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "data": {
+        "tags": ["AI", "Machine Learning", "Computer Vision"],
+        "externalLinks": [
+            {
+                "label": "GitHub Repository",
+                "url": "https://github.com/username/project"
+            },
+            {
+                "label": "Live Demo",
+                "url": "https://demo.example.com"
+            }
+        ],
+        "teamMembers": ["Ahmed Ali", "Sara Mohammed", "Khalid Hassan"]
+    }
+}
+```
+
+**Notes:**
+- Cached with project data for better performance
+- More efficient than calling each endpoint separately (reduces 3 API calls to 1)
+- Returns empty arrays for missing data
+- Public endpoint - no authentication required
+- Rate limited to 100 requests per 15 minutes
+
+**Example Frontend Usage:**
+
+```jsx
+// Fetch all arrays data at once
+const response = await fetch(`/api/exhibitions/${exhibitionId}/projects/${projectId}/arrays-data`);
+const { data } = await response.json();
+const { tags, externalLinks, teamMembers } = data;
 ```
 
 ---

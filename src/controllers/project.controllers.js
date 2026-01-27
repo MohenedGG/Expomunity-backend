@@ -383,7 +383,8 @@ export const getProjectQRCode = asyncHandler(async (req, res) => {
 export const updateProject = asyncHandler(async (req, res) => {
     const { projectId } = req.params;
     const userId = req.user._id;
-    const { title, description, category, tags, externalLinks } = req.body;
+    const { title, description, category, tags, externalLinks, teamMembers } =
+        req.body;
 
     const project = await Project.findById(projectId);
 
@@ -407,16 +408,11 @@ export const updateProject = asyncHandler(async (req, res) => {
     // Parse JSON strings if needed
     let parsedTags = tags;
     let parsedExternalLinks = externalLinks;
+    let parsedTeamMembers = teamMembers;
 
     if (tags !== undefined && typeof tags === "string") {
         try {
             parsedTags = JSON.parse(tags);
-            // Trim each tag to remove extra whitespace
-            if (Array.isArray(parsedTags)) {
-                parsedTags = parsedTags.map((tag) =>
-                    typeof tag === "string" ? tag.trim() : tag,
-                );
-            }
         } catch (error) {
             return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                 success: false,
@@ -438,13 +434,469 @@ export const updateProject = asyncHandler(async (req, res) => {
         }
     }
 
+    if (teamMembers !== undefined && typeof teamMembers === "string") {
+        try {
+            parsedTeamMembers = JSON.parse(teamMembers);
+        } catch (error) {
+            return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                success: false,
+                message: "Invalid TeamMembers format",
+                messageAr: "تنسيق أعضاء الفريق غير صحيح",
+            });
+        }
+    }
+
     // Update allowed fields
     if (title) project.title = title;
     if (description) project.description = description;
     if (category) project.category = category;
-    if (tags !== undefined) project.tags = parsedTags;
-    if (externalLinks !== undefined)
-        project.externalLinks = parsedExternalLinks;
+
+    // Process tags operations (add, edit, remove)
+    if (
+        parsedTags &&
+        typeof parsedTags === "object" &&
+        !Array.isArray(parsedTags)
+    ) {
+        const { add = [], edit = [], remove = [] } = parsedTags;
+
+        // Validate structure
+        if (
+            !Array.isArray(add) ||
+            !Array.isArray(edit) ||
+            !Array.isArray(remove)
+        ) {
+            return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                success: false,
+                message:
+                    "Invalid tags structure. Expected {add: [], edit: [], remove: []}",
+                messageAr:
+                    "بنية الوسوم غير صحيحة. المتوقع {add: [], edit: [], remove: []}",
+            });
+        }
+
+        // Remove tags
+        if (remove.length > 0) {
+            // Clean and convert tags to be removed to lowercase for comparison
+            const tagsToRemove = remove
+                .filter((tag) => typeof tag === "string" && tag.trim())
+                .map((tag) => tag.trim().toLowerCase());
+
+            // Remove tags from current array
+            project.tags = project.tags.filter(
+                (existingTag) =>
+                    !tagsToRemove.includes(existingTag.toLowerCase()),
+            );
+        }
+
+        // Edit tags
+        if (edit.length > 0) {
+            // Validate edit items structure
+            const isValidEditStructure = edit.every(
+                (item) =>
+                    item &&
+                    typeof item === "object" &&
+                    typeof item.old === "string" &&
+                    typeof item.new === "string" &&
+                    item.old.trim() &&
+                    item.new.trim(),
+            );
+
+            if (!isValidEditStructure) {
+                return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                    success: false,
+                    message:
+                        "Invalid edit structure. Each edit item must have 'old' and 'new' string properties",
+                    messageAr:
+                        "بنية التعديل غير صحيحة. كل عنصر يجب أن يحتوي على خصائص 'old' و 'new'",
+                });
+            }
+
+            // Validate tag length constraints
+            const invalidTags = edit.filter(
+                ({ new: newTag }) =>
+                    newTag.trim().length >
+                    CONSTANTS.PROJECT_FIELD_LIMITS.TAG.MAX,
+            );
+
+            if (invalidTags.length > 0) {
+                return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                    success: false,
+                    message: `Tag cannot exceed ${CONSTANTS.PROJECT_FIELD_LIMITS.TAG.MAX} characters`,
+                    messageAr: `الوسم لا يمكن أن يتجاوز ${CONSTANTS.PROJECT_FIELD_LIMITS.TAG.MAX} حرف`,
+                });
+            }
+
+            // Apply edits
+            edit.forEach(({ old, new: newTag }) => {
+                const oldTrimmed = old.trim().toLowerCase();
+                const newTrimmed = newTag.trim();
+
+                // Find old tag and replace it
+                const index = project.tags.findIndex(
+                    (tag) => tag.toLowerCase() === oldTrimmed,
+                );
+
+                if (index !== -1) {
+                    project.tags[index] = newTrimmed;
+                }
+            });
+        }
+
+        // Add new tags
+        if (add.length > 0) {
+            // Clean and prepare new tags
+            let tagsToAdd = add
+                .filter((tag) => typeof tag === "string" && tag.trim())
+                .map((tag) => tag.trim());
+
+            // Remove duplicates within the new tags array (case-insensitive)
+            const seenTags = new Set();
+            tagsToAdd = tagsToAdd.filter((tag) => {
+                const lowerTag = tag.toLowerCase();
+                if (seenTags.has(lowerTag)) {
+                    return false;
+                }
+                seenTags.add(lowerTag);
+                return true;
+            });
+
+            // Validate tag length constraints
+            const invalidTags = tagsToAdd.filter(
+                (tag) => tag.length > CONSTANTS.PROJECT_FIELD_LIMITS.TAG.MAX,
+            );
+
+            if (invalidTags.length > 0) {
+                return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                    success: false,
+                    message: `Tag cannot exceed ${CONSTANTS.PROJECT_FIELD_LIMITS.TAG.MAX} characters`,
+                    messageAr: `الوسم لا يمكن أن يتجاوز ${CONSTANTS.PROJECT_FIELD_LIMITS.TAG.MAX} حرف`,
+                });
+            }
+
+            // Check for duplicates with existing tags (case-insensitive)
+            const existingTagsLower = project.tags.map((tag) =>
+                tag.toLowerCase(),
+            );
+            const uniqueNewTags = tagsToAdd.filter(
+                (tag) => !existingTagsLower.includes(tag.toLowerCase()),
+            );
+
+            // Check if adding new tags exceeds the limit
+            if (
+                project.tags.length + uniqueNewTags.length >
+                CONSTANTS.PROJECT_LIMITS.MAX_TAGS
+            ) {
+                return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                    success: false,
+                    message: `Project cannot have more than ${CONSTANTS.PROJECT_LIMITS.MAX_TAGS} tags`,
+                    messageAr: `المشروع لا يمكن أن يحتوي على أكثر من ${CONSTANTS.PROJECT_LIMITS.MAX_TAGS} وسوم`,
+                });
+            }
+
+            // Add new tags
+            project.tags = [...project.tags, ...uniqueNewTags];
+        }
+    }
+
+    // Process externalLinks operations (add, edit, remove)
+    if (
+        parsedExternalLinks &&
+        typeof parsedExternalLinks === "object" &&
+        !Array.isArray(parsedExternalLinks)
+    ) {
+        const { add = [], edit = [], remove = [] } = parsedExternalLinks;
+
+        // Validate structure
+        if (
+            !Array.isArray(add) ||
+            !Array.isArray(edit) ||
+            !Array.isArray(remove)
+        ) {
+            return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                success: false,
+                message:
+                    "Invalid externalLinks structure. Expected {add: [], edit: [], remove: []}",
+                messageAr:
+                    "بنية الروابط الخارجية غير صحيحة. المتوقع {add: [], edit: [], remove: []}",
+            });
+        }
+
+        // Remove external links
+        if (remove.length > 0) {
+            // Clean URLs to be removed
+            const urlsToRemove = remove
+                .filter((url) => typeof url === "string" && url.trim())
+                .map((url) => url.trim().toLowerCase());
+
+            // Remove links from current array
+            project.externalLinks = project.externalLinks.filter(
+                (link) => !urlsToRemove.includes(link.url.toLowerCase()),
+            );
+        }
+
+        // Edit external links
+        if (edit.length > 0) {
+            // Validate edit items structure
+            const isValidEditStructure = edit.every(
+                (item) =>
+                    item &&
+                    typeof item === "object" &&
+                    typeof item.old === "string" &&
+                    typeof item.new === "object" &&
+                    item.old.trim() &&
+                    typeof item.new.label === "string" &&
+                    typeof item.new.url === "string" &&
+                    item.new.label.trim() &&
+                    item.new.url.trim(),
+            );
+
+            if (!isValidEditStructure) {
+                return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                    success: false,
+                    message:
+                        "Invalid edit structure. Each edit item must have 'old' (string) and 'new' (object with label and url)",
+                    messageAr:
+                        "بنية التعديل غير صحيحة. كل عنصر يجب أن يحتوي على 'old' و 'new' بصيغة صحيحة",
+                });
+            }
+
+            // Validate field length constraints
+            const invalidLinks = edit.filter(
+                ({ new: newLink }) =>
+                    newLink.label.trim().length >
+                        CONSTANTS.PROJECT_FIELD_LIMITS.LINK_TITLE.MAX ||
+                    newLink.url.trim().length >
+                        CONSTANTS.PROJECT_FIELD_LIMITS.LINK_URL.MAX,
+            );
+
+            if (invalidLinks.length > 0) {
+                return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                    success: false,
+                    message: `Link label cannot exceed ${CONSTANTS.PROJECT_FIELD_LIMITS.LINK_TITLE.MAX} characters and URL cannot exceed ${CONSTANTS.PROJECT_FIELD_LIMITS.LINK_URL.MAX} characters`,
+                    messageAr: `عنوان الرابط لا يمكن أن يتجاوز ${CONSTANTS.PROJECT_FIELD_LIMITS.LINK_TITLE.MAX} حرف والرابط لا يمكن أن يتجاوز ${CONSTANTS.PROJECT_FIELD_LIMITS.LINK_URL.MAX} حرف`,
+                });
+            }
+
+            // Apply edits
+            edit.forEach(({ old, new: newLink }) => {
+                const oldUrlTrimmed = old.trim().toLowerCase();
+
+                // Find old link and replace it
+                const index = project.externalLinks.findIndex(
+                    (link) => link.url.toLowerCase() === oldUrlTrimmed,
+                );
+
+                if (index !== -1) {
+                    project.externalLinks[index] = {
+                        label: newLink.label.trim(),
+                        url: newLink.url.trim(),
+                    };
+                }
+            });
+        }
+
+        // Add new external links
+        if (add.length > 0) {
+            // Validate new items structure
+            const isValidAddStructure = add.every(
+                (item) =>
+                    item &&
+                    typeof item === "object" &&
+                    typeof item.label === "string" &&
+                    typeof item.url === "string" &&
+                    item.label.trim() &&
+                    item.url.trim(),
+            );
+
+            if (!isValidAddStructure) {
+                return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                    success: false,
+                    message:
+                        "Invalid add structure. Each link must have 'label' and 'url' properties",
+                    messageAr:
+                        "بنية الإضافة غير صحيحة. كل رابط يجب أن يحتوي على 'label' و 'url'",
+                });
+            }
+
+            // Validate field length constraints
+            const invalidLinks = add.filter(
+                (link) =>
+                    link.label.trim().length >
+                        CONSTANTS.PROJECT_FIELD_LIMITS.LINK_TITLE.MAX ||
+                    link.url.trim().length >
+                        CONSTANTS.PROJECT_FIELD_LIMITS.LINK_URL.MAX,
+            );
+
+            if (invalidLinks.length > 0) {
+                return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                    success: false,
+                    message: `Link label cannot exceed ${CONSTANTS.PROJECT_FIELD_LIMITS.LINK_TITLE.MAX} characters and URL cannot exceed ${CONSTANTS.PROJECT_FIELD_LIMITS.LINK_URL.MAX} characters`,
+                    messageAr: `عنوان الرابط لا يمكن أن يتجاوز ${CONSTANTS.PROJECT_FIELD_LIMITS.LINK_TITLE.MAX} حرف والرابط لا يمكن أن يتجاوز ${CONSTANTS.PROJECT_FIELD_LIMITS.LINK_URL.MAX} حرف`,
+                });
+            }
+
+            // Clean and prepare new links
+            let linksToAdd = add.map((link) => ({
+                label: link.label.trim(),
+                url: link.url.trim(),
+            }));
+
+            // Remove duplicates within the new links array (case-insensitive on URL)
+            const seenUrls = new Set();
+            linksToAdd = linksToAdd.filter((link) => {
+                const lowerUrl = link.url.toLowerCase();
+                if (seenUrls.has(lowerUrl)) {
+                    return false;
+                }
+                seenUrls.add(lowerUrl);
+                return true;
+            });
+
+            // Check for duplicates with existing links (case-insensitive on URL)
+            const existingUrlsLower = project.externalLinks.map((link) =>
+                link.url.toLowerCase(),
+            );
+            const uniqueNewLinks = linksToAdd.filter(
+                (link) => !existingUrlsLower.includes(link.url.toLowerCase()),
+            );
+
+            // Check if adding new links exceeds the limit
+            if (
+                project.externalLinks.length + uniqueNewLinks.length >
+                CONSTANTS.PROJECT_LIMITS.MAX_EXTERNAL_LINKS
+            ) {
+                return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                    success: false,
+                    message: `Project cannot have more than ${CONSTANTS.PROJECT_LIMITS.MAX_EXTERNAL_LINKS} external links`,
+                    messageAr: `المشروع لا يمكن أن يحتوي على أكثر من ${CONSTANTS.PROJECT_LIMITS.MAX_EXTERNAL_LINKS} روابط خارجية`,
+                });
+            }
+
+            // Add new links
+            project.externalLinks = [
+                ...project.externalLinks,
+                ...uniqueNewLinks,
+            ];
+        }
+    }
+
+    // Process teamMembers operations (add, edit, remove)
+    if (
+        parsedTeamMembers &&
+        typeof parsedTeamMembers === "object" &&
+        !Array.isArray(parsedTeamMembers)
+    ) {
+        const { add = [], edit = [], remove = [] } = parsedTeamMembers;
+
+        // Validate structure
+        if (
+            !Array.isArray(add) ||
+            !Array.isArray(edit) ||
+            !Array.isArray(remove)
+        ) {
+            return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                success: false,
+                message:
+                    "Invalid teamMembers structure. Expected {add: [], edit: [], remove: []}",
+                messageAr:
+                    "بنية أعضاء الفريق غير صحيحة. المتوقع {add: [], edit: [], remove: []}",
+            });
+        }
+
+        // Remove team members
+        if (remove.length > 0) {
+            // Clean and convert names to be removed to lowercase for comparison
+            const namesToRemove = remove
+                .filter((name) => typeof name === "string" && name.trim())
+                .map((name) => name.trim().toLowerCase());
+
+            // Remove members from current array
+            project.teamMembers = project.teamMembers.filter(
+                (member) => !namesToRemove.includes(member.toLowerCase()),
+            );
+        }
+
+        // Edit team members
+        if (edit.length > 0) {
+            // Validate edit items structure
+            const isValidEditStructure = edit.every(
+                (item) =>
+                    item &&
+                    typeof item === "object" &&
+                    typeof item.old === "string" &&
+                    typeof item.new === "string" &&
+                    item.old.trim() &&
+                    item.new.trim(),
+            );
+
+            if (!isValidEditStructure) {
+                return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                    success: false,
+                    message:
+                        "Invalid edit structure. Each edit item must have 'old' and 'new' string properties",
+                    messageAr:
+                        "بنية التعديل غير صحيحة. كل عنصر يجب أن يحتوي على خصائص 'old' و 'new'",
+                });
+            }
+
+            // Apply edits
+            edit.forEach(({ old, new: newName }) => {
+                const oldTrimmed = old.trim().toLowerCase();
+                const newTrimmed = newName.trim();
+
+                // Find old member name and replace it
+                const index = project.teamMembers.findIndex(
+                    (member) => member.toLowerCase() === oldTrimmed,
+                );
+
+                if (index !== -1) {
+                    project.teamMembers[index] = newTrimmed;
+                }
+            });
+        }
+
+        // Add new team members
+        if (add.length > 0) {
+            // Clean and prepare new members
+            let membersToAdd = add
+                .filter((name) => typeof name === "string" && name.trim())
+                .map((name) => name.trim());
+
+            // Remove duplicates within the new members array (case-insensitive)
+            const seenNames = new Set();
+            membersToAdd = membersToAdd.filter((name) => {
+                const lowerName = name.toLowerCase();
+                if (seenNames.has(lowerName)) {
+                    return false;
+                }
+                seenNames.add(lowerName);
+                return true;
+            });
+
+            // Check for duplicates with existing members (case-insensitive)
+            const existingMembersLower = project.teamMembers.map((member) =>
+                member.toLowerCase(),
+            );
+            const uniqueNewMembers = membersToAdd.filter(
+                (name) => !existingMembersLower.includes(name.toLowerCase()),
+            );
+
+            // Check if adding new members exceeds the limit
+            if (
+                project.teamMembers.length + uniqueNewMembers.length >
+                CONSTANTS.PROJECT_LIMITS.MAX_TEAM_MEMBERS
+            ) {
+                return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+                    success: false,
+                    message: `Project cannot have more than ${CONSTANTS.PROJECT_LIMITS.MAX_TEAM_MEMBERS} team members`,
+                    messageAr: `المشروع لا يمكن أن يحتوي على أكثر من ${CONSTANTS.PROJECT_LIMITS.MAX_TEAM_MEMBERS} عضو في الفريق`,
+                });
+            }
+
+            // Add new members
+            project.teamMembers = [...project.teamMembers, ...uniqueNewMembers];
+        }
+    }
 
     // Handle uploaded images
     if (req.files) {
@@ -1176,6 +1628,177 @@ export const getPendingProjects = asyncHandler(async (req, res) => {
                 count: projects.length,
                 totalProjects: total,
             },
+        },
+    });
+});
+
+/**
+ * @desc    Get project tags
+ * @route   GET /api/exhibitions/:exhibitionId/projects/:projectId/tags
+ * @access  Public
+ */
+export const getProjectTags = asyncHandler(async (req, res) => {
+    const { projectId } = req.params;
+
+    try {
+        const cache = await redis.get(`project:${projectId}`);
+        if (cache) {
+            const projectData = JSON.parse(cache);
+            return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+                success: true,
+                data: {
+                    tags: projectData.tags || [],
+                },
+            });
+        }
+    } catch (error) {
+        console.error("Redis get error:", error);
+    }
+
+    const project = await Project.findById(projectId).select("tags");
+
+    if (!project) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Project not found",
+            messageAr: "المشروع غير موجود",
+        });
+    }
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        data: {
+            tags: project.tags || [],
+        },
+    });
+});
+
+/**
+ * @desc    Get project external links
+ * @route   GET /api/exhibitions/:exhibitionId/projects/:projectId/external-links
+ * @access  Public
+ */
+export const getProjectExternalLinks = asyncHandler(async (req, res) => {
+    const { projectId } = req.params;
+
+    try {
+        const cache = await redis.get(`project:${projectId}`);
+        if (cache) {
+            const projectData = JSON.parse(cache);
+            return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+                success: true,
+                data: {
+                    externalLinks: projectData.externalLinks || [],
+                },
+            });
+        }
+    } catch (error) {
+        console.error("Redis get error:", error);
+    }
+
+    const project = await Project.findById(projectId).select("externalLinks");
+
+    if (!project) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Project not found",
+            messageAr: "المشروع غير موجود",
+        });
+    }
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        data: {
+            externalLinks: project.externalLinks || [],
+        },
+    });
+});
+
+/**
+ * @desc    Get project members
+ * @route   GET /api/exhibitions/:exhibitionId/projects/:projectId/members
+ * @access  Public
+ */
+export const getProjectMembers = asyncHandler(async (req, res) => {
+    const { projectId } = req.params;
+
+    try {
+        const cache = await redis.get(`project:${projectId}`);
+        if (cache) {
+            const projectData = JSON.parse(cache);
+            return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+                success: true,
+                data: {
+                    teamMembers: projectData.teamMembers || [],
+                },
+            });
+        }
+    } catch (error) {
+        console.error("Redis get error:", error);
+    }
+
+    const project = await Project.findById(projectId).select("teamMembers");
+
+    if (!project) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Project not found",
+            messageAr: "المشروع غير موجود",
+        });
+    }
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        data: {
+            teamMembers: project.teamMembers || [],
+        },
+    });
+});
+
+/**
+ * @desc    Cast project arrays type data
+ * @route   GET /api/exhibitions/:exhibitionId/projects/:projectId/arrays-data
+ * @access  Public
+ */
+
+export const getProjectArraysData = asyncHandler(async (req, res) => {
+    const { projectId } = req.params;
+
+    try {
+        const cache = await redis.get(`project:${projectId}`);
+        if (cache) {
+            const projectData = JSON.parse(cache);
+            return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+                success: true,
+                data: {
+                    tags: projectData.tags || [],
+                    externalLinks: projectData.externalLinks || [],
+                    teamMembers: projectData.teamMembers || [],
+                },
+            });
+        }
+    } catch (error) {
+        console.error("Redis get error:", error);
+    }
+
+    const project = await Project.findById(projectId).select(
+        "tags externalLinks teamMembers",
+    );
+
+    if (!project) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Project not found",
+            messageAr: "المشروع غير موجود",
+        });
+    }
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        data: {
+            tags: project.tags || [],
+            externalLinks: project.externalLinks || [],
+            teamMembers: project.teamMembers || [],
         },
     });
 });
