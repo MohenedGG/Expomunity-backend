@@ -491,24 +491,21 @@ export const login = asyncHandler(async (req, res) => {
             `user:${user._id}`,
             6000,
             JSON.stringify({
-                success: true,
-                data: {
-                    user: {
-                        id: user._id,
-                        firstName: user.firstName,
-                        lastName: user.lastName,
-                        userName: user.userName,
-                        email: user.email,
-                        phoneNumber: user.phoneNumber,
-                        role: user.role,
-                        emailConfirmed: user.emailConfirmed,
-                        isActive: user.isActive,
-                        profilePicture: user.profilePicture,
-                        createdAt: user.createdAt,
-                        updatedAt: user.updatedAt,
-                    },
+                user: {
+                    id: user._id,
+                    firstName: user.firstName,
+                    lastName: user.lastName,
+                    userName: user.userName,
+                    email: user.email,
+                    phoneNumber: user.phoneNumber,
+                    role: user.role,
+                    emailConfirmed: user.emailConfirmed,
+                    isActive: user.isActive,
+                    profilePicture: user.profilePicture,
+                    createdAt: user.createdAt,
+                    updatedAt: user.updatedAt,
                 },
-            })
+            }),
         );
     } catch (error) {
         console.error("Redis cache error in login:", error);
@@ -862,7 +859,10 @@ export const getMe = asyncHandler(async (req, res) => {
     try {
         const cached = await redis.get(`user:${userId}`);
         if (cached) {
-            return res.status(CONSTANTS.HTTP_STATUS.OK).json(JSON.parse(cached));
+            return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+                success: true,
+                data: JSON.parse(cached),
+            });
         }
     } catch (error) {
         console.error("Redis get error:", error);
@@ -881,34 +881,34 @@ export const getMe = asyncHandler(async (req, res) => {
         });
     }
 
-    const responseData = {
-        success: true,
-        data: {
-            user: {
-                id: user._id,
-                firstName: user.firstName,
-                lastName: user.lastName,
-                userName: user.userName,
-                email: user.email,
-                phoneNumber: user.phoneNumber,
-                role: user.role,
-                emailConfirmed: user.emailConfirmed,
-                isActive: user.isActive,
-                profilePicture: user.profilePicture,
-                createdAt: user.createdAt,
-                updatedAt: user.updatedAt,
-            },
+    const userData = {
+        user: {
+            id: user._id,
+            firstName: user.firstName,
+            lastName: user.lastName,
+            userName: user.userName,
+            email: user.email,
+            phoneNumber: user.phoneNumber,
+            role: user.role,
+            emailConfirmed: user.emailConfirmed,
+            isActive: user.isActive,
+            profilePicture: user.profilePicture,
+            createdAt: user.createdAt,
+            updatedAt: user.updatedAt,
         },
     };
 
-    // Cache the response for 100 minutes (6000 seconds)
+    // Cache the data only for 100 minutes (6000 seconds)
     try {
-        await redis.setEx(`user:${userId}`, 6000, JSON.stringify(responseData));
+        await redis.setEx(`user:${userId}`, 6000, JSON.stringify(userData));
     } catch (error) {
         console.error("Redis set error:", error);
     }
 
-    res.status(CONSTANTS.HTTP_STATUS.OK).json(responseData);
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        data: userData,
+    });
 });
 
 /**

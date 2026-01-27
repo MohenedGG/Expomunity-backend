@@ -3,7 +3,11 @@ import Exhibition from "../models/Exhibition.js";
 import User from "../models/User.js";
 import * as CONSTANTS from "../utils/constants.js";
 import asyncHandler from "express-async-handler";
-import { saveProjectCover, saveProjectImages, deleteFile } from "../utils/fileUpload.js";
+import {
+    saveProjectCover,
+    saveProjectImages,
+    deleteFile,
+} from "../utils/fileUpload.js";
 import { generateQRCode } from "../utils/qr.js";
 import redis from "../config/redis.js";
 
@@ -247,12 +251,15 @@ export const getProjectById = asyncHandler(async (req, res) => {
     const userId = req.user?._id;
 
     // Try to get from Redis cache
+    let cachedData = null;
     try {
         const cached = await redis.get(`project:${projectId}`);
         if (cached) {
-            return res
-                .status(CONSTANTS.HTTP_STATUS.OK)
-                .json(JSON.parse(cached));
+            cachedData = JSON.parse(cached);
+            return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+                success: true,
+                data: cachedData,
+            });
         }
     } catch (error) {
         console.error("Redis get error:", error);
@@ -298,26 +305,26 @@ export const getProjectById = asyncHandler(async (req, res) => {
         await project.save();
     }
 
-    const responseData = {
-        success: true,
-        data: {
-            id: project._id,
-            ...project.toObject(),
-        },
+    const projectData = {
+        id: project._id,
+        ...project.toObject(),
     };
 
-    // Cache the response for 166.67 minutes (10000 seconds)
+    // Cache the data only for 166.67 minutes (10000 seconds)
     try {
         await redis.setEx(
             `project:${projectId}`,
             10000,
-            JSON.stringify(responseData),
+            JSON.stringify(projectData),
         );
     } catch (error) {
         console.error("Redis set error:", error);
     }
 
-    return res.status(CONSTANTS.HTTP_STATUS.OK).json(responseData);
+    return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        data: projectData,
+    });
 });
 
 /**
@@ -333,9 +340,10 @@ export const getProjectQRCode = asyncHandler(async (req, res) => {
     try {
         const cached = await redis.get(cacheKey);
         if (cached) {
-            return res
-                .status(CONSTANTS.HTTP_STATUS.OK)
-                .json(JSON.parse(cached));
+            return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+                success: true,
+                data: JSON.parse(cached),
+            });
         }
     } catch (error) {
         console.error("Redis get error:", error);
@@ -354,19 +362,17 @@ export const getProjectQRCode = asyncHandler(async (req, res) => {
     // Generate and return QR code
     const qr = await generateQRCode(exhibitionId, projectId);
 
-    const responseData = {
-        success: true,
-        data: qr,
-    };
-
-    // Cache the response for 166.67 minutes (10000 seconds)
+    // Cache the QR data only for 166.67 minutes (10000 seconds)
     try {
-        await redis.setEx(cacheKey, 10000, JSON.stringify(responseData));
+        await redis.setEx(cacheKey, 10000, JSON.stringify(qr));
     } catch (error) {
         console.error("Redis set error:", error);
     }
 
-    res.status(CONSTANTS.HTTP_STATUS.OK).json(responseData);
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        data: qr,
+    });
 });
 
 /**

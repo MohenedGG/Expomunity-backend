@@ -276,9 +276,10 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
     try {
         const cached = await redis.get(`exhibition:${id}`);
         if (cached) {
-            return res
-                .status(CONSTANTS.HTTP_STATUS.OK)
-                .json(JSON.parse(cached));
+            return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+                success: true,
+                data: JSON.parse(cached),
+            });
         }
     } catch (error) {
         console.error("Redis get error:", error);
@@ -354,51 +355,51 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
     exhibition.viewCount += 1;
     await exhibition.save();
 
-    const responseData = {
-        success: true,
-        data: {
-            exhibition: {
-                id: exhibition._id,
-                name: exhibition.name,
-                description: exhibition.description,
-                coverImage: exhibition.coverImage,
-                images: exhibition.images,
-                startDate: exhibition.startDate,
-                endDate: exhibition.endDate,
-                registrationStartDate: exhibition.registrationStartDate,
-                registrationEndDate: exhibition.registrationEndDate,
-                isPrivate: exhibition.isPrivate,
-                owner: {
-                    id: exhibition.owner._id,
-                    name: `${exhibition.owner.firstName} ${exhibition.owner.lastName}`,
-                    userName: exhibition.owner.userName,
-                    email: exhibition.owner.email,
-                    profilePicture: exhibition.owner.profilePicture,
-                },
-                viewCount: exhibition.viewCount,
-                memberCount: exhibition.members.length,
-                adminCount: exhibition.admins.length,
-                isExhibitionActive: exhibition.isExhibitionActive(),
-                isRegistrationOpen: exhibition.isRegistrationOpen(),
-                status: exhibition.status,
-                createdAt: exhibition.createdAt,
-                updatedAt: exhibition.updatedAt,
+    const exhibitionData = {
+        exhibition: {
+            id: exhibition._id,
+            name: exhibition.name,
+            description: exhibition.description,
+            coverImage: exhibition.coverImage,
+            images: exhibition.images,
+            startDate: exhibition.startDate,
+            endDate: exhibition.endDate,
+            registrationStartDate: exhibition.registrationStartDate,
+            registrationEndDate: exhibition.registrationEndDate,
+            isPrivate: exhibition.isPrivate,
+            owner: {
+                id: exhibition.owner._id,
+                name: `${exhibition.owner.firstName} ${exhibition.owner.lastName}`,
+                userName: exhibition.owner.userName,
+                email: exhibition.owner.email,
+                profilePicture: exhibition.owner.profilePicture,
             },
+            viewCount: exhibition.viewCount,
+            memberCount: exhibition.members.length,
+            adminCount: exhibition.admins.length,
+            isExhibitionActive: exhibition.isExhibitionActive(),
+            isRegistrationOpen: exhibition.isRegistrationOpen(),
+            status: exhibition.status,
+            createdAt: exhibition.createdAt,
+            updatedAt: exhibition.updatedAt,
         },
     };
 
-    // Cache the response for 166.67 minutes (10000 seconds)
+    // Cache the data only for 166.67 minutes (10000 seconds)
     try {
         await redis.setEx(
             `exhibition:${id}`,
             10000,
-            JSON.stringify(responseData),
+            JSON.stringify(exhibitionData),
         );
     } catch (error) {
         console.error("Redis set error:", error);
     }
 
-    return res.status(CONSTANTS.HTTP_STATUS.OK).json(responseData);
+    return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        data: exhibitionData,
+    });
 });
 
 /**
