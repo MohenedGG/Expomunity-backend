@@ -488,11 +488,18 @@ export const login = asyncHandler(async (req, res) => {
     const refreshToken = generateRefreshToken(userData, ip, userAgent);
 
     // Get exhibitions where user is owner or admin
-    const exhibitions = await Exhibition.find({
+    const ownedOrAdminExhibitions = await Exhibition.find({
         $or: [
             { owner: user._id },
             { admins: user._id }
         ],
+        isActive: true
+    }).select('_id');
+
+    // Get private exhibitions where user is member
+    const joinedPrivateExhibitions = await Exhibition.find({
+        isPrivate: true,
+        members: user._id,
         isActive: true
     }).select('_id');
 
@@ -502,28 +509,36 @@ export const login = asyncHandler(async (req, res) => {
         isActive: true
     }).select('_id');
 
+    // Prepare user data object
+    const userDataObject = {
+        id: user._id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        userName: user.userName,
+        email: user.email,
+        phoneNumber: user.phoneNumber,
+        role: user.role,
+        emailConfirmed: user.emailConfirmed,
+        isActive: user.isActive,
+        profilePicture: user.profilePicture,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+    };
+
+    const ownedOrAdminExhibitionIds = ownedOrAdminExhibitions.map(ex => ex._id);
+    const joinedPrivateExhibitionIds = joinedPrivateExhibitions.map(ex => ex._id);
+    const projectIds = projects.map(pr => pr._id);
+
     // Cache user data in Redis (100 minutes) - same format as getMe
     try {
         await redis.setEx(
             `user:${user._id}`,
             6000,
             JSON.stringify({
-                user: {
-                    id: user._id,
-                    firstName: user.firstName,
-                    lastName: user.lastName,
-                    userName: user.userName,
-                    email: user.email,
-                    phoneNumber: user.phoneNumber,
-                    role: user.role,
-                    emailConfirmed: user.emailConfirmed,
-                    isActive: user.isActive,
-                    profilePicture: user.profilePicture,
-                    createdAt: user.createdAt,
-                    updatedAt: user.updatedAt,
-                },
-                exhibitions: exhibitions.map(ex => ex._id),
-                projects: projects.map(pr => pr._id),
+                user: userDataObject,
+                ownedOrAdminExhibitions: ownedOrAdminExhibitionIds,
+                joinedPrivateExhibitions: joinedPrivateExhibitionIds,
+                projects: projectIds,
             }),
         );
     } catch (error) {
@@ -535,11 +550,10 @@ export const login = asyncHandler(async (req, res) => {
         message: "Login successful",
         messageAr: "تم تسجيل الدخول بنجاح",
         data: {
-            user: {
-                id: user._id,
-                userName: user.userName,
-                role: user.role,
-            },
+            user: userDataObject,
+            ownedOrAdminExhibitions: ownedOrAdminExhibitionIds,
+            joinedPrivateExhibitions: joinedPrivateExhibitionIds,
+            projects: projectIds,
             tokens: {
                 accessToken,
                 refreshToken,
@@ -901,11 +915,18 @@ export const getMe = asyncHandler(async (req, res) => {
     }
 
     // Get exhibitions where user is owner or admin
-    const exhibitions = await Exhibition.find({
+    const ownedOrAdminExhibitions = await Exhibition.find({
         $or: [
             { owner: userId },
             { admins: userId }
         ],
+        isActive: true
+    }).select('_id');
+
+    // Get private exhibitions where user is member
+    const joinedPrivateExhibitions = await Exhibition.find({
+        isPrivate: true,
+        members: userId,
         isActive: true
     }).select('_id');
 
@@ -930,7 +951,8 @@ export const getMe = asyncHandler(async (req, res) => {
             createdAt: user.createdAt,
             updatedAt: user.updatedAt,
         },
-        exhibitions: exhibitions.map(ex => ex._id),
+        ownedOrAdminExhibitions: ownedOrAdminExhibitions.map(ex => ex._id),
+        joinedPrivateExhibitions: joinedPrivateExhibitions.map(ex => ex._id),
         projects: projects.map(pr => pr._id),
     };
 

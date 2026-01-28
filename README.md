@@ -286,9 +286,21 @@ Content-Type: application/json
     "data": {
         "user": {
             "id": "507f1f77bcf86cd799439011",
+            "firstName": "John",
+            "lastName": "Doe",
             "userName": "johndoe",
-            "role": "user"
+            "email": "john@example.com",
+            "phoneNumber": "+1234567890",
+            "role": "user",
+            "emailConfirmed": true,
+            "isActive": true,
+            "profilePicture": "/assets/images/profiles/default-user.png",
+            "createdAt": "2026-01-18T10:00:00.000Z",
+            "updatedAt": "2026-01-18T10:00:00.000Z"
         },
+        "ownedOrAdminExhibitions": ["507f1f77bcf86cd799439012", "507f1f77bcf86cd799439013"],
+        "joinedPrivateExhibitions": ["507f1f77bcf86cd799439016", "507f1f77bcf86cd799439017"],
+        "projects": ["507f1f77bcf86cd799439014", "507f1f77bcf86cd799439015"],
         "tokens": {
             "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
             "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
@@ -296,6 +308,10 @@ Content-Type: application/json
     }
 }
 ```
+
+**Notes:**
+- Returns complete user information along with owned/admin exhibitions, joined private exhibitions, and projects
+- Data is also cached in Redis for subsequent `/api/auth/me` requests
 
 ---
 
@@ -325,7 +341,8 @@ Authorization: Bearer <access_token>
             "isActive": true,
             "createdAt": "2026-01-18T10:00:00.000Z"
         },
-        "exhibitions": ["507f1f77bcf86cd799439012", "507f1f77bcf86cd799439013"],
+        "ownedOrAdminExhibitions": ["507f1f77bcf86cd799439012", "507f1f77bcf86cd799439013"],
+        "joinedPrivateExhibitions": ["507f1f77bcf86cd799439016", "507f1f77bcf86cd799439017"],
         "projects": ["507f1f77bcf86cd799439014", "507f1f77bcf86cd799439015"]
     }
 }
@@ -333,7 +350,8 @@ Authorization: Bearer <access_token>
 
 **Notes:**
 
-- `exhibitions`: Array of exhibition IDs where user is owner or admin
+- `ownedOrAdminExhibitions`: Array of exhibition IDs where user is owner or admin
+- `joinedPrivateExhibitions`: Array of private exhibition IDs where user is member
 - `projects`: Array of project IDs where user is owner
 - Data is cached in Redis for 100 minutes for performance
 - Only active exhibitions and projects are included
