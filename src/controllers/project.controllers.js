@@ -644,9 +644,9 @@ export const updateProject = asyncHandler(async (req, res) => {
                     typeof item.old === "string" &&
                     typeof item.new === "object" &&
                     item.old.trim() &&
-                    typeof item.new.label === "string" &&
+                    typeof item.new.title === "string" &&
                     typeof item.new.url === "string" &&
-                    item.new.label.trim() &&
+                    item.new.title.trim() &&
                     item.new.url.trim(),
             );
 
@@ -654,7 +654,7 @@ export const updateProject = asyncHandler(async (req, res) => {
                 return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                     success: false,
                     message:
-                        "Invalid edit structure. Each edit item must have 'old' (string) and 'new' (object with label and url)",
+                        "Invalid edit structure. Each edit item must have 'old' (string) and 'new' (object with title and url)",
                     messageAr:
                         "بنية التعديل غير صحيحة. كل عنصر يجب أن يحتوي على 'old' و 'new' بصيغة صحيحة",
                 });
@@ -663,7 +663,7 @@ export const updateProject = asyncHandler(async (req, res) => {
             // Validate field length constraints
             const invalidLinks = edit.filter(
                 ({ new: newLink }) =>
-                    newLink.label.trim().length >
+                    newLink.title.trim().length >
                         CONSTANTS.PROJECT_FIELD_LIMITS.LINK_TITLE.MAX ||
                     newLink.url.trim().length >
                         CONSTANTS.PROJECT_FIELD_LIMITS.LINK_URL.MAX,
@@ -672,7 +672,7 @@ export const updateProject = asyncHandler(async (req, res) => {
             if (invalidLinks.length > 0) {
                 return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                     success: false,
-                    message: `Link label cannot exceed ${CONSTANTS.PROJECT_FIELD_LIMITS.LINK_TITLE.MAX} characters and URL cannot exceed ${CONSTANTS.PROJECT_FIELD_LIMITS.LINK_URL.MAX} characters`,
+                    message: `Link title cannot exceed ${CONSTANTS.PROJECT_FIELD_LIMITS.LINK_TITLE.MAX} characters and URL cannot exceed ${CONSTANTS.PROJECT_FIELD_LIMITS.LINK_URL.MAX} characters`,
                     messageAr: `عنوان الرابط لا يمكن أن يتجاوز ${CONSTANTS.PROJECT_FIELD_LIMITS.LINK_TITLE.MAX} حرف والرابط لا يمكن أن يتجاوز ${CONSTANTS.PROJECT_FIELD_LIMITS.LINK_URL.MAX} حرف`,
                 });
             }
@@ -688,7 +688,7 @@ export const updateProject = asyncHandler(async (req, res) => {
 
                 if (index !== -1) {
                     project.externalLinks[index] = {
-                        label: newLink.label.trim(),
+                        title: newLink.title.trim(),
                         url: newLink.url.trim(),
                     };
                 }
@@ -702,9 +702,9 @@ export const updateProject = asyncHandler(async (req, res) => {
                 (item) =>
                     item &&
                     typeof item === "object" &&
-                    typeof item.label === "string" &&
+                    typeof item.title === "string" &&
                     typeof item.url === "string" &&
-                    item.label.trim() &&
+                    item.title.trim() &&
                     item.url.trim(),
             );
 
@@ -712,16 +712,16 @@ export const updateProject = asyncHandler(async (req, res) => {
                 return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                     success: false,
                     message:
-                        "Invalid add structure. Each link must have 'label' and 'url' properties",
+                        "Invalid add structure. Each link must have 'title' and 'url' properties",
                     messageAr:
-                        "بنية الإضافة غير صحيحة. كل رابط يجب أن يحتوي على 'label' و 'url'",
+                        "بنية الإضافة غير صحيحة. كل رابط يجب أن يحتوي على 'title' و 'url'",
                 });
             }
 
             // Validate field length constraints
             const invalidLinks = add.filter(
                 (link) =>
-                    link.label.trim().length >
+                    link.title.trim().length >
                         CONSTANTS.PROJECT_FIELD_LIMITS.LINK_TITLE.MAX ||
                     link.url.trim().length >
                         CONSTANTS.PROJECT_FIELD_LIMITS.LINK_URL.MAX,
@@ -730,14 +730,14 @@ export const updateProject = asyncHandler(async (req, res) => {
             if (invalidLinks.length > 0) {
                 return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
                     success: false,
-                    message: `Link label cannot exceed ${CONSTANTS.PROJECT_FIELD_LIMITS.LINK_TITLE.MAX} characters and URL cannot exceed ${CONSTANTS.PROJECT_FIELD_LIMITS.LINK_URL.MAX} characters`,
+                    message: `Link title cannot exceed ${CONSTANTS.PROJECT_FIELD_LIMITS.LINK_TITLE.MAX} characters and URL cannot exceed ${CONSTANTS.PROJECT_FIELD_LIMITS.LINK_URL.MAX} characters`,
                     messageAr: `عنوان الرابط لا يمكن أن يتجاوز ${CONSTANTS.PROJECT_FIELD_LIMITS.LINK_TITLE.MAX} حرف والرابط لا يمكن أن يتجاوز ${CONSTANTS.PROJECT_FIELD_LIMITS.LINK_URL.MAX} حرف`,
                 });
             }
 
             // Clean and prepare new links
             let linksToAdd = add.map((link) => ({
-                label: link.label.trim(),
+                title: link.title.trim(),
                 url: link.url.trim(),
             }));
 

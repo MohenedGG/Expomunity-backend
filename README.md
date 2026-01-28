@@ -324,10 +324,19 @@ Authorization: Bearer <access_token>
             "isEmailConfirmed": true,
             "isActive": true,
             "createdAt": "2026-01-18T10:00:00.000Z"
-        }
+        },
+        "exhibitions": ["507f1f77bcf86cd799439012", "507f1f77bcf86cd799439013"],
+        "projects": ["507f1f77bcf86cd799439014", "507f1f77bcf86cd799439015"]
     }
 }
 ```
+
+**Notes:**
+
+- `exhibitions`: Array of exhibition IDs where user is owner or admin
+- `projects`: Array of project IDs where user is owner
+- Data is cached in Redis for 100 minutes for performance
+- Only active exhibitions and projects are included
 
 ---
 
@@ -1562,7 +1571,7 @@ Content-Type: multipart/form-data
   "title": "Updated Title",
   "description": "Updated description...",
   "category": "Technology",
-  
+
   "tags": {
     "add": ["AI", "Machine Learning"],           // Add new tags
     "edit": [                                      // Edit existing tags
@@ -1570,11 +1579,11 @@ Content-Type: multipart/form-data
     ],
     "remove": ["OldTag"]                          // Remove tags
   },
-  
+
   "externalLinks": {
     "add": [                                      // Add new links
       {
-        "label": "GitHub Repository",
+        "title": "GitHub Repository",
         "url": "https://github.com/project"
       }
     ],
@@ -1582,14 +1591,14 @@ Content-Type: multipart/form-data
       {
         "old": "https://old-link.com",
         "new": {
-          "label": "New Label",
+          "title": "New Title",
           "url": "https://new-link.com"
         }
       }
     ],
     "remove": ["https://link-to-remove.com"]    // Remove links by URL
   },
-  
+
   "teamMembers": {
     "add": ["Ali Hassan", "Sara Mohammed"],     // Add new members
     "edit": [                                     // Edit existing names
@@ -1597,7 +1606,7 @@ Content-Type: multipart/form-data
     ],
     "remove": ["Omar Khalid"]                    // Remove members
   },
-  
+
   "coverImage": <file>,                 // New cover image
   "images": [<file1>, <file2>]          // Additional images (max total 15)
 }
@@ -1606,9 +1615,10 @@ Content-Type: multipart/form-data
 **Access:** Owner only
 
 **Important Notes:**
+
 - All arrays (`add`, `edit`, `remove`) are optional and can be empty
 - Tags: Max 5 tags, each max 50 characters
-- External Links: Max 10 links, label max 50 chars, URL max 500 chars
+- External Links: Max 10 links, title max 50 chars, URL max 500 chars
 - Team Members: Max 10 members
 - Duplicate detection is case-insensitive
 - Operations are executed in order: Remove → Edit → Add
@@ -1627,7 +1637,7 @@ Content-Type: multipart/form-data
         "tags": ["AI", "Machine Learning"],
         "externalLinks": [
             {
-                "label": "GitHub Repository",
+                "title": "GitHub Repository",
                 "url": "https://github.com/project"
             }
         ],
@@ -2095,7 +2105,7 @@ GET /api/exhibitions/:exhibitionId/projects/:projectId/qrcode
 
 **Example Frontend Usage:**
 
-```jsx
+````jsx
 // React example
 <img src={qrCodeData} alt="Project QR Code" width="200" height="200" />
 
@@ -2105,7 +2115,7 @@ GET /api/exhibitions/:exhibitionId/projects/:projectId/qrcode
 
 ```http
 GET /api/exhibitions/:exhibitionId/projects/:projectId/tags
-```
+````
 
 **Access:** Public
 
@@ -2121,6 +2131,7 @@ GET /api/exhibitions/:exhibitionId/projects/:projectId/tags
 ```
 
 **Notes:**
+
 - Cached with project data for better performance
 - Returns empty array if no tags
 - Public endpoint - no authentication required
@@ -2144,11 +2155,11 @@ GET /api/exhibitions/:exhibitionId/projects/:projectId/external-links
     "data": {
         "externalLinks": [
             {
-                "label": "GitHub Repository",
+                "title": "GitHub Repository",
                 "url": "https://github.com/username/project"
             },
             {
-                "label": "Live Demo",
+                "title": "Live Demo",
                 "url": "https://demo.example.com"
             }
         ]
@@ -2157,6 +2168,7 @@ GET /api/exhibitions/:exhibitionId/projects/:projectId/external-links
 ```
 
 **Notes:**
+
 - Cached with project data for better performance
 - Returns empty array if no external links
 - Public endpoint - no authentication required
@@ -2184,6 +2196,7 @@ GET /api/exhibitions/:exhibitionId/projects/:projectId/members
 ```
 
 **Notes:**
+
 - Cached with project data for better performance
 - Returns empty array if no team members
 - Public endpoint - no authentication required
@@ -2210,11 +2223,11 @@ GET /api/exhibitions/:exhibitionId/projects/:projectId/arrays-data
         "tags": ["AI", "Machine Learning", "Computer Vision"],
         "externalLinks": [
             {
-                "label": "GitHub Repository",
+                "title": "GitHub Repository",
                 "url": "https://github.com/username/project"
             },
             {
-                "label": "Live Demo",
+                "title": "Live Demo",
                 "url": "https://demo.example.com"
             }
         ],
@@ -2224,6 +2237,7 @@ GET /api/exhibitions/:exhibitionId/projects/:projectId/arrays-data
 ```
 
 **Notes:**
+
 - Cached with project data for better performance
 - More efficient than calling each endpoint separately (reduces 3 API calls to 1)
 - Returns empty arrays for missing data
@@ -2234,7 +2248,9 @@ GET /api/exhibitions/:exhibitionId/projects/:projectId/arrays-data
 
 ```jsx
 // Fetch all arrays data at once
-const response = await fetch(`/api/exhibitions/${exhibitionId}/projects/${projectId}/arrays-data`);
+const response = await fetch(
+    `/api/exhibitions/${exhibitionId}/projects/${projectId}/arrays-data`,
+);
 const { data } = await response.json();
 const { tags, externalLinks, teamMembers } = data;
 ```

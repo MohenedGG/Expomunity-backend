@@ -4,6 +4,8 @@ import jwt from "jsonwebtoken";
 import fs from "fs/promises";
 import path from "path";
 import User from "../models/User.js";
+import Exhibition from "../models/Exhibition.js";
+import Project from "../models/Project.js";
 import env from "../config/env.js";
 import {
     generateAccessToken,
@@ -485,6 +487,21 @@ export const login = asyncHandler(async (req, res) => {
     const accessToken = generateAccessToken(userData, ip, userAgent);
     const refreshToken = generateRefreshToken(userData, ip, userAgent);
 
+    // Get exhibitions where user is owner or admin
+    const exhibitions = await Exhibition.find({
+        $or: [
+            { owner: user._id },
+            { admins: user._id }
+        ],
+        isActive: true
+    }).select('_id');
+
+    // Get projects where user is owner
+    const projects = await Project.find({
+        owner: user._id,
+        isActive: true
+    }).select('_id');
+
     // Cache user data in Redis (100 minutes) - same format as getMe
     try {
         await redis.setEx(
@@ -505,6 +522,8 @@ export const login = asyncHandler(async (req, res) => {
                     createdAt: user.createdAt,
                     updatedAt: user.updatedAt,
                 },
+                exhibitions: exhibitions.map(ex => ex._id),
+                projects: projects.map(pr => pr._id),
             }),
         );
     } catch (error) {
@@ -881,6 +900,21 @@ export const getMe = asyncHandler(async (req, res) => {
         });
     }
 
+    // Get exhibitions where user is owner or admin
+    const exhibitions = await Exhibition.find({
+        $or: [
+            { owner: userId },
+            { admins: userId }
+        ],
+        isActive: true
+    }).select('_id');
+
+    // Get projects where user is owner
+    const projects = await Project.find({
+        owner: userId,
+        isActive: true
+    }).select('_id');
+
     const userData = {
         user: {
             id: user._id,
@@ -896,6 +930,8 @@ export const getMe = asyncHandler(async (req, res) => {
             createdAt: user.createdAt,
             updatedAt: user.updatedAt,
         },
+        exhibitions: exhibitions.map(ex => ex._id),
+        projects: projects.map(pr => pr._id),
     };
 
     // Cache the data only for 100 minutes (6000 seconds)
