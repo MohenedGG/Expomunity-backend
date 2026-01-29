@@ -1,6 +1,7 @@
 import corn from "node-cron";
 import Exhibition from "../models/Exhibition.js";
 import Project from "../models/Project.js";
+import Vote from "../models/Vote.js";
 import redis from "../config/redis.js";
 import { deleteDirectory } from "../utils/fileUpload.js";
 
@@ -9,6 +10,12 @@ corn.schedule(
     "0 0 * * *",
     async () => {
         console.log("🧹 Cleanup job started");
+
+        let statistics = {
+            deletedExhibitions: 0,
+            deletedProjects: 0,
+            numberOfProjectsDeletedInExhibitions: [],
+        }
 
         const oneWeekAgo = new Date();
         oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
@@ -24,6 +31,14 @@ corn.schedule(
                     exhibition: exhibition._id,
                 });
 
+                let numProjects = projects.length;
+                statistics.deletedProjects += numProjects;
+                statistics.deletedExhibitions += 1;
+                statistics.numberOfProjectsDeletedInExhibitions.push({
+                    exhibitionId: exhibition.name,
+                    numProjectsDeleted: numProjects,
+                });
+
                 // Delete project from Redis cache and projects images
                 await Promise.all(
                     projects.map(async (project) => {
@@ -36,6 +51,9 @@ corn.schedule(
 
                 // Delete projects from database
                 await Project.deleteMany({ exhibition: exhibition._id });
+
+                // Delete votes associated with the exhibition
+                await Vote.deleteMany({ exhibition: exhibition._id });
 
                 // Delete exhibition images
                 await deleteDirectory(
@@ -55,6 +73,7 @@ corn.schedule(
                 );
             }
         }
+        console.log("🧹 Cleanup job completed, statistics:", statistics);
     },
     {
         // Run the job daily at midnight Baghdad time

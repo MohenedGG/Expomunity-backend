@@ -1,6 +1,7 @@
 import Project from "../models/Project.js";
 import Exhibition from "../models/Exhibition.js";
 import User from "../models/User.js";
+import Vote from "../models/Vote.js";
 import * as CONSTANTS from "../utils/constants.js";
 import asyncHandler from "express-async-handler";
 import {
@@ -991,6 +992,9 @@ export const deleteProject = asyncHandler(async (req, res) => {
             messageAr: "فقط مالك المشروع يمكنه حذف المشروع",
         });
     }
+
+    // Delete votes associated with the project
+    await Vote.deleteMany({ project: project._id });
 
     // Delete project
     await project.deleteOne();

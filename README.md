@@ -298,8 +298,14 @@ Content-Type: application/json
             "createdAt": "2026-01-18T10:00:00.000Z",
             "updatedAt": "2026-01-18T10:00:00.000Z"
         },
-        "ownedOrAdminExhibitions": ["507f1f77bcf86cd799439012", "507f1f77bcf86cd799439013"],
-        "joinedPrivateExhibitions": ["507f1f77bcf86cd799439016", "507f1f77bcf86cd799439017"],
+        "ownedOrAdminExhibitions": [
+            "507f1f77bcf86cd799439012",
+            "507f1f77bcf86cd799439013"
+        ],
+        "joinedPrivateExhibitions": [
+            "507f1f77bcf86cd799439016",
+            "507f1f77bcf86cd799439017"
+        ],
         "projects": ["507f1f77bcf86cd799439014", "507f1f77bcf86cd799439015"],
         "tokens": {
             "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
@@ -310,6 +316,7 @@ Content-Type: application/json
 ```
 
 **Notes:**
+
 - Returns complete user information along with owned/admin exhibitions, joined private exhibitions, and projects
 - Data is also cached in Redis for subsequent `/api/auth/me` requests
 
@@ -341,8 +348,14 @@ Authorization: Bearer <access_token>
             "isActive": true,
             "createdAt": "2026-01-18T10:00:00.000Z"
         },
-        "ownedOrAdminExhibitions": ["507f1f77bcf86cd799439012", "507f1f77bcf86cd799439013"],
-        "joinedPrivateExhibitions": ["507f1f77bcf86cd799439016", "507f1f77bcf86cd799439017"],
+        "ownedOrAdminExhibitions": [
+            "507f1f77bcf86cd799439012",
+            "507f1f77bcf86cd799439013"
+        ],
+        "joinedPrivateExhibitions": [
+            "507f1f77bcf86cd799439016",
+            "507f1f77bcf86cd799439017"
+        ],
         "projects": ["507f1f77bcf86cd799439014", "507f1f77bcf86cd799439015"]
     }
 }
@@ -578,6 +591,115 @@ Authorization: Bearer <refresh_token>
 
 ---
 
+### Platform Admins APIs
+
+These endpoints are for managing Platform Admins:
+
+#### 1. Get All Platform Admins
+
+```http
+GET /api/admins
+Authorization: Bearer <access_token>
+```
+
+**Access:** Platform Owner or Platform Admin only
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "data": [
+        {
+            "id": "507f1f77bcf86cd799439013",
+            "name": "Admin Name",
+            "userName": "adminusername",
+            "email": "admin@example.com",
+            "role": "platform_admin",
+            "profilePicture": "/assets/images/profiles/admin-789.jpg"
+        }
+    ]
+}
+```
+
+---
+
+#### 2. Get Platform Admin by Username
+
+```http
+GET /api/admins/:username
+Authorization: Bearer <access_token>
+```
+
+**Access:** Platform Owner or Platform Admin only
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "data": {
+        "id": "507f1f77bcf86cd799439013",
+        "name": "Admin Name",
+        "userName": "adminusername",
+        "email": "admin@example.com",
+        "role": "platform_admin",
+        "profilePicture": "/assets/images/profiles/admin-789.jpg"
+    }
+}
+```
+
+---
+
+#### 3. Add Platform Admin
+
+```http
+POST /api/admins/:username
+Authorization: Bearer <access_token>
+```
+
+**Access:** Platform Owner only
+
+**Response (201):**
+
+```json
+{
+    "success": true,
+    "data": {
+        "id": "507f1f77bcf86cd799439013",
+        "name": "Admin Name",
+        "userName": "adminusername",
+        "email": "admin@example.com",
+        "role": "platform_admin",
+        "profilePicture": "/assets/images/profiles/admin-789.jpg"
+    }
+}
+```
+
+---
+
+#### 4. Delete Platform Admin
+
+```http
+DELETE /api/admins/:username
+Authorization: Bearer <access_token>
+```
+
+**Access:** Platform Owner only
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Admin deleted successfully",
+    "messageAr": "تم حذف المسؤول بنجاح"
+}
+```
+
+---
+
+
 ## 🏛️ Exhibition APIs
 
 ### Public Endpoints
@@ -810,8 +932,25 @@ Content-Type: multipart/form-data
         "exhibition": {
             "id": "507f1f77bcf86cd799439011",
             "name": "Updated Exhibition Name",
-            // ... rest of exhibition data
-            "updatedAt": "2026-01-18T11:00:00.000Z"
+            "description": "Updated description",
+            "coverImage": "/assets/images/exhibitions/507f/cover/cover-abc123.jpg",
+            "images": [
+                "/assets/images/exhibitions/507f/images/img-123-abc.jpg"
+            ],
+            "startDate": "2026-03-01T00:00:00.000Z",
+            "endDate": "2026-03-31T23:59:59.000Z",
+            "registrationStartDate": "2026-02-15T00:00:00.000Z",
+            "registrationEndDate": "2026-02-28T23:59:59.000Z",
+            "isPrivate": true,
+            "status": "APPROVED",
+            "owner": {
+                "id": "507f1f77bcf86cd799439011",
+                "name": "John Doe",
+                "userName": "johndoe",
+                "email": "john@example.com"
+            },
+            "createdAt": "2026-01-10T10:00:00.000Z",
+            "updatedAt": "2026-01-18T10:00:00.000Z"
         }
     }
 }
@@ -1660,7 +1799,6 @@ Content-Type: multipart/form-data
             }
         ],
         "teamMembers": ["Ali Hassan", "Sara Mohammed"],
-        // ... rest of project data
         "updatedAt": "2026-01-27T11:00:00.000Z"
     }
 }
@@ -1727,7 +1865,10 @@ Authorization: Bearer <access_token>
             "owner": {
                 "_id": "507f1f77bcf86cd799439012",
                 "userName": "janedoe",
-                "email": "jane@example.com"
+                "firstName": "Jane",
+                "lastName": "Doe",
+                "email": "jane@example.com",
+                "profilePicture": "/assets/images/profiles/janedoe.jpg"
             },
             "teamMembers": ["مهند فؤاد كاظم", "أحمد علي"],
             "status": "APPROVED",
