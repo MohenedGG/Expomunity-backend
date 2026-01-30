@@ -16,6 +16,7 @@ import "./jobs/DeleteExpiredExhibitions.job.js";
 
 // import routes
 import authRoutes from "./routes/auth.routes.js";
+import adminRoutes from "./routes/admin.routes.js";
 import exhibitionRoutes from "./routes/exhibition.routes.js";
 import platformStatisticsRoutes from "./routes/platformStatistics.routes.js";
 
@@ -121,6 +122,7 @@ app.use("/assets", express.static(path.join(__dirname, "../public/assets")));
 
 // API Routes
 app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminRoutes);
 app.use("/api/exhibitions", exhibitionRoutes);
 app.use("/api/statistics", platformStatisticsRoutes);
 
