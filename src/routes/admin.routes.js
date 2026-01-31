@@ -1,8 +1,8 @@
 import express from "express";
 import { getAllAdmins, getAdminByUsername, addAdmin, deleteAdmin } from "../controllers/admin.controller.js";
 import { protect } from "../middlewares/auth.middleware.js";
-import { reqLimits } from "../middlewares/rateLimit.middleware.js";
-import { sanitizeInput } from "../middlewares/validation.middleware";
+import { reqLimits } from "../middlewares/reqLimites.js";
+import { sanitizeInput } from "../middlewares/validation.middleware.js";
 
 const router = express.Router();
 
