@@ -654,8 +654,16 @@ Authorization: Bearer <access_token>
 #### 3. Add Platform Admin
 
 ```http
-POST /api/admins/:username
+POST /api/admins/
 Authorization: Bearer <access_token>
+```
+
+**Body:**
+
+```json
+{
+  "username": "adminusername"
+}
 ```
 
 **Access:** Platform Owner only
@@ -681,8 +689,16 @@ Authorization: Bearer <access_token>
 #### 4. Delete Platform Admin
 
 ```http
-DELETE /api/admins/:username
+DELETE /api/admins/
 Authorization: Bearer <access_token>
+```
+
+**Body:**
+
+```json
+{
+  "username": "adminusername"
+}
 ```
 
 **Access:** Platform Owner only

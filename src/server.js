@@ -122,7 +122,7 @@ app.use("/assets", express.static(path.join(__dirname, "../public/assets")));
 
 // API Routes
 app.use("/api/auth", authRoutes);
-app.use("/api/admin", adminRoutes);
+app.use("/api/admins", adminRoutes);
 app.use("/api/exhibitions", exhibitionRoutes);
 app.use("/api/statistics", platformStatisticsRoutes);
 

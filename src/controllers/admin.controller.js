@@ -102,13 +102,13 @@ export const getAdminByUsername = asyncHandler(async (req, res) => {
 
 /**
  * @desc    Add a new admin user
- * @route   POST /api/admins/:username
+ * @route   POST /api/admins
  * @access  Private (Platform Owner only)
  * @returns {Object} New admin user
  */
 export const addAdmin = asyncHandler(async (req, res) => {
     const user = req.user;
-    const { username } = req.params;
+    const { username } = req.body;
 
     // Check if user is platform owner
     if (user.role !== CONSTANTS.USER_ROLES.PLATFORM_OWNER) {
@@ -154,13 +154,13 @@ export const addAdmin = asyncHandler(async (req, res) => {
 
 /**
  * @desc    Delete an admin user
- * @route   DELETE /api/admins/:username
+ * @route   DELETE /api/admins
  * @access  Private (Platform Owner only)
  * @returns {Object} Success message
  */
 export const deleteAdmin = asyncHandler(async (req, res) => {
     const user = req.user;
-    const { username } = req.params;
+    const { username } = req.body;
 
     // Check if user is platform owner
     if (user.role !== CONSTANTS.USER_ROLES.PLATFORM_OWNER) {
@@ -186,7 +186,7 @@ export const deleteAdmin = asyncHandler(async (req, res) => {
 
     await adminUser.remove();
     await redis.del("admins");
-
+    await redis.del(`admin:${username}`);
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Admin deleted successfully",

@@ -17,16 +17,16 @@ router.use(protect);
  * @desc    Get all admins
  * @access  Private (Platform Owner/Admin only for GET)
  */
-router.get("/", reqLimits({ max: 150 }), getAllAdmins);
+router.route("/")
+    .get(reqLimits({ max: 150 }), getAllAdmins)
+    .post(reqLimits({ max: 50 }), addAdmin)
+    .delete(reqLimits({ max: 50 }), deleteAdmin);
 
 /**
  * @route   /api/admins/:username
  * @desc    Get, Add or Delete an admin user
  * @access  Private (Platform Owner/Admin only for GET, Platform Owner only for ADD/DELETE)
  */
-router.route("/:username")
-    .get(reqLimits({ max: 150 }), getAdminByUsername)
-    .post(reqLimits({ max: 50 }), addAdmin)
-    .delete(reqLimits({ max: 50 }), deleteAdmin);
+router.get("/:username", reqLimits({ max: 150 }), getAdminByUsername);
 
 export default router;
