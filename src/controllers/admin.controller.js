@@ -1,4 +1,4 @@
-import User from "../models/User";
+import User from "../models/User.js";
 import asyncHandler from "express-async-handler";
 import * as CONSTANTS from "../utils/constants.js";
 import redis from "../config/redis.js";
