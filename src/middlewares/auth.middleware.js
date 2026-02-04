@@ -34,20 +34,16 @@ export const protect = asyncHandler(async (req, res, next) => {
                 });
             }
 
-            // Optional: Verify IP and User Agent for enhanced security
+            // Verify IP only for enhanced security
             const currentIp = GGToolsKit.Utils.getRequestIp(req);
-            const currentUserAgent = GGToolsKit.Utils.getRequestUserAgent(req);
 
-            if (
-                decoded.ip !== currentIp ||
-                decoded.userAgent !== currentUserAgent
-            ) {
+            if (decoded.ip !== currentIp) {
                 return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
                     success: false,
                     message:
-                        "Token is not valid for this IP address or user agent",
+                        "Token is not valid for this network - please login again",
                     messageAr:
-                        "الرمز غير صالح لهذا العنوان IP أو وكيل المستخدم",
+                        "الرمز غير صالح لهذه الشبكة - يرجى تسجيل الدخول مرة أخرى",
                 });
             }
 

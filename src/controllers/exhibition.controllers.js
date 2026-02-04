@@ -913,6 +913,14 @@ export const addMemberByUsername = asyncHandler(async (req, res) => {
         });
     }
 
+    if (!exhibition.isPrivate) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Cannot add members to a public exhibition",
+            messageAr: "لا يمكن إضافة أعضاء إلى معرض عام",
+        });
+    }
+
     // Find user by username
     const memberUser = await User.findOne({ userName: userName }).select(
         "_id firstName lastName userName email profilePicture",

@@ -1,6 +1,9 @@
 import User from "../models/User.js";
+import PlatformOwnerPassword from "../models/PlatformOwnerPassword.js";
 import asyncHandler from "express-async-handler";
 import * as CONSTANTS from "../utils/constants.js";
+import { generateRandomPassword } from "../utils/passwordGenerator.js";
+import { sendPlatformOwnerPassword } from "../utils/sendEmail.utils.js";
 import redis from "../config/redis.js";
 
 /**
@@ -35,9 +38,9 @@ export const getAllAdmins = asyncHandler(async (req, res) => {
         });
     }
 
-    const admins = await User.find({ role: CONSTANTS.USER_ROLES.ADMIN }).select(
-        "-password -resetCode -emailConfirmationCode",
-    );
+    const admins = await User.find({
+        role: CONSTANTS.USER_ROLES.PLATFORM_ADMIN,
+    }).select("-password -resetCode -emailConfirmationCode");
     await redis.set("admins", JSON.stringify(admins));
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
@@ -81,7 +84,7 @@ export const getAdminByUsername = asyncHandler(async (req, res) => {
 
     const adminUser = await User.findOne({
         username,
-        role: CONSTANTS.USER_ROLES.ADMIN,
+        role: CONSTANTS.USER_ROLES.PLATFORM_ADMIN,
     }).select("-password -resetCode -emailConfirmationCode");
 
     await redis.set(`admin:${username}`, JSON.stringify(adminUser));
@@ -132,7 +135,7 @@ export const addAdmin = asyncHandler(async (req, res) => {
     }
 
     // Check if user is already an admin
-    if (adminUser.role === CONSTANTS.USER_ROLES.ADMIN) {
+    if (adminUser.role === CONSTANTS.USER_ROLES.PLATFORM_ADMIN) {
         return res.status(CONSTANTS.HTTP_STATUS.CONFLICT).json({
             success: false,
             message: "User is already an admin",
@@ -141,7 +144,7 @@ export const addAdmin = asyncHandler(async (req, res) => {
     }
 
     // Promote user to admin and delete cache
-    adminUser.role = CONSTANTS.USER_ROLES.ADMIN;
+    adminUser.role = CONSTANTS.USER_ROLES.PLATFORM_ADMIN;
     await adminUser.save();
     await redis.del("admins");
     await redis.del(`admin:${username}`);
@@ -173,7 +176,7 @@ export const deleteAdmin = asyncHandler(async (req, res) => {
 
     const adminUser = await User.findOne({
         username,
-        role: CONSTANTS.USER_ROLES.ADMIN,
+        role: CONSTANTS.USER_ROLES.PLATFORM_ADMIN,
     });
 
     if (!adminUser) {
@@ -191,5 +194,86 @@ export const deleteAdmin = asyncHandler(async (req, res) => {
         success: true,
         message: "Admin deleted successfully",
         messageAr: "تم حذف المسؤول بنجاح",
+    });
+});
+
+/**
+ * @desc    Change platform owner
+ * @route   PUT /api/admins/owner
+ * @access  Private (Platform Owner only)
+ * @returns {Object} New platform owner
+ */
+export const changePlatformOwner = asyncHandler(async (req, res) => {
+    const user = req.user;
+    const { newOwnerUsername, password } = req.body;
+
+    // Check if user is platform owner
+    if (user.role !== CONSTANTS.USER_ROLES.PLATFORM_OWNER) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "Access denied - only platform owner can change owner",
+            messageAr: "تم رفض الوصول - فقط مالك المنصة يمكنه تغيير المالك",
+        });
+    }
+
+    // Verify change platform owner password
+    const platformOwnerPasswordDoc = await PlatformOwnerPassword.findOne();
+    const isPasswordValid =
+        await platformOwnerPasswordDoc.comparePassword(password);
+
+    if (!isPasswordValid) {
+        return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
+            success: false,
+            message: "Platform owner change password is incorrect",
+            messageAr: "كلمة مرور تغيير مالك المنصة غير صحيحة",
+        });
+    }
+
+    // Find new owner user
+    const newOwnerUser = await User.findOne({ username: newOwnerUsername });
+
+    if (!newOwnerUser) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "New owner user not found",
+            messageAr: "المستخدم المالك الجديد غير موجود",
+        });
+    }
+
+    // find current owner user
+    const currentOwnerUser = await User.findOne({
+        role: CONSTANTS.USER_ROLES.PLATFORM_OWNER,
+    });
+
+    // Swap roles
+    currentOwnerUser.role = CONSTANTS.USER_ROLES.PLATFORM_ADMIN;
+    newOwnerUser.role = CONSTANTS.USER_ROLES.PLATFORM_OWNER;
+
+    await currentOwnerUser.save();
+    await newOwnerUser.save();
+
+    // Change platform owner change password
+    const newPlatformOwnerPassword = generateRandomPassword();
+    platformOwnerPasswordDoc.password = newPlatformOwnerPassword;
+    await platformOwnerPasswordDoc.save();
+
+    // Optionally, send the new platform owner password to the new owner via email
+    try {
+        await sendPlatformOwnerPassword(
+            newOwnerUser.email,
+            newOwnerUser.firstName,
+            newPlatformOwnerPassword,
+        );
+        console.log("New platform owner password sent successfully");
+    } catch (error) {
+        console.error(
+            "Failed to send new platform owner password email:",
+            error,
+        );
+    }
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        data: newOwnerUser,
     });
 });

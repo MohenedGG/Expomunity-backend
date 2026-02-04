@@ -7,15 +7,34 @@ import GGToolsKit from "gg-tools-kit";
  * Configure with your email service provider credentials
  */
 const createTransporter = () => {
-    return nodemailer.createTransport({
+    const transporter = nodemailer.createTransport({
         host: env.EMAIL_HOST || "smtp.gmail.com",
-        port: env.EMAIL_PORT || 587,
-        secure: false, // true for 465, false for other ports
+        port: parseInt(env.EMAIL_PORT) || 587,
+        secure: parseInt(env.EMAIL_PORT) === 465, // true for 465, false for other ports
         auth: {
             user: env.EMAIL_USER,
             pass: env.EMAIL_PASSWORD,
         },
+        tls: {
+            rejectUnauthorized: false,
+        },
+        debug: true, // Enable debug output
+        logger: true, // Log information to console
     });
+
+    // Verify transporter configuration
+    transporter.verify((error, success) => {
+        if (error) {
+            console.error(
+                "❌ Email transporter verification failed:",
+                error.message,
+            );
+        } else {
+            console.log("✅ Email server is ready to send messages");
+        }
+    });
+
+    return transporter;
 };
 
 /**
@@ -30,7 +49,7 @@ export const sendConfirmationEmail = async (email, firstName, confirmCode) => {
         const transporter = createTransporter();
 
         const mailOptions = {
-            from: `"${env.APP_NAME || "Expomunity"}" <${env.EMAIL_USER}>`,
+            from: `"${env.APP_NAME || "Expomunity"}" <${env.EMAIL_FROM}>`,
             to: email,
             subject: "Email Confirmation - Expomunity",
             html: `
@@ -68,9 +87,13 @@ export const sendConfirmationEmail = async (email, firstName, confirmCode) => {
         };
 
         await transporter.sendMail(mailOptions);
-        console.log(`Confirmation email sent to: ${email}`);
+        console.log(`✅ Confirmation email sent successfully to: ${email}`);
     } catch (error) {
-        console.error("Error sending confirmation email:", error);
+        console.error("❌ Error sending confirmation email:", {
+            error: error.message,
+            code: error.code,
+            command: error.command,
+        });
         throw new Error("Failed to send confirmation email");
     }
 };
@@ -87,7 +110,7 @@ export const sendPasswordResetEmail = async (email, firstName, resetCode) => {
         const transporter = createTransporter();
 
         const mailOptions = {
-            from: `"${env.APP_NAME || "Expomunity"}" <${env.EMAIL_USER}>`,
+            from: `"${env.APP_NAME || "Expomunity"}" <${env.EMAIL_FROM}>`,
             to: email,
             subject: "Password Reset Request - Expomunity",
             html: `
@@ -128,10 +151,97 @@ export const sendPasswordResetEmail = async (email, firstName, resetCode) => {
         };
 
         await transporter.sendMail(mailOptions);
-        console.log(`Password reset email sent to: ${email}`);
+        console.log(`✅ Password reset email sent successfully to: ${email}`);
     } catch (error) {
-        console.error("Error sending password reset email:", error);
+        console.error("❌ Error sending password reset email:", {
+            error: error.message,
+            code: error.code,
+            command: error.command,
+        });
         throw new Error("Failed to send password reset email");
+    }
+};
+
+/**
+ * Send platform owner password to email
+ * @param {string} email - Recipient email address
+ * @param {string} firstName - Owner's first name
+ * @param {string} password - Generated password for platform owner
+ * @returns {Promise<void>}
+ */
+export const sendPlatformOwnerPassword = async (email, firstName, password) => {
+    try {
+        const transporter = createTransporter();
+
+        const mailOptions = {
+            from: `"${env.APP_NAME || "Expomunity"}" <${env.EMAIL_FROM}>`,
+            to: email,
+            subject: "Platform Owner Password - Expomunity",
+            html: `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <style>
+            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background-color: #FF5722; color: white; padding: 20px; text-align: center; }
+            .content { background-color: #f9f9f9; padding: 30px; border-radius: 5px; margin: 20px 0; }
+            .password-box { background-color: #fff; padding: 20px; border: 2px solid #FF5722; border-radius: 5px; text-align: center; margin: 20px 0; }
+            .password { font-size: 24px; font-weight: bold; color: #FF5722; letter-spacing: 2px; }
+            .footer { text-align: center; color: #777; font-size: 12px; margin-top: 30px; }
+            .warning { background-color: #fff3cd; border: 1px solid #ffc107; padding: 15px; border-radius: 5px; margin: 20px 0; }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <h1>Welcome to Expomunity!</h1>
+            </div>
+            <div class="content">
+              <h2>Hello ${firstName},</h2>
+              <p>Congratulations! You are the first user and have been assigned as the <strong>Platform Owner</strong>.</p>
+              <p>A secure password has been generated for the platform owner account management:</p>
+              
+              <div class="password-box">
+                <p style="margin: 0; font-size: 14px; color: #666;">Change Platform Owner Password:</p>
+                <p class="password">${password}</p>
+              </div>
+
+              <div class="warning">
+                <strong>⚠️ Important Security Notes:</strong>
+                <ul style="text-align: left; margin: 10px 0;">
+                  <li>This password is for platform owner operations only</li>
+                  <li>Store this password securely</li>
+                  <li>Change this password after first use</li>
+                  <li>Never share this password with anyone</li>
+                  <li>This email will not be resent</li>
+                </ul>
+              </div>
+
+              <p>You can now access all platform owner features and manage the entire platform.</p>
+              <p>Thank you for choosing Expomunity!</p>
+            </div>
+            <div class="footer">
+              <p>© 2026 Expomunity. All rights reserved.</p>
+              <p>This is an automated message, please do not reply to this email.</p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `,
+        };
+
+        await transporter.sendMail(mailOptions);
+        console.log(
+            `✅ Platform owner password sent successfully to: ${email}`,
+        );
+    } catch (error) {
+        console.error("❌ Error sending platform owner password email:", {
+            error: error.message,
+            code: error.code,
+            command: error.command,
+        });
+        throw new Error("Failed to send platform owner password email");
     }
 };
 
@@ -145,7 +255,7 @@ export const sendEmail = async (options) => {
         const transporter = createTransporter();
 
         const mailOptions = {
-            from: `"${env.APP_NAME || "Expomunity"}" <${env.EMAIL_USER}>`,
+            from: `"${env.APP_NAME || "Expomunity"}" <${env.EMAIL_FROM}>`,
             to: options.to,
             subject: options.subject,
             text: options.text,
@@ -153,9 +263,13 @@ export const sendEmail = async (options) => {
         };
 
         await transporter.sendMail(mailOptions);
-        console.log(`Email sent to: ${options.to}`);
+        console.log(`✅ Email sent successfully to: ${options.to}`);
     } catch (error) {
-        console.error("Error sending email:", error);
+        console.error("❌ Error sending email:", {
+            error: error.message,
+            code: error.code,
+            command: error.command,
+        });
         throw new Error("Failed to send email");
     }
 };

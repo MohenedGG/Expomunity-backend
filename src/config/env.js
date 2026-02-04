@@ -19,6 +19,7 @@ export default {
     EMAIL_PORT: process.env.EMAIL_PORT,
     EMAIL_USER: process.env.EMAIL_USER,
     EMAIL_PASSWORD: process.env.EMAIL_PASSWORD,
+    EMAIL_FROM: process.env.EMAIL_FROM || process.env.EMAIL_USER,
 
     // Application Configuration
     APP_NAME: process.env.APP_NAME || "Expomunity",

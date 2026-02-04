@@ -3,9 +3,11 @@ import GGToolsKit from "gg-tools-kit";
 import jwt from "jsonwebtoken";
 import fs from "fs/promises";
 import path from "path";
+import crypto from "crypto";
 import User from "../models/User.js";
 import Exhibition from "../models/Exhibition.js";
 import Project from "../models/Project.js";
+import PlatformOwnerPassword from "../models/PlatformOwnerPassword.js";
 import env from "../config/env.js";
 import {
     generateAccessToken,
@@ -15,8 +17,10 @@ import {
 import {
     sendConfirmationEmail,
     sendPasswordResetEmail,
+    sendPlatformOwnerPassword,
 } from "../utils/sendEmail.utils.js";
 import { verifyToken } from "../utils/jwt.js";
+import { generateRandomPassword } from "../utils/passwordGenerator.js";
 import * as CONSTANTS from "../utils/constants.js";
 import { error } from "console";
 import redis from "../config/redis.js";
@@ -100,6 +104,34 @@ export const registerUser = asyncHandler(async (req, res) => {
     const userCount = await User.countDocuments();
     const isFirstUser = userCount === 0;
 
+    // If this is the first user, generate a random password for platform owner and send to email
+    let platformOwnerPassword = null;
+    if (isFirstUser) {
+        // Generate a strong random password
+        platformOwnerPassword = generateRandomPassword(16);
+
+        // Save platform owner password to database
+        const platformOwnerPasswordDoc = new PlatformOwnerPassword({
+            password: platformOwnerPassword,
+        });
+        await platformOwnerPasswordDoc.save();
+
+        // Send password to owner's email
+        try {
+            await sendPlatformOwnerPassword(
+                email,
+                firstName,
+                platformOwnerPassword,
+            );
+            console.log("Platform owner password sent successfully");
+        } catch (error) {
+            console.error(
+                "Failed to send platform owner password email:",
+                error,
+            );
+        }
+    }
+
     // Create new user instance
     const newUser = new User({
         firstName,
@@ -114,40 +146,29 @@ export const registerUser = asyncHandler(async (req, res) => {
         emailConfirmed: isFirstUser, // First user auto-confirmed
     });
 
-    // --uncomment the following lines to enable email confirmation functionality--
-    // // Generate confirmation code (numeric)
-    // const confirmCode = newUser.generateConfirmCode();
+    // Generate confirmation code (numeric)
+    const confirmCode = newUser.generateConfirmCode();
 
-    // // Save user to database
-    // await newUser.save();
+    // Save user to database
+    await newUser.save();
 
-    // // Generate email confirmation token (JWT for user identification)
-    // const emailConfirmationToken = generateEmailConfirmationToken(
-    //     newUser._id.toString(),
-    //     newUser.email,
-    // );
-
-    // // Send confirmation email with code
-    // try {
-    //     await sendConfirmationEmail(
-    //         newUser.email,
-    //         newUser.firstName,
-    //         confirmCode,
-    //     );
-    // } catch (emailError) {
-    //     console.error("Email sending failed:", emailError);
-    //     // User is created but email failed - consider this scenario
-    // }
-
-    // Delete the following lines to disable email confirmation functionality
-    newUser.confirmCode = 111111; // Dummy code for testing
-    newUser.confirmCodeExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+    // Generate email confirmation token (JWT for user identification)
     const emailConfirmationToken = generateEmailConfirmationToken(
-        // Dummy token for testing
         newUser._id.toString(),
         newUser.email,
     );
-    await newUser.save(); // Save user after setting dummy code
+
+    // Send confirmation email with code
+    try {
+        await sendConfirmationEmail(
+            newUser.email,
+            newUser.firstName,
+            confirmCode,
+        );
+    } catch (emailError) {
+        console.error("Email sending failed:", emailError);
+        // User is created but email failed - consider this scenario
+    }
 
     res.status(CONSTANTS.HTTP_STATUS.CREATED).json({
         success: true,
@@ -368,38 +389,27 @@ export const resendConfirmationCode = asyncHandler(async (req, res) => {
         });
     }
 
-    // --uncomment the following lines to enable email confirmation functionality--
-    // // Generate new confirmation code
-    // const confirmCode = user.generateConfirmCode();
-    // await user.save();
+    // Generate new confirmation code
+    const confirmCode = user.generateConfirmCode();
+    await user.save();
 
-    // // Generate new email confirmation token
-    // const emailConfirmationToken = generateEmailConfirmationToken(
-    //     user._id.toString(),
-    //     user.email,
-    // );
-
-    // // Send new confirmation email
-    // try {
-    //     await sendConfirmationEmail(user.email, user.firstName, confirmCode);
-    // } catch (emailError) {
-    //     console.error("Email sending failed:", emailError);
-    //     return res.status(CONSTANTS.HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
-    //         success: false,
-    //         message: "Failed to send confirmation email",
-    //         messageAr: "فشل إرسال بريد التأكيد",
-    //     });
-    // }
-
-    // Delete the following lines to disable email confirmation functionality
-    user.confirmCode = 111111; // Dummy code for testing
-    user.confirmCodeExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
-    await user.save(); // Save user after setting dummy code
+    // Generate new email confirmation token
     const emailConfirmationToken = generateEmailConfirmationToken(
-        // Dummy token for testing
         user._id.toString(),
         user.email,
     );
+
+    // Send new confirmation email
+    try {
+        await sendConfirmationEmail(user.email, user.firstName, confirmCode);
+    } catch (emailError) {
+        console.error("Email sending failed:", emailError);
+        return res.status(CONSTANTS.HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Failed to send confirmation email",
+            messageAr: "فشل إرسال بريد التأكيد",
+        });
+    }
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
@@ -489,25 +499,22 @@ export const login = asyncHandler(async (req, res) => {
 
     // Get exhibitions where user is owner or admin
     const ownedOrAdminExhibitions = await Exhibition.find({
-        $or: [
-            { owner: user._id },
-            { admins: user._id }
-        ],
-        isActive: true
-    }).select('_id');
+        $or: [{ owner: user._id }, { admins: user._id }],
+        isActive: true,
+    }).select("_id");
 
     // Get private exhibitions where user is member
     const joinedPrivateExhibitions = await Exhibition.find({
         isPrivate: true,
         members: user._id,
-        isActive: true
-    }).select('_id');
+        isActive: true,
+    }).select("_id");
 
     // Get projects where user is owner
     const projects = await Project.find({
         owner: user._id,
-        isActive: true
-    }).select('_id');
+        isActive: true,
+    }).select("_id");
 
     // Prepare user data object
     const userDataObject = {
@@ -525,9 +532,13 @@ export const login = asyncHandler(async (req, res) => {
         updatedAt: user.updatedAt,
     };
 
-    const ownedOrAdminExhibitionIds = ownedOrAdminExhibitions.map(ex => ex._id);
-    const joinedPrivateExhibitionIds = joinedPrivateExhibitions.map(ex => ex._id);
-    const projectIds = projects.map(pr => pr._id);
+    const ownedOrAdminExhibitionIds = ownedOrAdminExhibitions.map(
+        (ex) => ex._id,
+    );
+    const joinedPrivateExhibitionIds = joinedPrivateExhibitions.map(
+        (ex) => ex._id,
+    );
+    const projectIds = projects.map((pr) => pr._id);
 
     // Cache user data in Redis (100 minutes) - same format as getMe
     try {
@@ -545,6 +556,14 @@ export const login = asyncHandler(async (req, res) => {
         console.error("Redis cache error in login:", error);
     }
 
+    // Set refresh token as HTTP-only cookie
+    res.cookie("refreshToken", refreshToken, {
+        httpOnly: true, // Prevents JavaScript access
+        secure: env.NODE_ENV === "production", // HTTPS only in production
+        sameSite: "strict", // CSRF protection
+        maxAge: 36 * 60 * 60 * 1000, // 36 hours (same as token expiry)
+    });
+
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Login successful",
@@ -554,10 +573,7 @@ export const login = asyncHandler(async (req, res) => {
             ownedOrAdminExhibitions: ownedOrAdminExhibitionIds,
             joinedPrivateExhibitions: joinedPrivateExhibitionIds,
             projects: projectIds,
-            tokens: {
-                accessToken,
-                refreshToken,
-            },
+            accessToken,
         },
     });
 });
@@ -916,25 +932,22 @@ export const getMe = asyncHandler(async (req, res) => {
 
     // Get exhibitions where user is owner or admin
     const ownedOrAdminExhibitions = await Exhibition.find({
-        $or: [
-            { owner: userId },
-            { admins: userId }
-        ],
-        isActive: true
-    }).select('_id');
+        $or: [{ owner: userId }, { admins: userId }],
+        isActive: true,
+    }).select("_id");
 
     // Get private exhibitions where user is member
     const joinedPrivateExhibitions = await Exhibition.find({
         isPrivate: true,
         members: userId,
-        isActive: true
-    }).select('_id');
+        isActive: true,
+    }).select("_id");
 
     // Get projects where user is owner
     const projects = await Project.find({
         owner: userId,
-        isActive: true
-    }).select('_id');
+        isActive: true,
+    }).select("_id");
 
     const userData = {
         user: {
@@ -951,9 +964,9 @@ export const getMe = asyncHandler(async (req, res) => {
             createdAt: user.createdAt,
             updatedAt: user.updatedAt,
         },
-        ownedOrAdminExhibitions: ownedOrAdminExhibitions.map(ex => ex._id),
-        joinedPrivateExhibitions: joinedPrivateExhibitions.map(ex => ex._id),
-        projects: projects.map(pr => pr._id),
+        ownedOrAdminExhibitions: ownedOrAdminExhibitions.map((ex) => ex._id),
+        joinedPrivateExhibitions: joinedPrivateExhibitions.map((ex) => ex._id),
+        projects: projects.map((pr) => pr._id),
     };
 
     // Cache the data only for 100 minutes (6000 seconds)
@@ -1240,7 +1253,8 @@ export const hasTokenExpired = asyncHandler(async (req, res) => {
  * @returns {Object} New access token
  */
 export const refreshAccessToken = asyncHandler(async (req, res) => {
-    const refreshToken = req.headers.authorization?.split(" ")[1];
+    // Get refresh token from cookie
+    const refreshToken = req.cookies?.refreshToken;
 
     // Validate refresh token presence
     if (!refreshToken) {
@@ -1283,19 +1297,9 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
             });
         }
 
-        // Get client IP and user agent
+        // Get client IP and user agent for new token
         const ip = GGToolsKit.Utils.getRequestIp(req);
         const userAgent = GGToolsKit.Utils.getRequestUserAgent(req);
-
-        // Optional: Check if IP and user agent match (for enhanced security)
-        if (decoded.ip !== ip || decoded.userAgent !== userAgent) {
-            return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({
-                success: false,
-                message: "Token binding mismatch - please login again",
-                messageAr:
-                    "عدم تطابق بيانات الرمز - يرجى تسجيل الدخول مرة أخرى",
-            });
-        }
 
         // Prepare user data for new token
         const userData = {

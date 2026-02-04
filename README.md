@@ -307,17 +307,25 @@ Content-Type: application/json
             "507f1f77bcf86cd799439017"
         ],
         "projects": ["507f1f77bcf86cd799439014", "507f1f77bcf86cd799439015"],
-        "tokens": {
-            "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-            "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-        }
+        "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
     }
 }
+```
+
+**Cookies Set:**
+
+```
+Set-Cookie: refreshToken=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...; HttpOnly; Secure; SameSite=Strict; Max-Age=129600
 ```
 
 **Notes:**
 
 - Returns complete user information along with owned/admin exhibitions, joined private exhibitions, and projects
+- `accessToken` is returned in the response body (valid for 1 hour)
+- `refreshToken` is set as an HTTP-only cookie (valid for 36 hours)
+    - `HttpOnly`: Prevents JavaScript access (XSS protection)
+    - `Secure`: Only sent over HTTPS in production
+    - `SameSite=Strict`: CSRF protection
 - Data is also cached in Redis for subsequent `/api/auth/me` requests
 
 ---
@@ -571,23 +579,38 @@ Authorization: Bearer <access_token>
 
 ```http
 POST /api/auth/refresh-token
-Authorization: Bearer <refresh_token>
+Cookie: refreshToken=<refresh_token>
 ```
+
+**Request:**
+
+- No body required
+- Refresh token is automatically sent via cookie
 
 **Response (200):**
 
 ```json
 {
     "success": true,
-    "message": "Token refreshed successfully",
-    "messageAr": "تم تجديد رمز الوصول بنجاح",
+    "message": "Access token refreshed successfully",
+    "messageAr": "تم تحديث رمز الوصول بنجاح",
     "data": {
         "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
     }
 }
 ```
 
-**Note:** Send the refresh token in the `Authorization` header with `Bearer` prefix, same as access token.
+**Notes:**
+
+- Refresh token is read from HTTP-only cookie (automatically sent by browser)
+- No need to manually include it in headers
+- Returns a new access token valid for 1 hour
+- Refresh token remains valid for 36 hours from login
+
+**Error Responses:**
+
+- **400:** No refresh token cookie found
+- **401:** Refresh token expired or invalid
 
 ---
 
@@ -662,7 +685,7 @@ Authorization: Bearer <access_token>
 
 ```json
 {
-  "username": "adminusername"
+    "username": "adminusername"
 }
 ```
 
@@ -697,7 +720,7 @@ Authorization: Bearer <access_token>
 
 ```json
 {
-  "username": "adminusername"
+    "username": "adminusername"
 }
 ```
 
@@ -715,6 +738,62 @@ Authorization: Bearer <access_token>
 
 ---
 
+#### 5. Change Platform Owner
+
+```http
+PUT /api/admins/owner
+Authorization: Bearer <access_token>
+Content-Type: application/json
+```
+
+**Body:**
+
+```json
+{
+    "newOwnerUsername": "newowner",
+    "password": "platform_owner_password"
+}
+```
+
+**Access:** Platform Owner only
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "data": {
+        "id": "507f1f77bcf86cd799439011",
+        "firstName": "New",
+        "lastName": "Owner",
+        "userName": "newowner",
+        "email": "newowner@example.com",
+        "role": "platform_owner",
+        "emailConfirmed": true,
+        "isActive": true,
+        "profilePicture": "/assets/images/profiles/newowner.jpg",
+        "createdAt": "2026-01-15T10:30:00.000Z",
+        "updatedAt": "2026-02-04T14:20:00.000Z"
+    }
+}
+```
+
+**Notes:**
+
+- Requires the special platform owner password (created when first user registered)
+- Current platform owner becomes a platform admin
+- New owner receives a new platform owner password via email
+- A new random platform owner password is generated and replaces the old one
+- This operation is irreversible - use with caution
+- Cache for both users is invalidated
+
+**Error Responses:**
+
+- **401:** Invalid platform owner password
+- **403:** Only platform owner can change ownership
+- **404:** New owner user not found
+
+---
 
 ## 🏛️ Exhibition APIs
 
