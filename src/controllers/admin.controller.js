@@ -57,7 +57,7 @@ export const getAllAdmins = asyncHandler(async (req, res) => {
  */
 export const getAdminByUsername = asyncHandler(async (req, res) => {
     const user = req.user;
-    const { username } = req.params;
+    const { userName } = req.params;
 
     // Check if user is platform owner
     if (
@@ -73,7 +73,7 @@ export const getAdminByUsername = asyncHandler(async (req, res) => {
         });
     }
 
-    const cache = await redis.get(`admin:${username}`);
+    const cache = await redis.get(`admin:${userName}`);
 
     if (cache) {
         return res.status(CONSTANTS.HTTP_STATUS.OK).json({
@@ -83,11 +83,11 @@ export const getAdminByUsername = asyncHandler(async (req, res) => {
     }
 
     const adminUser = await User.findOne({
-        username,
+        userName,
         role: CONSTANTS.USER_ROLES.PLATFORM_ADMIN,
     }).select("-password -resetCode -emailConfirmationCode");
 
-    await redis.set(`admin:${username}`, JSON.stringify(adminUser));
+    await redis.set(`admin:${userName}`, JSON.stringify(adminUser));
 
     if (!adminUser) {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
@@ -111,7 +111,7 @@ export const getAdminByUsername = asyncHandler(async (req, res) => {
  */
 export const addAdmin = asyncHandler(async (req, res) => {
     const user = req.user;
-    const { username } = req.body;
+    const { userName } = req.body;
 
     // Check if user is platform owner
     if (user.role !== CONSTANTS.USER_ROLES.PLATFORM_OWNER) {
@@ -123,7 +123,7 @@ export const addAdmin = asyncHandler(async (req, res) => {
     }
 
     // Find user by username
-    const adminUser = await User.findOne({ username });
+    const adminUser = await User.findOne({ userName });
 
     // Check if user exists
     if (!adminUser) {
@@ -147,7 +147,7 @@ export const addAdmin = asyncHandler(async (req, res) => {
     adminUser.role = CONSTANTS.USER_ROLES.PLATFORM_ADMIN;
     await adminUser.save();
     await redis.del("admins");
-    await redis.del(`admin:${username}`);
+    await redis.del(`admin:${userName}`);
 
     res.status(CONSTANTS.HTTP_STATUS.CREATED).json({
         success: true,
@@ -163,7 +163,7 @@ export const addAdmin = asyncHandler(async (req, res) => {
  */
 export const deleteAdmin = asyncHandler(async (req, res) => {
     const user = req.user;
-    const { username } = req.body;
+    const { userName } = req.body;
 
     // Check if user is platform owner
     if (user.role !== CONSTANTS.USER_ROLES.PLATFORM_OWNER) {
@@ -175,7 +175,7 @@ export const deleteAdmin = asyncHandler(async (req, res) => {
     }
 
     const adminUser = await User.findOne({
-        username,
+        userName,
         role: CONSTANTS.USER_ROLES.PLATFORM_ADMIN,
     });
 
@@ -189,7 +189,7 @@ export const deleteAdmin = asyncHandler(async (req, res) => {
 
     await adminUser.remove();
     await redis.del("admins");
-    await redis.del(`admin:${username}`);
+    await redis.del(`admin:${userName}`);
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
         message: "Admin deleted successfully",
@@ -230,7 +230,7 @@ export const changePlatformOwner = asyncHandler(async (req, res) => {
     }
 
     // Find new owner user
-    const newOwnerUser = await User.findOne({ username: newOwnerUsername });
+    const newOwnerUser = await User.findOne({ userName: newOwnerUsername });
 
     if (!newOwnerUser) {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({

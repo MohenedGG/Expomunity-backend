@@ -330,7 +330,32 @@ Set-Cookie: refreshToken=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...; HttpOnly; Secu
 
 ---
 
-#### 6. Get Current User Profile
+#### 6. Logout
+
+```http
+POST /api/auth/logout
+```
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Logged out successfully",
+    "messageAr": "تم تسجيل الخروج بنجاح"
+}
+```
+
+**Notes:**
+
+- Clears the `refreshToken` HTTP-only cookie
+- No authentication required (public endpoint)
+- Client should also clear the access token from local storage/memory
+- After logout, refresh token cannot be used to generate new access tokens
+
+---
+
+#### 7. Get Current User Profile
 
 ```http
 GET /api/auth/me
@@ -379,7 +404,7 @@ Authorization: Bearer <access_token>
 
 ---
 
-#### 7. Update User Profile
+#### 8. Update User Profile
 
 ```http
 PUT /api/auth/me
@@ -417,7 +442,7 @@ Content-Type: application/json
 
 ---
 
-#### 8. Update Profile Picture
+#### 9. Update Profile Picture
 
 ```http
 PATCH /api/auth/me/picture
@@ -451,7 +476,7 @@ Form Data:
 
 ---
 
-#### 9. Change Password
+#### 10. Change Password
 
 ```http
 PUT /api/auth/change-password
@@ -476,7 +501,7 @@ Content-Type: application/json
 
 ---
 
-#### 10. Forgot Password
+#### 11. Forgot Password
 
 ```http
 POST /api/auth/forgot-password
@@ -502,7 +527,7 @@ Content-Type: application/json
 
 ---
 
-#### 11. Verify Reset Code
+#### 12. Verify Reset Code
 
 ```http
 POST /api/auth/verify-reset-code
@@ -531,6 +556,11 @@ Content-Type: application/json
 
 #### 11. Reset Password
 
+````http
+---
+
+#### 13. Reset Password
+
 ```http
 PUT /api/auth/reset-password
 Authorization: Bearer <reset_token>
@@ -540,7 +570,7 @@ Content-Type: application/json
   "newPassword": "newpassword123",
   "confirmNewPassword": "newpassword123"
 }
-```
+````
 
 **Response (200):**
 
@@ -554,7 +584,7 @@ Content-Type: application/json
 
 ---
 
-#### 13. Check Token Expiration
+#### 14. Check Token Expiration
 
 ```http
 GET /api/auth/has-token-expired
@@ -575,7 +605,7 @@ Authorization: Bearer <access_token>
 
 ---
 
-#### 14. Refresh Access Token
+#### 15. Refresh Access Token
 
 ```http
 POST /api/auth/refresh-token
@@ -650,7 +680,7 @@ Authorization: Bearer <access_token>
 #### 2. Get Platform Admin by Username
 
 ```http
-GET /api/admins/:username
+GET /api/admins/:userName
 Authorization: Bearer <access_token>
 ```
 
@@ -685,7 +715,7 @@ Authorization: Bearer <access_token>
 
 ```json
 {
-    "username": "adminusername"
+    "userName": "adminusername"
 }
 ```
 
@@ -720,7 +750,7 @@ Authorization: Bearer <access_token>
 
 ```json
 {
-    "username": "adminusername"
+    "userName": "adminusername"
 }
 ```
 

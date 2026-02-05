@@ -6,6 +6,7 @@ import {
     resendConfirmationCode,
     checkUsernameAvailability,
     login,
+    logout,
     changePassword,
     forgotPassword,
     verifyResetCode,
@@ -61,6 +62,13 @@ router.post(
  * @access  Public
  */
 router.post("/login", reqLimits({ max: 18 }), validateLogin, login);
+
+/**
+ * @route   /api/auth/logout
+ * @desc    Logout user and clear refresh token cookie
+ * @access  Public
+ */
+router.post("/logout", reqLimits({ max: 50 }), logout);
 
 /**
  * @route   /api/auth/email-confirm

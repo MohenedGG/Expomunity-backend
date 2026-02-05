@@ -182,6 +182,7 @@ export const registerUser = asyncHandler(async (req, res) => {
             firstName: newUser.firstName,
             lastName: newUser.lastName,
             userName: newUser.userName,
+            isFirstUser,
             emailConfirmationToken, // JWT token for email confirmation
         },
     });
@@ -680,45 +681,31 @@ export const forgotPassword = asyncHandler(async (req, res) => {
         });
     }
 
-    // Uncomment the following lines to enable email sending functionality
-    // // Generate reset code and token
-    // const resetCode = user.generateResetCode();
+    // Generate reset code and token
+    const resetCode = user.generateResetCode();
 
-    // // Save user with reset data
-    // await user.save();
+    // Save user with reset data
+    await user.save();
 
-    // // Generate JWT token with user ID
-    // const resetToken = jwt.sign({ userId: user._id }, env.ACCESS_SECRET_KEY, {
-    //     expiresIn: CONSTANTS.TOKEN_EXPIRY.RESET_TOKEN,
-    // });
+    // Generate JWT token with user ID
+    const resetToken = jwt.sign({ userId: user._id }, env.RESET_PASSWORD_KEY, {
+        expiresIn: CONSTANTS.TOKEN_EXPIRY.RESET_TOKEN,
+    });
 
-    // // Send password reset email
-    // try {
-    //     await sendPasswordResetEmail(user.email, user.firstName, resetCode);
-    // } catch (emailError) {
-    //     console.error("Email sending failed:", emailError);
-    //     // Clear reset fields if email fails
-    //     user.clearResetFields();
-    //     await user.save();
-    //     return res.status(CONSTANTS.HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
-    //         success: false,
-    //         message: "Failed to send reset email. Please try again later.",
-    //         messageAr: "فشل إرسال بريد إعادة التعيين. يرجى المحاولة لاحقاً.",
-    //     });
-    // }
-
-    // Delete the following lines to disable email confirmation functionality
-    user.resetCode = 111111; // Dummy code for testing
-    user.resetCodeExpires = new Date(Date.now() + 1 * 60 * 60 * 1000); // 1 hour
-    await user.save(); // Save user after setting dummy code
-    const resetToken = jwt.sign(
-        // Dummy token for testing
-        { userId: user._id },
-        env.RESET_PASSWORD_KEY,
-        {
-            expiresIn: CONSTANTS.TOKEN_EXPIRY.RESET_TOKEN,
-        },
-    );
+    // Send password reset email
+    try {
+        await sendPasswordResetEmail(user.email, user.firstName, resetCode);
+    } catch (emailError) {
+        console.error("Email sending failed:", emailError);
+        // Clear reset fields if email fails
+        user.clearResetFields();
+        await user.save();
+        return res.status(CONSTANTS.HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Failed to send reset email. Please try again later.",
+            messageAr: "فشل إرسال بريد إعادة التعيين. يرجى المحاولة لاحقاً.",
+        });
+    }
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
@@ -1342,4 +1329,25 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
             messageAr: error.message || "حدث خطأ",
         });
     }
+});
+
+/**
+ * @desc    Logout user (clear refresh token cookie)
+ * @route   POST /api/auth/logout
+ * @access  Public
+ * @returns {Object} Success message
+ */
+export const logout = asyncHandler(async (req, res) => {
+    // Clear refresh token cookie
+    res.clearCookie("refreshToken", {
+        httpOnly: true,
+        secure: env.NODE_ENV === "production",
+        sameSite: "strict",
+    });
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+        success: true,
+        message: "Logged out successfully",
+        messageAr: "تم تسجيل الخروج بنجاح",
+    });
 });
