@@ -134,6 +134,15 @@ export const addAdmin = asyncHandler(async (req, res) => {
         });
     }
 
+    // Check if user is platform owner
+    if (adminUser.role === CONSTANTS.USER_ROLES.PLATFORM_OWNER) {
+        return res.status(CONSTANTS.HTTP_STATUS.CONFLICT).json({
+            success: false,
+            message: "Cannot promote platform owner to admin",
+            messageAr: "لا يمكن ترقية مالك المنصة إلى مسؤول",
+        });
+    }
+
     // Check if user is already an admin
     if (adminUser.role === CONSTANTS.USER_ROLES.PLATFORM_ADMIN) {
         return res.status(CONSTANTS.HTTP_STATUS.CONFLICT).json({
@@ -187,13 +196,15 @@ export const deleteAdmin = asyncHandler(async (req, res) => {
         });
     }
 
-    await adminUser.remove();
+    // Demote admin to regular user
+    adminUser.role = CONSTANTS.USER_ROLES.USER;
+    await adminUser.save();
     await redis.del("admins");
     await redis.del(`admin:${userName}`);
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
-        message: "Admin deleted successfully",
-        messageAr: "تم حذف المسؤول بنجاح",
+        message: "Admin demoted to user successfully",
+        messageAr: "تم تخفيض رتبة المسؤول إلى مستخدم بنجاح",
     });
 });
 
