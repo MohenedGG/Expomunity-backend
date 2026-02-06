@@ -1,5 +1,6 @@
 import asyncHandler from "express-async-handler";
 import mongoose from "mongoose";
+import GGToolsKit from "gg-tools-kit";
 import Exhibition from "../models/Exhibition.js";
 import User from "../models/User.js";
 import jwt from "jsonwebtoken";
@@ -352,8 +353,40 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
     }
 
     // Increment view count
-    exhibition.viewCount += 1;
-    await exhibition.save();
+    const ip = GGToolsKit.Utils.getRequestIp(req);
+    let hasViewed = false;
+
+    // Check if user is authenticated
+    if (userId) {
+        // For authenticated users, track by userId
+        hasViewed = await redis.get(`exhibition:${id}:views:${userId}`);
+        if (!hasViewed) {
+            exhibition.viewCount += 1;
+            await exhibition.save();
+            await redis.setEx(
+                `exhibition:${id}:views:${userId}`,
+                24 * 60 * 60,
+                "true",
+            );
+            await redis.setEx(
+                `exhibition:${id}:views:${ip}`,
+                24 * 60 * 60,
+                "true",
+            );
+        }
+    } else {
+        // For guests, track by IP address
+        hasViewed = await redis.get(`exhibition:${id}:views:${ip}`);
+        if (!hasViewed) {
+            exhibition.viewCount += 1;
+            await exhibition.save();
+            await redis.setEx(
+                `exhibition:${id}:views:${ip}`,
+                24 * 60 * 60,
+                "true",
+            );
+        }
+    }
 
     const exhibitionData = {
         exhibition: {

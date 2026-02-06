@@ -4,6 +4,7 @@ import User from "../models/User.js";
 import Vote from "../models/Vote.js";
 import * as CONSTANTS from "../utils/constants.js";
 import asyncHandler from "express-async-handler";
+import GGToolsKit from "gg-tools-kit";
 import {
     saveProjectCover,
     saveProjectImages,
@@ -300,10 +301,42 @@ export const getProjectById = asyncHandler(async (req, res) => {
         });
     }
 
-    // Increment view count for approved projects
+    // Increment view count for approved projects with Redis tracking
     if (isApproved) {
-        project.viewCount += 1;
-        await project.save();
+        const ip = GGToolsKit.Utils.getRequestIp(req);
+        let hasViewed = false;
+
+        // Check if user is authenticated
+        if (userId) {
+            // For authenticated users, track by userId
+            hasViewed = await redis.get(`project:${projectId}:views:${userId}`);
+            if (!hasViewed) {
+                project.viewCount += 1;
+                await project.save();
+                await redis.setEx(
+                    `project:${projectId}:views:${userId}`,
+                    24 * 60 * 60,
+                    "true",
+                );
+                await redis.setEx(
+                    `project:${projectId}:views:${ip}`,
+                    24 * 60 * 60,
+                    "true",
+                );
+            }
+        } else {
+            // For guests, track by IP address
+            hasViewed = await redis.get(`project:${projectId}:views:${ip}`);
+            if (!hasViewed) {
+                project.viewCount += 1;
+                await project.save();
+                await redis.setEx(
+                    `project:${projectId}:views:${ip}`,
+                    24 * 60 * 60,
+                    "true",
+                );
+            }
+        }
     }
 
     const projectData = {
