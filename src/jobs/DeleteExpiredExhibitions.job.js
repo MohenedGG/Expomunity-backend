@@ -15,7 +15,7 @@ corn.schedule(
             deletedExhibitions: 0,
             deletedProjects: 0,
             numberOfProjectsDeletedInExhibitions: [],
-        }
+        };
 
         const oneWeekAgo = new Date();
         oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
