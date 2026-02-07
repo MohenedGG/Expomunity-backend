@@ -23,4 +23,5 @@ export default {
 
     // Application Configuration
     APP_NAME: process.env.APP_NAME || "Expomunity",
+    FRONTEND_URL: process.env.FRONTEND_URL || "http://localhost:4173",
 };

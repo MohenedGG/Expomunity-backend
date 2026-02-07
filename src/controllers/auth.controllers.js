@@ -560,8 +560,8 @@ export const login = asyncHandler(async (req, res) => {
     // Set refresh token as HTTP-only cookie
     res.cookie("refreshToken", refreshToken, {
         httpOnly: true, // Prevents JavaScript access
-        secure: env.NODE_ENV === "production", // HTTPS only in production
-        sameSite: "strict", // CSRF protection
+        secure: true, // HTTPS only in production
+        sameSite: "none", // Allow cross-site cookies (adjust if frontend is on a different domain)
         maxAge: 36 * 60 * 60 * 1000, // 36 hours (same as token expiry)
     });
 
@@ -1342,7 +1342,7 @@ export const logout = asyncHandler(async (req, res) => {
     res.clearCookie("refreshToken", {
         httpOnly: true,
         secure: env.NODE_ENV === "production",
-        sameSite: "strict",
+        sameSite: "lax",
     });
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
