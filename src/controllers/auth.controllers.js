@@ -558,11 +558,28 @@ export const login = asyncHandler(async (req, res) => {
     }
 
     // Set refresh token as HTTP-only cookie
-    res.cookie("refreshToken", refreshToken, {
+    const cookieOptions = {
         httpOnly: true, // Prevents JavaScript access
-        secure: true, // HTTPS only in production
-        sameSite: "none", // Allow cross-site cookies (adjust if frontend is on a different domain)
+        secure: true, // HTTPS only
+        sameSite: "none", // Allow cross-site cookies
         maxAge: 36 * 60 * 60 * 1000, // 36 hours (same as token expiry)
+        path: "/", // Available on all paths
+    };
+
+    // Add domain if specified in environment (for cross-subdomain cookies)
+    if (env.COOKIE_DOMAIN) {
+        cookieOptions.domain = env.COOKIE_DOMAIN;
+    }
+
+    res.cookie("refreshToken", refreshToken, cookieOptions);
+
+    // Log for debugging (remove in production)
+    console.log("🍪 Login successful - Cookie settings:", {
+        userId: user._id,
+        domain: cookieOptions.domain || 'not set',
+        secure: cookieOptions.secure,
+        sameSite: cookieOptions.sameSite,
+        maxAge: cookieOptions.maxAge / 1000 / 60 / 60 + ' hours'
     });
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
@@ -1236,19 +1253,28 @@ export const hasTokenExpired = asyncHandler(async (req, res) => {
 /**
  * @desc    Refresh access token using refresh token
  * @route   POST /api/auth/refresh-token
- * @access  Public (requires refresh token in header)
+ * @access  Public (requires refresh token in cookie)
  * @returns {Object} New access token
  */
 export const refreshAccessToken = asyncHandler(async (req, res) => {
-    // Get refresh token from cookie
+    // Get refresh token from cookie only
     const refreshToken = req.cookies?.refreshToken;
+
+    // Log for debugging (remove in production)
+    console.log("🍪 Refresh token request:", {
+        cookiesReceived: Object.keys(req.cookies || {}).length > 0 ? 'Yes' : 'No',
+        cookieNames: Object.keys(req.cookies || {}),
+        refreshTokenFound: refreshToken ? 'Yes' : 'No',
+        origin: req.headers.origin,
+        referer: req.headers.referer,
+    });
 
     // Validate refresh token presence
     if (!refreshToken) {
         return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
             success: false,
-            message: "Refresh token is required",
-            messageAr: "رمز التحديث مطلوب",
+            message: "Refresh token is required in cookies. Make sure to send credentials with your request.",
+            messageAr: "رمز التحديث مطلوب في الكوكيز. تأكد من إرسال credentials مع الطلب.",
         });
     }
 
@@ -1343,6 +1369,7 @@ export const logout = asyncHandler(async (req, res) => {
         httpOnly: true,
         secure: true,
         sameSite: "none",
+        path: "/",
     });
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({

@@ -24,4 +24,7 @@ export default {
     // Application Configuration
     APP_NAME: process.env.APP_NAME || "Expomunity",
     FRONTEND_URL: process.env.FRONTEND_URL || "http://localhost:4173",
+    
+    // Cookie Configuration
+    COOKIE_DOMAIN: process.env.COOKIE_DOMAIN || "https://expomunity.itvteam.com", // e.g., ".expomunity.com" for cross-subdomain cookies
 };
