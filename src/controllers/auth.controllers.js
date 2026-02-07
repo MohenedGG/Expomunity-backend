@@ -558,10 +558,12 @@ export const login = asyncHandler(async (req, res) => {
     }
 
     // Set refresh token as HTTP-only cookie
+    const isDevelopment = env.NODE_ENV === CONSTANTS.ENVIRONMENT.DEVELOPMENT;
+    
     const cookieOptions = {
         httpOnly: true, // Prevents JavaScript access
-        secure: true, // HTTPS only
-        sameSite: "none", // Allow cross-site cookies
+        secure: !isDevelopment, // HTTPS only in production, HTTP allowed in development
+        sameSite: isDevelopment ? "lax" : "none", // 'lax' for localhost, 'none' for cross-site
         maxAge: 36 * 60 * 60 * 1000, // 36 hours (same as token expiry)
         path: "/", // Available on all paths
     };
@@ -576,6 +578,7 @@ export const login = asyncHandler(async (req, res) => {
     // Log for debugging (remove in production)
     console.log("🍪 Login successful - Cookie settings:", {
         userId: user._id,
+        environment: env.NODE_ENV || 'development',
         domain: cookieOptions.domain || 'not set',
         secure: cookieOptions.secure,
         sameSite: cookieOptions.sameSite,
@@ -1364,11 +1367,13 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
  * @returns {Object} Success message
  */
 export const logout = asyncHandler(async (req, res) => {
+    const isDevelopment = env.NODE_ENV === CONSTANTS.ENVIRONMENT.DEVELOPMENT;
+    
     // Clear refresh token cookie
     res.clearCookie("refreshToken", {
         httpOnly: true,
-        secure: true,
-        sameSite: "none",
+        secure: !isDevelopment,
+        sameSite: isDevelopment ? "lax" : "none",
         path: "/",
     });
 
