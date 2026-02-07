@@ -68,6 +68,8 @@ connectDB();
 // Allow frontend to access backend APIs and static files
 const allowedOrigins = [
     env.FRONTEND_URL,
+    "expomunity.itvteam.com",
+    "expomunity.sayyidabbas.com",
     "http://localhost:5173",
     "http://localhost:4173",
     "http://localhost:3000",
