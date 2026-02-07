@@ -267,6 +267,7 @@ export const changePlatformOwner = asyncHandler(async (req, res) => {
     const newPlatformOwnerPassword = generateRandomPassword();
     platformOwnerPasswordDoc.password = newPlatformOwnerPassword;
     await platformOwnerPasswordDoc.save();
+    redis.del("admins");
 
     // Optionally, send the new platform owner password to the new owner via email
     try {
