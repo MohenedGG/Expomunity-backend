@@ -1341,8 +1341,8 @@ export const logout = asyncHandler(async (req, res) => {
     // Clear refresh token cookie
     res.clearCookie("refreshToken", {
         httpOnly: true,
-        secure: env.NODE_ENV === "production",
-        sameSite: "lax",
+        secure: true,
+        sameSite: "none",
     });
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
