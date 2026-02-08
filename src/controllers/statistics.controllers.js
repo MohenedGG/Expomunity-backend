@@ -211,7 +211,7 @@ export const getPlatformStats = asyncHandler(async (req, res) => {
     const totalUsers = await User.countDocuments();
     const activeUsers = await User.countDocuments({ isActive: true });
     const confirmedUsers = await User.countDocuments({
-        isEmailConfirmed: true,
+        emailConfirmed: true,
     });
 
     // Get exhibitions statistics
