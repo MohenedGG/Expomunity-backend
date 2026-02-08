@@ -1461,6 +1461,101 @@ export const removeTeamMember = asyncHandler(async (req, res) => {
 });
 
 /**
+ * @desc    Update project cover image
+ * @route   PUT /api/exhibitions/:exhibitionId/projects/:projectId/cover
+ * @access  Private (Owner only)
+ */
+export const updateProjectCover = asyncHandler(async (req, res) => {
+    const { projectId, exhibitionId } = req.params;
+    const userId = req.user?._id || req.user?.userId;
+
+    // Find project
+    const project = await Project.findById(projectId);
+
+    if (!project) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Project not found",
+            messageAr: "المشروع غير موجود",
+        });
+    }
+
+    // Check if project belongs to exhibition
+    if (project.exhibition.toString() !== exhibitionId) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Project does not belong to this exhibition",
+            messageAr: "المشروع لا ينتمي إلى هذا المعرض",
+        });
+    }
+
+    // Check permissions (Owner only)
+    if (!project.isOwner(userId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "Only project owner can update cover image",
+            messageAr: "فقط مالك المشروع يمكنه تحديث صورة الغلاف",
+        });
+    }
+
+    // Check if cover image is uploaded
+    if (!req.files || !req.files.coverImage || !req.files.coverImage[0]) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Cover image is required",
+            messageAr: "صورة الغلاف مطلوبة",
+        });
+    }
+
+    // Delete old cover image if exists and not default
+    if (
+        project.coverImage &&
+        project.coverImage !== CONSTANTS.DEFAULT_IMAGES.PROJECT_COVER
+    ) {
+        await deleteFile(project.coverImage);
+    }
+
+    // Save new cover image
+    const coverPath = await saveProjectCover(
+        req.files.coverImage[0],
+        exhibitionId,
+        project._id.toString(),
+    );
+
+    if (coverPath) {
+        project.coverImage = coverPath;
+        await project.save();
+
+        // Delete cache
+        try {
+            await redis.del(`project:${projectId}`);
+            await redis.del(`qr:${exhibitionId}:${projectId}`);
+        } catch (error) {
+            console.error("Redis delete error:", error);
+        }
+
+        return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+            success: true,
+            message: "Cover image updated successfully",
+            messageAr: "تم تحديث صورة الغلاف بنجاح",
+            data: {
+                project: {
+                    id: project._id,
+                    title: project.title,
+                    coverImage: project.coverImage,
+                },
+            },
+        });
+    } else {
+        return res.status(CONSTANTS.HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Failed to save cover image",
+            messageAr: "فشل حفظ صورة الغلاف",
+        });
+    }
+});
+
+/**
  * @desc    Delete image from project
  * @route   DELETE /api/exhibitions/:exhibitionId/projects/:projectId/images/:imagePath
  * @access  Private (Owner only)

@@ -11,6 +11,7 @@ import {
     removeTeamMember,
     addProjectImages,
     deleteProjectImage,
+    updateProjectCover,
     getPendingProjects,
     getProjectQRCode,
     getProjectTags,
@@ -99,6 +100,20 @@ router.put(
     protect,
     reqLimits({ max: 150 }),
     rejectProject,
+);
+
+/**
+ * @route   /api/exhibitions/:exhibitionId/projects/:projectId/cover
+ * @desc    Update project cover image
+ * @access  Private (Owner only)
+ */
+router.put(
+    "/:projectId/cover",
+    protect,
+    reqLimits({ max: 25 }),
+    uploadProjectMedia,
+    handleUploadError,
+    updateProjectCover,
 );
 
 /**

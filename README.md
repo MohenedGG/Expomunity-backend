@@ -1138,6 +1138,7 @@ Content-Type: multipart/form-data
 **Access:** Exhibition Owner or Admin
 
 **Form Data:**
+
 - `coverImage` (File, required) - New cover image file
 
 **Response (200):**
@@ -2368,7 +2369,40 @@ Form Data:
 
 ---
 
-#### 13. Delete Image from Project
+#### 13. Update Project Cover Image
+
+```http
+PUT /api/exhibitions/:exhibitionId/projects/:projectId/cover
+Authorization: Bearer <access_token>
+Content-Type: multipart/form-data
+```
+
+**Access:** Project Owner only
+
+**Form Data:**
+
+- `coverImage` (File, required) - New cover image file
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Cover image updated successfully",
+    "messageAr": "تم تحديث صورة الغلاف بنجاح",
+    "data": {
+        "project": {
+            "id": "507f1f77bcf86cd799439020",
+            "title": "AI-Powered Smart Home",
+            "coverImage": "/assets/images/projects/507f11/507f20/cover/cover-abc123.jpg"
+        }
+    }
+}
+```
+
+---
+
+#### 14. Delete Image from Project
 
 ```http
 DELETE /api/exhibitions/:exhibitionId/projects/:projectId/images
@@ -2409,7 +2443,7 @@ Content-Type: application/json
 
 ---
 
-#### 14. Get Project QR Code
+#### 15. Get Project QR Code
 
 ```http
 GET /api/exhibitions/:exhibitionId/projects/:projectId/qrcode
@@ -2455,7 +2489,7 @@ GET /api/exhibitions/:exhibitionId/projects/:projectId/qrcode
 
 ---
 
-#### 15. Get Project Tags
+#### 16. Get Project Tags
 
 ```http
 GET /api/exhibitions/:exhibitionId/projects/:projectId/tags
@@ -2483,7 +2517,7 @@ GET /api/exhibitions/:exhibitionId/projects/:projectId/tags
 
 ---
 
-#### 16. Get Project External Links
+#### 17. Get Project External Links
 
 ```http
 GET /api/exhibitions/:exhibitionId/projects/:projectId/external-links
@@ -2520,7 +2554,7 @@ GET /api/exhibitions/:exhibitionId/projects/:projectId/external-links
 
 ---
 
-#### 17. Get Project Team Members
+#### 18. Get Project Team Members
 
 ```http
 GET /api/exhibitions/:exhibitionId/projects/:projectId/members
@@ -2548,7 +2582,7 @@ GET /api/exhibitions/:exhibitionId/projects/:projectId/members
 
 ---
 
-#### 18. Get Project Arrays Data (Combined)
+#### 19. Get Project Arrays Data (Combined)
 
 ```http
 GET /api/exhibitions/:exhibitionId/projects/:projectId/arrays-data
