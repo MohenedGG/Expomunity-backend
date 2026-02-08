@@ -710,6 +710,98 @@ export const deleteExhibitionImage = asyncHandler(async (req, res) => {
 });
 
 /**
+ * @desc    Update exhibition cover image
+ * @route   PUT /api/exhibitions/:id/cover
+ * @access  Private (Owner or Admin)
+ */
+export const updateExhibitionCover = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const userId = req.user?._id || req.user?.userId;
+
+    // Validate exhibition ID
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Invalid exhibition ID",
+            messageAr: "معرف المعرض غير صالح",
+        });
+    }
+
+    // Find exhibition
+    const exhibition = await Exhibition.findById(id);
+    if (!exhibition) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Exhibition not found",
+            messageAr: "لم يتم العثور على المعرض",
+        });
+    }
+
+    // Check if user is owner or admin
+    if (!exhibition.isOwner(userId) && !exhibition.isAdmin(userId)) {
+        return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
+            success: false,
+            message: "Only exhibition owner or admins can update cover image",
+            messageAr: "فقط مالك المعرض أو المسؤولون يمكنهم تحديث صورة الغلاف",
+        });
+    }
+
+    // Check if cover image is uploaded
+    if (!req.files || !req.files.coverImage || !req.files.coverImage[0]) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Cover image is required",
+            messageAr: "صورة الغلاف مطلوبة",
+        });
+    }
+
+    // Delete old cover image if exists and not default
+    if (
+        exhibition.coverImage &&
+        exhibition.coverImage !== CONSTANTS.DEFAULT_IMAGES.EXHIBITION_COVER
+    ) {
+        await deleteFile(exhibition.coverImage);
+    }
+
+    // Save new cover image
+    const coverPath = await saveExhibitionCover(
+        req.files.coverImage[0],
+        exhibition._id.toString(),
+    );
+
+    if (coverPath) {
+        exhibition.coverImage = coverPath;
+        await exhibition.save();
+
+        // Delete cache
+        try {
+            await redis.del(`exhibition:${id}`);
+        } catch (error) {
+            console.error("Redis delete error:", error);
+        }
+
+        return res.status(CONSTANTS.HTTP_STATUS.OK).json({
+            success: true,
+            message: "Cover image updated successfully",
+            messageAr: "تم تحديث صورة الغلاف بنجاح",
+            data: {
+                exhibition: {
+                    id: exhibition._id,
+                    name: exhibition.name,
+                    coverImage: exhibition.coverImage,
+                },
+            },
+        });
+    } else {
+        return res.status(CONSTANTS.HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Failed to save cover image",
+            messageAr: "فشل حفظ صورة الغلاف",
+        });
+    }
+});
+
+/**
  * @desc    Delete exhibition (Owner only)
  * @route   DELETE /api/exhibitions/:id
  * @access  Private (Owner only)

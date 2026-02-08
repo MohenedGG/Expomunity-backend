@@ -1127,7 +1127,39 @@ Content-Type: application/json
 
 ---
 
-#### 6. Delete Exhibition Image
+#### 6. Update Exhibition Cover Image
+
+```http
+PUT /api/exhibitions/:id/cover
+Authorization: Bearer <access_token>
+Content-Type: multipart/form-data
+```
+
+**Access:** Exhibition Owner or Admin
+
+**Form Data:**
+- `coverImage` (File, required) - New cover image file
+
+**Response (200):**
+
+```json
+{
+    "success": true,
+    "message": "Cover image updated successfully",
+    "messageAr": "تم تحديث صورة الغلاف بنجاح",
+    "data": {
+        "exhibition": {
+            "id": "507f1f77bcf86cd799439011",
+            "name": "Tech Exhibition 2026",
+            "coverImage": "/assets/images/exhibitions/507f/cover/cover-abc123.jpg"
+        }
+    }
+}
+```
+
+---
+
+#### 7. Delete Exhibition Image
 
 ```http
 DELETE /api/exhibitions/:id/images/:imageUrl
@@ -1159,7 +1191,7 @@ Authorization: Bearer <access_token>
 
 ---
 
-#### 7. Check Exhibition Access (Private) - DEPRECATED
+#### 8. Check Exhibition Access (Private) - DEPRECATED
 
 **⚠️ This endpoint is deprecated and has been removed.**
 
@@ -1170,7 +1202,7 @@ For private exhibition access, use member management endpoints:
 
 ---
 
-#### 8. Get My Exhibitions
+#### 9. Get My Exhibitions
 
 ```http
 GET /api/exhibitions/my-exhibitions?page=1&limit=10&role=owner

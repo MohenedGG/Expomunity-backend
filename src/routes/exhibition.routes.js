@@ -16,6 +16,7 @@ import {
     getExhibitionById,
     updateExhibition,
     deleteExhibitionImage,
+    updateExhibitionCover,
     deleteExhibition,
     // checkExhibitionAccess,
     addMemberByUsername,
@@ -112,6 +113,20 @@ router.post(
     uploadExhibitionMedia,
     handleUploadError,
     addExhibitionImages,
+);
+
+/**
+ * @route   /api/exhibitions/:id/cover
+ * @desc    Update exhibition cover image
+ * @access  Private (Owner or Admin)
+ */
+router.put(
+    "/:id/cover",
+    protect,
+    reqLimits({ max: 25 }),
+    uploadExhibitionMedia,
+    handleUploadError,
+    updateExhibitionCover,
 );
 
 /**
