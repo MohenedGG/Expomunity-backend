@@ -1,7 +1,9 @@
 // import libraries and frameworks
 import express from "express";
 import cors from "cors";
-import cookieParser from "cookie-parser";
+// ========== COOKIES CODE (COMMENTED OUT) ==========
+// import cookieParser from "cookie-parser";
+// ========== END COOKIES CODE ==========
 import GGToolsKit from "gg-tools-kit";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -60,7 +62,9 @@ app.set("trust proxy", 1);
 // Body parsers
 app.use(express.json({ limit: "500mb" })); // Parse incoming JSON request bodies
 app.use(express.urlencoded({ extended: true, limit: "500mb" })); // Parse urlencoded form data (x-www-form-urlencoded)
-app.use(cookieParser()); // Parse cookies
+// ========== COOKIES CODE (COMMENTED OUT) ==========
+// app.use(cookieParser()); // Parse cookies
+// ========== END COOKIES CODE ==========
 
 // Connect to MongoDB database
 connectDB();

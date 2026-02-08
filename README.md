@@ -90,8 +90,10 @@ EMAIL_PASS=your_password
 ### Token System
 
 - **Access Token:** Valid for 1 hour, sent in `Authorization: Bearer <token>`
-- **Refresh Token:** Valid for 36 hours, sent in `Authorization: Bearer <token>`
+- **Refresh Token:** Valid for 36 hours, returned in login response and stored by client
 - **Reset Token:** Valid for 30 minutes (password reset only)
+
+**Important:** Refresh tokens are returned in the response body (not cookies) and should be stored securely by the client (e.g., localStorage, sessionStorage, or secure storage).
 
 ### User Roles
 
@@ -307,25 +309,21 @@ Content-Type: application/json
             "507f1f77bcf86cd799439017"
         ],
         "projects": ["507f1f77bcf86cd799439014", "507f1f77bcf86cd799439015"],
-        "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        "tokens": {
+            "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+            "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        }
     }
 }
-```
-
-**Cookies Set:**
-
-```
-Set-Cookie: refreshToken=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...; HttpOnly; Secure; SameSite=Strict; Max-Age=129600
 ```
 
 **Notes:**
 
 - Returns complete user information along with owned/admin exhibitions, joined private exhibitions, and projects
-- `accessToken` is returned in the response body (valid for 1 hour)
-- `refreshToken` is set as an HTTP-only cookie (valid for 36 hours)
-    - `HttpOnly`: Prevents JavaScript access (XSS protection)
-    - `Secure`: Only sent over HTTPS in production
-    - `SameSite=Strict`: CSRF protection
+- Both `accessToken` and `refreshToken` are returned in the response body under `tokens` object
+- `accessToken` is valid for 1 hour
+- `refreshToken` is valid for 36 hours
+- Client should securely store both tokens (e.g., localStorage, sessionStorage, or secure storage)
 - Data is also cached in Redis for subsequent `/api/auth/me` requests
 
 ---
@@ -347,6 +345,10 @@ POST /api/auth/logout
 ```
 
 **Notes:**
+
+- Token cleanup should be handled on the client side
+- Client should remove stored tokens (accessToken and refreshToken) from storage
+- No server-side token invalidation is performed
 
 - Clears the `refreshToken` HTTP-only cookie
 - No authentication required (public endpoint)
@@ -609,13 +611,16 @@ Authorization: Bearer <access_token>
 
 ```http
 POST /api/auth/refresh-token
-Cookie: refreshToken=<refresh_token>
+Content-Type: application/json
+
+{
+  "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
 ```
 
-**Request:**
+**Request Body:**
 
-- No body required
-- Refresh token is automatically sent via cookie
+- `refreshToken` (string, required): The refresh token received during login
 
 **Response (200):**
 
@@ -632,14 +637,15 @@ Cookie: refreshToken=<refresh_token>
 
 **Notes:**
 
-- Refresh token is read from HTTP-only cookie (automatically sent by browser)
-- No need to manually include it in headers
+- Refresh token must be sent in the request body
+- Client should retrieve the stored refresh token and send it in the request
 - Returns a new access token valid for 1 hour
 - Refresh token remains valid for 36 hours from login
+- Same refresh token can be reused until it expires
 
 **Error Responses:**
 
-- **400:** No refresh token cookie found
+- **400:** Refresh token is required
 - **401:** Refresh token expired or invalid
 
 ---
