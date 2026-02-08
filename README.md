@@ -1094,9 +1094,20 @@ Content-Type: multipart/form-data
 ```http
 DELETE /api/exhibitions/:id
 Authorization: Bearer <access_token>
+Content-Type: application/json
 ```
 
-**Access:** Owner only
+**Access:** Exhibition Owner, Platform Admin, or Platform Owner
+
+**Body (Optional):**
+
+```json
+{
+    "deletionReason": "Reason for deletion (optional, triggers email notification to owner)"
+}
+```
+
+**Note:** When platform managers (admin/owner) delete an exhibition they don't own, and a `deletionReason` is provided, an email notification will be sent to the exhibition owner.
 
 **Response (200):**
 
@@ -1944,9 +1955,20 @@ Content-Type: multipart/form-data
 ```http
 DELETE /api/exhibitions/:exhibitionId/projects/:projectId
 Authorization: Bearer <access_token>
+Content-Type: application/json
 ```
 
-**Access:** Owner only
+**Access:** Project Owner, Exhibition Admin, or Exhibition Owner
+
+**Body (Optional):**
+
+```json
+{
+    "deletionReason": "Reason for deletion (optional, triggers email notification to owner)"
+}
+```
+
+**Note:** When exhibition admins/owners delete a project they don't own, and a `deletionReason` is provided, an email notification will be sent to the project owner.
 
 **Response (200):**
 

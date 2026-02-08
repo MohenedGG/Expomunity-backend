@@ -11,6 +11,7 @@ import {
     deleteFile,
 } from "../utils/fileUpload.js";
 import { generateQRCode } from "../utils/qr.js";
+import { sendProjectDeletionEmail } from "../utils/sendEmail.utils.js";
 import redis from "../config/redis.js";
 
 /**
@@ -1001,13 +1002,17 @@ export const updateProject = asyncHandler(async (req, res) => {
 /**
  * @desc    Delete project
  * @route   DELETE /api/exhibitions/:exhibitionId/projects/:projectId
- * @access  Private (Owner only)
+ * @access  Private (Owner, Exhibition Owner, or Exhibition Admin)
  */
 export const deleteProject = asyncHandler(async (req, res) => {
-    const { projectId } = req.params;
+    const { projectId, exhibitionId } = req.params;
+    const { deletionReason } = req.body;
     const userId = req.user._id;
 
-    const project = await Project.findById(projectId);
+    const project = await Project.findById(projectId).populate(
+        "owner",
+        "firstName lastName email",
+    );
 
     if (!project) {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
@@ -1017,13 +1022,62 @@ export const deleteProject = asyncHandler(async (req, res) => {
         });
     }
 
-    // Only owner can delete
-    if (!project.isOwner(userId)) {
+    // Check if project belongs to the exhibition
+    if (project.exhibition.toString() !== exhibitionId) {
+        return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: "Project does not belong to this exhibition",
+            messageAr: "المشروع لا ينتمي إلى هذا المعرض",
+        });
+    }
+
+    // Get exhibition to check permissions
+    const exhibition = await Exhibition.findById(exhibitionId);
+    if (!exhibition) {
+        return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
+            success: false,
+            message: "Exhibition not found",
+            messageAr: "المعرض غير موجود",
+        });
+    }
+
+    // Check if user can delete:
+    // 1. Owner of the project, OR
+    // 2. Owner of the exhibition, OR
+    // 3. Admin of the exhibition
+    const isProjectOwner = project.isOwner(userId);
+    const isExhibitionOwner = exhibition.isOwner(userId);
+    const isExhibitionAdmin = exhibition.isAdmin(userId);
+
+    if (!isProjectOwner && !isExhibitionOwner && !isExhibitionAdmin) {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
-            message: "Only project owner can delete the project",
-            messageAr: "فقط مالك المشروع يمكنه حذف المشروع",
+            message:
+                "Only project owner or exhibition admins can delete the project",
+            messageAr:
+                "فقط مالك المشروع أو مسؤولو المعرض يمكنهم حذف المشروع",
         });
+    }
+
+    // If deleted by exhibition owner or admin, send notification email if deletion reason is provided
+    if ((isExhibitionOwner || isExhibitionAdmin) && !isProjectOwner) {
+        // Send deletion notification email to project owner (only if reason is provided)
+        if (deletionReason && deletionReason.trim()) {
+            try {
+                const deleterName = `${req.user.firstName} ${req.user.lastName}`;
+                await sendProjectDeletionEmail(
+                    project.owner.email,
+                    project.owner.firstName,
+                    project.title,
+                    deletionReason.trim(),
+                    exhibition.name,
+                    deleterName,
+                );
+            } catch (emailError) {
+                console.error("Failed to send deletion notification email:", emailError);
+                // Continue with deletion even if email fails
+            }
+        }
     }
 
     // Delete votes associated with the project

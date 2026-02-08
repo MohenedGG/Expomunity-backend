@@ -149,7 +149,7 @@ export const PROJECT_STATUS = {
 
 export const PROJECT_FIELD_LIMITS = {
     TITLE: {
-        MIN: 5,
+        MIN: 2,
         MAX: 150,
     },
     DESCRIPTION: {

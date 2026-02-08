@@ -12,6 +12,7 @@ import {
     deleteFile,
     deleteFiles,
 } from "../utils/fileUpload.js";
+import { sendExhibitionDeletionEmail } from "../utils/sendEmail.utils.js";
 import env from "../config/env.js";
 import redis from "../config/redis.js";
 
@@ -715,6 +716,7 @@ export const deleteExhibitionImage = asyncHandler(async (req, res) => {
  */
 export const deleteExhibition = asyncHandler(async (req, res) => {
     const { id } = req.params;
+    const { deletionReason } = req.body;
     const userId = req.user._id || req.user.userId;
 
     // Validate exhibition ID
@@ -726,8 +728,11 @@ export const deleteExhibition = asyncHandler(async (req, res) => {
         });
     }
 
-    // Find exhibition
-    const exhibition = await Exhibition.findById(id);
+    // Find exhibition and populate owner details
+    const exhibition = await Exhibition.findById(id).populate(
+        "owner",
+        "firstName lastName email",
+    );
     if (!exhibition) {
         return res.status(CONSTANTS.HTTP_STATUS.NOT_FOUND).json({
             success: false,
@@ -736,13 +741,41 @@ export const deleteExhibition = asyncHandler(async (req, res) => {
         });
     }
 
-    // Only owner can delete exhibition
-    if (!exhibition.isOwner(userId)) {
+    // Check if user can delete:
+    // 1. Owner of the exhibition, OR
+    // 2. Platform manager (admin or owner)
+    const isExhibitionOwner = exhibition.isOwner(userId);
+    const isPlatformMgr = isPlatformManager(req.user.role);
+
+    if (!isExhibitionOwner && !isPlatformMgr) {
         return res.status(CONSTANTS.HTTP_STATUS.FORBIDDEN).json({
             success: false,
-            message: "Only exhibition owner can delete the exhibition",
-            messageAr: "فقط مالك المعرض يمكنه حذف المعرض",
+            message:
+                "Only exhibition owner or platform managers can delete the exhibition",
+            messageAr: "فقط مالك المعرض أو مسؤولو المنصة يمكنهم حذف المعرض",
         });
+    }
+
+    // If deleted by platform manager (not exhibition owner), send notification email if reason provided
+    if (isPlatformMgr && !isExhibitionOwner) {
+        if (deletionReason && deletionReason.trim()) {
+            try {
+                const deleterName = `${req.user.firstName} ${req.user.lastName}`;
+                await sendExhibitionDeletionEmail(
+                    exhibition.owner.email,
+                    exhibition.owner.firstName,
+                    exhibition.name,
+                    deletionReason.trim(),
+                    deleterName,
+                );
+            } catch (emailError) {
+                console.error(
+                    "Failed to send deletion notification email:",
+                    emailError,
+                );
+                // Continue with deletion even if email fails
+            }
+        }
     }
 
     // Collect all images to delete (cover + gallery images)
