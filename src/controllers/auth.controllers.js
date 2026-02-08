@@ -1,5 +1,5 @@
 import asyncHandler from "express-async-handler";
-import GGToolsKit from "gg-tools-kit";
+import { getRequestIp, getRequestUserAgent } from "../utils/requestHelpers.js";
 import jwt from "jsonwebtoken";
 import fs from "fs/promises";
 import path from "path";
@@ -483,8 +483,8 @@ export const login = asyncHandler(async (req, res) => {
     }
 
     // Get client IP and user agent for token binding
-    const ip = GGToolsKit.Utils.getRequestIp(req);
-    const userAgent = GGToolsKit.Utils.getRequestUserAgent(req);
+    const ip = getRequestIp(req);
+    const userAgent = getRequestUserAgent(req);
 
     // Prepare user data for token
     const userData = {
@@ -1333,8 +1333,8 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
         }
 
         // Get client IP and user agent for new token
-        const ip = GGToolsKit.Utils.getRequestIp(req);
-        const userAgent = GGToolsKit.Utils.getRequestUserAgent(req);
+        const ip = getRequestIp(req);
+        const userAgent = getRequestUserAgent(req);
 
         // Prepare user data for new token
         const userData = {

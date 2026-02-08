@@ -1,6 +1,6 @@
 import jwt from "jsonwebtoken";
 import asyncHandler from "express-async-handler";
-import GGToolsKit from "gg-tools-kit";
+import { getRequestIp } from "../utils/requestHelpers.js";
 import env from "../config/env.js";
 import User from "../models/User.js";
 import * as CONSTANTS from "../utils/constants.js";
@@ -35,7 +35,7 @@ export const protect = asyncHandler(async (req, res, next) => {
             }
 
             // Verify IP only for enhanced security
-            const currentIp = GGToolsKit.Utils.getRequestIp(req);
+            const currentIp = getRequestIp(req);
 
             if (decoded.ip !== currentIp) {
                 return res.status(CONSTANTS.HTTP_STATUS.UNAUTHORIZED).json({

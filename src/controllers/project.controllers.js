@@ -4,7 +4,7 @@ import User from "../models/User.js";
 import Vote from "../models/Vote.js";
 import * as CONSTANTS from "../utils/constants.js";
 import asyncHandler from "express-async-handler";
-import GGToolsKit from "gg-tools-kit";
+import { getRequestIp } from "../utils/requestHelpers.js";
 import {
     saveProjectCover,
     saveProjectImages,
@@ -304,7 +304,7 @@ export const getProjectById = asyncHandler(async (req, res) => {
 
     // Increment view count for approved projects with Redis tracking
     if (isApproved) {
-        const ip = GGToolsKit.Utils.getRequestIp(req);
+        const ip = getRequestIp(req);
         let hasViewed = false;
 
         // Check if user is authenticated
@@ -1054,8 +1054,7 @@ export const deleteProject = asyncHandler(async (req, res) => {
             success: false,
             message:
                 "Only project owner or exhibition admins can delete the project",
-            messageAr:
-                "فقط مالك المشروع أو مسؤولو المعرض يمكنهم حذف المشروع",
+            messageAr: "فقط مالك المشروع أو مسؤولو المعرض يمكنهم حذف المشروع",
         });
     }
 
@@ -1074,7 +1073,10 @@ export const deleteProject = asyncHandler(async (req, res) => {
                     deleterName,
                 );
             } catch (emailError) {
-                console.error("Failed to send deletion notification email:", emailError);
+                console.error(
+                    "Failed to send deletion notification email:",
+                    emailError,
+                );
                 // Continue with deletion even if email fails
             }
         }

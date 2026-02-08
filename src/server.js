@@ -4,7 +4,10 @@ import cors from "cors";
 // ========== COOKIES CODE (COMMENTED OUT) ==========
 // import cookieParser from "cookie-parser";
 // ========== END COOKIES CODE ==========
-import GGToolsKit from "gg-tools-kit";
+import compression from "compression";
+import helmet from "helmet";
+import { filterXSS } from "xss";
+import morgan from "morgan";
 import path from "path";
 import { fileURLToPath } from "url";
 import fs from "fs";
@@ -115,11 +118,33 @@ app.use(
 // Parse JSON request bodies
 app.use(express.json());
 
-// Apply security middlewares from GGToolsKit
-const protections = new GGToolsKit.Protections();
-protections.getAllMiddlewares().forEach((middleware) => {
-    app.use(middleware);
+// Apply security middlewares
+// Compression: Response compression with configurable options
+app.use(compression());
+
+// Helmet: Security headers protection
+app.use(helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+}));
+
+// XSS Protection: Cross-site scripting prevention
+app.use((req, res, next) => {
+    if (req.body) {
+        Object.keys(req.body).forEach((key) => {
+            if (typeof req.body[key] === 'string') {
+                req.body[key] = filterXSS(req.body[key]);
+            }
+        });
+    }
+    next();
 });
+
+// Logger: Request logging with Morgan
+if (env.NODE_ENV === CONSTANTS.ENVIRONMENT.DEVELOPMENT) {
+    app.use(morgan("dev"));
+} else {
+    app.use(morgan("combined"));
+}
 
 // Parse URL-encoded request bodies
 app.use(express.urlencoded({ extended: true }));

@@ -1,6 +1,6 @@
 import nodemailer from "nodemailer";
 import env from "../config/env.js";
-import GGToolsKit from "gg-tools-kit";
+import { today } from "./requestHelpers.js";
 
 /**
  * Create a reusable nodemailer transporter
@@ -78,7 +78,7 @@ export const sendConfirmationEmail = async (email, firstName, confirmCode) => {
               <p>If you didn't create this account, please ignore this email.</p>
             </div>
             <div class="footer">
-              <p>&copy; ${GGToolsKit.Utils.today().slice(0, 4)} Expomunity. All rights reserved.</p>
+              <p>&copy; ${today().slice(0, 4)} Expomunity. All rights reserved.</p>
             </div>
           </div>
         </body>
@@ -142,7 +142,7 @@ export const sendPasswordResetEmail = async (email, firstName, resetCode) => {
               </div>
             </div>
             <div class="footer">
-              <p>&copy; ${GGToolsKit.Utils.today().slice(0, 4)} Expomunity. All rights reserved.</p>
+              <p>&copy; ${today().slice(0, 4)} Expomunity. All rights reserved.</p>
             </div>
           </div>
         </body>
@@ -319,9 +319,7 @@ export const sendProjectDeletionEmail = async (
         };
 
         await transporter.sendMail(mailOptions);
-        console.log(
-            `✅ Project deletion email sent successfully to: ${email}`,
-        );
+        console.log(`✅ Project deletion email sent successfully to: ${email}`);
     } catch (error) {
         console.error("❌ Error sending project deletion email:", {
             error: error.message,

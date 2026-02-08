@@ -1,4 +1,4 @@
-import GGToolsKit from "gg-tools-kit";
+import { getRequestApi } from "../utils/requestHelpers.js";
 import rateLimit from "express-rate-limit";
 import slowDown from "express-slow-down";
 import asyncHandler from "express-async-handler";
@@ -9,9 +9,7 @@ export const reqLimits = (options = {}) => {
         windowMs: 15 * 60 * 1000, // 15 minutes
         max: options.max || 150, // limit each IP to options.max or 150 requests per windowMs
         message: (req) =>
-            `Too many requests from this IP in ${GGToolsKit.Utils.getRequestApi(
-                req,
-            )}, please try again later`,
+            `Too many requests from this IP in ${getRequestApi(req)}, please try again later`,
         standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
         legacyHeaders: false, // Disable the `X-RateLimit-*` headers
     });

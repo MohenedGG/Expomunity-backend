@@ -1,6 +1,6 @@
 import asyncHandler from "express-async-handler";
 import mongoose from "mongoose";
-import GGToolsKit from "gg-tools-kit";
+import { getRequestIp } from "../utils/requestHelpers.js";
 import Exhibition from "../models/Exhibition.js";
 import User from "../models/User.js";
 import jwt from "jsonwebtoken";
@@ -354,7 +354,7 @@ export const getExhibitionById = asyncHandler(async (req, res) => {
     }
 
     // Increment view count
-    const ip = GGToolsKit.Utils.getRequestIp(req);
+    const ip = getRequestIp(req);
     let hasViewed = false;
 
     // Check if user is authenticated
