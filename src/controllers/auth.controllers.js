@@ -557,37 +557,37 @@ export const login = asyncHandler(async (req, res) => {
         console.error("Redis cache error in login:", error);
     }
 
-    // ========== COOKIES CODE (COMMENTED OUT) ==========
     // Set refresh token as HTTP-only cookie
-    // const isDevelopment = env.NODE_ENV === CONSTANTS.ENVIRONMENT.DEVELOPMENT;
+    const isDevelopment = env.NODE_ENV === CONSTANTS.ENVIRONMENT.DEVELOPMENT;
 
-    // const cookieOptions = {
-    //     httpOnly: true, // Prevents JavaScript access
-    //     secure: !isDevelopment, // HTTPS only in production, HTTP allowed in development
-    //     sameSite: isDevelopment ? "lax" : "none", // 'lax' for localhost, 'none' for cross-site
-    //     maxAge: 36 * 60 * 60 * 1000, // 36 hours (same as token expiry)
-    //     path: "/", // Available on all paths
-    // };
+    if (!isDevelopment) {
+        const cookieOptions = {
+            httpOnly: true, // Prevents JavaScript access
+            secure: !isDevelopment, // HTTPS only in production, HTTP allowed in development
+            sameSite: isDevelopment ? "lax" : "none", // 'lax' for localhost, 'none' for cross-site
+            maxAge: 36 * 60 * 60 * 1000, // 36 hours (same as token expiry)
+            path: "/", // Available on all paths
+        };
 
-    // // Add domain if specified in environment (for cross-subdomain cookies)
-    // if (env.COOKIE_DOMAIN) {
-    //     cookieOptions.domain = env.COOKIE_DOMAIN;
-    // }
+        // Add domain if specified in environment (for cross-subdomain cookies)
+        if (env.COOKIE_DOMAIN) {
+            cookieOptions.domain = env.COOKIE_DOMAIN;
+        }
 
-    // res.cookie("refreshToken", refreshToken, cookieOptions);
+        res.cookie("refreshToken", refreshToken, cookieOptions);
 
-    // // Log for debugging (remove in production)
-    // console.log("🍪 Login successful - Cookie settings:", {
-    //     userId: user._id,
-    //     environment: env.NODE_ENV || 'development',
-    //     domain: cookieOptions.domain || 'not set',
-    //     secure: cookieOptions.secure,
-    //     sameSite: cookieOptions.sameSite,
-    //     maxAge: cookieOptions.maxAge / 1000 / 60 / 60 + ' hours'
-    // });
-    // ========== END COOKIES CODE ==========
+        // Log for debugging (remove in production)
+        console.log("🍪 Login successful - Cookie settings:", {
+            userId: user._id,
+            environment: env.NODE_ENV || "development",
+            domain: cookieOptions.domain || "not set",
+            secure: cookieOptions.secure,
+            sameSite: cookieOptions.sameSite,
+            maxAge: cookieOptions.maxAge / 1000 / 60 / 60 + " hours",
+        });
+    }
 
-    res.status(CONSTANTS.HTTP_STATUS.OK).json({
+    const responseData = {
         success: true,
         message: "Login successful",
         messageAr: "تم تسجيل الدخول بنجاح",
@@ -598,10 +598,15 @@ export const login = asyncHandler(async (req, res) => {
             projects: projectIds,
             tokens: {
                 accessToken,
-                refreshToken,
             },
         },
-    });
+    };
+
+    if (isDevelopment) {
+        responseData.data.tokens.refreshToken = refreshToken; // Include refresh token in response for development
+    }
+
+    res.status(CONSTANTS.HTTP_STATUS.OK).json(responseData);
 });
 
 /**
@@ -1265,31 +1270,23 @@ export const hasTokenExpired = asyncHandler(async (req, res) => {
  * @returns {Object} New access token
  */
 export const refreshAccessToken = asyncHandler(async (req, res) => {
-    // ========== COOKIES CODE (COMMENTED OUT) ==========
+    let refreshToken;
+    const isDevelopment = env.NODE_ENV === CONSTANTS.ENVIRONMENT.DEVELOPMENT;
     // Get refresh token from cookie only
-    // const refreshToken = req.cookies?.refreshToken;
-
-    // // Log for debugging (remove in production)
-    // console.log("🍪 Refresh token request:", {
-    //     cookiesReceived: Object.keys(req.cookies || {}).length > 0 ? 'Yes' : 'No',
-    //     cookieNames: Object.keys(req.cookies || {}),
-    //     refreshTokenFound: refreshToken ? 'Yes' : 'No',
-    //     origin: req.headers.origin,
-    //     referer: req.headers.referer,
-    // });
-
-    // // Validate refresh token presence
-    // if (!refreshToken) {
-    //     return res.status(CONSTANTS.HTTP_STATUS.BAD_REQUEST).json({
-    //         success: false,
-    //         message: "Refresh token is required in cookies. Make sure to send credentials with your request.",
-    //         messageAr: "رمز التحديث مطلوب في الكوكيز. تأكد من إرسال credentials مع الطلب.",
-    //     });
-    // }
-    // ========== END COOKIES CODE ==========
-
-    // Get refresh token from request body (localStorage)
-    const { refreshToken } = req.body;
+    if (isDevelopment) {
+        refreshToken = req.cookies?.refreshToken;
+        // Log for debugging (remove in production)
+        console.log("🍪 Refresh token request:", {
+            cookiesReceived:
+                Object.keys(req.cookies || {}).length > 0 ? "Yes" : "No",
+            cookieNames: Object.keys(req.cookies || {}),
+            refreshTokenFound: refreshToken ? "Yes" : "No",
+            origin: req.headers.origin,
+            referer: req.headers.referer,
+        });
+    } else {
+        refreshToken = req.body?.refreshToken;
+    }
 
     // Validate refresh token presence
     if (!refreshToken) {
@@ -1386,17 +1383,17 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
  * @returns {Object} Success message
  */
 export const logout = asyncHandler(async (req, res) => {
-    // ========== COOKIES CODE (COMMENTED OUT) ==========
-    // const isDevelopment = env.NODE_ENV === CONSTANTS.ENVIRONMENT.DEVELOPMENT;
+    const isDevelopment = env.NODE_ENV === CONSTANTS.ENVIRONMENT.DEVELOPMENT;
 
-    // // Clear refresh token cookie
-    // res.clearCookie("refreshToken", {
-    //     httpOnly: true,
-    //     secure: !isDevelopment,
-    //     sameSite: isDevelopment ? "lax" : "none",
-    //     path: "/",
-    // });
-    // ========== END COOKIES CODE ==========
+    // Clear refresh token cookie
+    if (isDevelopment) {
+    res.clearCookie("refreshToken", {
+        httpOnly: true,
+        secure: !isDevelopment,
+        sameSite: isDevelopment ? "lax" : "none",
+        path: "/",
+    });
+}
 
     res.status(CONSTANTS.HTTP_STATUS.OK).json({
         success: true,
